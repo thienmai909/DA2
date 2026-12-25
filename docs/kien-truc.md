@@ -49,7 +49,7 @@ Phong cách trẻ trung, tông xanh ngọc, có theme sáng và theme tối. M�
 - Màu san hô `go` chỉ dành cho bước chính của khách: tìm nhà, chọn ngày, đặt phòng, đặt cọc.
 - Chiều sâu có ba bậc bóng đổ `shadow-low`, `shadow-mid`, `shadow-high`. Nền `water` dùng cho đầu trang, `depths` cho phần sẫm, `lift` cho thẻ bấm được.
 - Tên thương hiệu, thông tin liên hệ, liên kết mạng xã hội và các dòng ưu đãi nằm ở `apps/web/lib/site.ts`. Thông tin liên hệ hiện là mẫu; điền thật xong thì đổi `sample` thành `false`. Logo ở `components/logo.tsx`, biểu tượng thẻ trình duyệt ở `app/icon.svg`.
-- Nền ở `components/motion-bg.tsx` là một khung cảnh đi từ núi, qua rừng thông, dọc con suối rồi ra biển. Trang chủ đi hết hành trình khi cuộn, trang khác đứng ở một chặng cố định. Trang quản trị và trang chủ nhà dùng nền phẳng đứng yên (`data-calm`) để thao tác lâu không nặng máy.
+- Nền ở `components/motion-bg.tsx` là một khung cảnh đi từ núi, qua rừng thông, dọc con suối rồi ra biển. Trang chủ đi hết hành trình khi cuộn, trang khác đứng ở một chặng cố định. Trang quản trị và trang chủ nhà dùng nền phẳng đứng yên (`data-calm`) để thao tác lâu không nặng máy. Cảnh dời theo cuộn bằng CSS `animation-timeline`; Firefox chưa có tính năng này nên `Backdrop` dời bằng JavaScript với cùng công thức.
 - Mọi chuyển động tắt khi người dùng bấm "Tắt chuyển động" ở chân trang hoặc máy bật giảm chuyển động.
 - Không dùng ô chọn và ô ngày mặc định của trình duyệt. Dùng `Select`, `DateRange`, `Count` trong `components`, và `ask` trong `lib/ask.ts` thay cho `confirm()`.
 - Lỗi nhập liệu của mọi biểu mẫu do `components/valid.tsx` hiển thị bằng câu tiếng Việt, thay bong bóng mặc định của trình duyệt.

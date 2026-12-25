@@ -44,7 +44,7 @@ function Picks({ name, options, chosen, single }: { name: string; options: { val
 /** Ô tiền có dấu chấm ngăn hàng nghìn; giá trị gửi đi là số thuần. */
 function Price({ c, start }: { c: Criterion; start: string }) {
   const [value, setValue] = useState(digits(start));
-  return <label className="min-w-0"><span className="label">{c.key === 'minPrice' ? 'Từ' : 'Đến'}</span><span className="relative block"><input className="field pr-8!" inputMode="numeric" autoComplete="off" placeholder={c.key === 'minPrice' ? '0' : 'Không giới hạn'} value={group(value)} onChange={(e) => setValue(digits(e.target.value).slice(0, 8))} /><span aria-hidden="true" className="absolute inset-y-0 right-3 grid place-items-center text-mute">₫</span></span><input type="hidden" name={c.key} value={value && String(Math.min(Number(value), c.max ?? Infinity))} /></label>;
+  return <label className="min-w-0"><span className="label">{c.key === 'minPrice' ? 'Từ' : 'Đến'}</span><span className="relative block"><input className="field pr-8!" inputMode="numeric" autoComplete="off" placeholder={c.key === 'minPrice' ? '0' : 'Tùy ý'} value={group(value)} onChange={(e) => setValue(digits(e.target.value).slice(0, 8))} /><span aria-hidden="true" className="absolute inset-y-0 right-3 grid place-items-center text-mute">₫</span></span><input type="hidden" name={c.key} value={value && String(Math.min(Number(value), c.max ?? Infinity))} /></label>;
 }
 function Field({ c, f }: { c: Criterion; f: Filters }) {
   if (c.kind !== 'number') return <Group title={c.label}><Picks name={c.key} options={c.options ?? []} chosen={f.all(c.key)} single={c.kind === 'select'} /></Group>;

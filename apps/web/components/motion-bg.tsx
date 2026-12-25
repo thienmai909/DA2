@@ -103,6 +103,23 @@ export function Backdrop({ path, calm }: { path: string; /** Nền phẳng, đ�
     addEventListener('scroll', check, { passive: true });
     return () => removeEventListener('scroll', check);
   }, []);
+  // Trình duyệt chưa có animation-timeline (Firefox, Safari cũ): dời cảnh bằng JavaScript, cùng công thức với .camera trong globals.css
+  useEffect(() => {
+    if (calm || CSS.supports('animation-timeline', 'scroll()')) return;
+    const root = document.documentElement, reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    const move = () => {
+      frame = 0;
+      const span = path === '/' ? root.scrollHeight - innerHeight : (to - from) * 4.8 * innerHeight;
+      const gone = reduced.matches || root.hasAttribute('data-still') || span <= 0 ? 0 : Math.min(1, Math.max(0, scrollY / span));
+      world.current?.querySelectorAll<HTMLElement>('.camera').forEach((el) => { el.style.translate = `0 calc(var(--go) * ${-(from + (to - from) * gone).toFixed(4)})`; });
+    };
+    const next = () => { frame ||= requestAnimationFrame(move); };
+    move();
+    addEventListener('scroll', next, { passive: true });
+    addEventListener('resize', next);
+    return () => { removeEventListener('scroll', next); removeEventListener('resize', next); cancelAnimationFrame(frame); };
+  }, [path, from, to, calm]);
   if (calm) return null;
   return (
     <div ref={world} aria-hidden="true" className="world pointer-events-none fixed inset-0 -z-10 overflow-hidden" style={{ '--from-stage': from, '--to-stage': to, '--span': path === '/' ? '100%' : `${(to - from) * 480}vh` } as CSSProperties}>

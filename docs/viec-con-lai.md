@@ -33,7 +33,7 @@ Ghi lúc 03:40 ngày 26/12/2026. Mã nằm ở nhánh `mau-giao-dien`, chưa g�
 
 ## Chưa kiểm tra
 
-- Giao diện mới xem trên Edge ở cỡ điện thoại, máy tính bảng và máy tính. Chưa thử trên Safari, Firefox và điện thoại thật.
+- Giao diện đã xem kỹ trên Edge ở cỡ điện thoại, máy tính bảng và máy tính, và xem các trang chính trên Firefox 156. Chưa thử trên Safari và điện thoại thật.
 - Có một lần chạy kiểm thử, thư viện `pg` cảnh báo hai truy vấn chạy cùng lúc trên một kết nối. Kết quả kiểm thử vẫn đúng, chưa tìm ra chỗ gây cảnh báo.
 - Tốc độ khi có vài nghìn căn thật.
 

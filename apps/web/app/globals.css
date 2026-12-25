@@ -293,6 +293,8 @@
   .sheet { margin: auto; width: min(600px, calc(100vw - 1.5rem)); max-height: 88dvh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-cadet) transparent; overscroll-behavior: contain; border-radius: 28px; background: var(--color-card); color: var(--color-ink); box-shadow: var(--sh-high); opacity: 0; transform: translateY(12px); transition: opacity 200ms ease-out, transform 200ms ease-out, overlay 200ms allow-discrete, display 200ms allow-discrete; }
   .sheet[open] { opacity: 1; transform: none; }
   @starting-style { .sheet[open] { opacity: 0; transform: translateY(12px); } }
+  /* Firefox vẽ thanh cuộn đè lên góc bo của hộp */
+  @supports (-moz-appearance: none) { .sheet { clip-path: inset(0 round 28px); } }
   .sheet::backdrop { background: rgb(3 24 32 / 0.62); }
 }
 /* Nền động: chỉ đổi transform và opacity nên card đồ họa tự lo, không tính lại bố cục hay vẽ lại */
