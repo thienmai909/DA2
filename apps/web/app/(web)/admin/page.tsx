@@ -69,7 +69,7 @@ function Properties() {
   async function set(id: string, status: string) { try { await api(`/admin/properties/${id}/status`, { method: 'PATCH', body: { status } }); setError(''); reload(); } catch (e) { setError(errorText(e)); } }
   return (
     <div className="grid gap-2"><ErrorNote text={error || loadError} />{data?.map((p) => <article key={p.id} className="panel rise flex flex-wrap items-center justify-between gap-2 py-3!">
-      <p><Link className="font-semibold hover:underline" href={`/properties/${p.id}`}>{p.title}</Link><span className="block text-sm text-mute">{PROPERTY_STATUS[p.status]}, {p.city}, {p.host.fullName}</span></p>
+      <p><Link className="font-semibold underline decoration-cadet underline-offset-4 transition-colors hover:text-sea" href={`/properties/${p.id}`}>{p.title}</Link><span className="block text-sm text-mute">{PROPERTY_STATUS[p.status]}, {p.city}, {p.host.fullName}</span></p>
       <div className="flex gap-2">{p.status !== 'APPROVED' && <button className="btn" onClick={() => set(p.id, 'APPROVED')}>Duyệt</button>}{p.status === 'PENDING' && <button className="btn-quiet" onClick={() => set(p.id, 'REJECTED')}>Từ chối</button>}{p.status === 'APPROVED' && <button className="btn-quiet" onClick={() => set(p.id, 'HIDDEN')}>Ẩn</button>}</div></article>)}</div>
   );
 }

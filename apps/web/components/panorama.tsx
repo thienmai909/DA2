@@ -17,5 +17,5 @@ export default function Panorama({ url, caption }: { url: string; caption: strin
     }).catch(() => setFailed(true));
     return () => { live = false; viewer?.destroy(); };
   }, [url, caption]);
-  return <div className="relative h-full w-full"><div ref={box} className="h-full w-full" />{failed && <p className="absolute inset-0 grid place-items-center bg-white">Không tải được ảnh 360 độ.</p>}</div>;
+  return <div className="relative h-full w-full"><div ref={box} className="h-full w-full" />{failed && <p className="absolute inset-0 grid place-items-center bg-card">Không tải được ảnh 360 độ.</p>}</div>;
 }

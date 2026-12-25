@@ -3,6 +3,7 @@ import { Baloo_2, Be_Vietnam_Pro } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SessionProvider } from '@/components/session';
 import { PROMO_KEY, SITE } from '@/lib/site';
+import { THEME_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
 const font = Be_Vietnam_Pro({ subsets: ['vietnamese', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-vn' });
@@ -10,7 +11,7 @@ const display = Baloo_2({ subsets: ['vietnamese', 'latin'], weight: ['700', '800
 export const metadata: Metadata = { title: SITE.name, description: 'Tìm và đặt homestay, villa nguyên căn' };
 
 // Chạy trước khi trang vẽ: người đã đóng dải ưu đãi hoặc đã tắt chuyển động không thấy trang giật
-const BEFORE = `try{var s=localStorage,d=document.documentElement;s.getItem('uu-dai')==='${PROMO_KEY}'&&d.setAttribute('data-no-promo','');s.getItem('nen-dong')==='tat'&&d.setAttribute('data-still','')}catch(e){}`;
+const BEFORE = `try{var s=localStorage,d=document.documentElement;s.getItem('uu-dai')==='${PROMO_KEY}'&&d.setAttribute('data-no-promo','');s.getItem('nen-dong')==='tat'&&d.setAttribute('data-still','');${THEME_SCRIPT}}catch(e){}`;
 
 export default function Layout({ children }: { children: ReactNode }) {
   return <html lang="vi" className={`${font.variable} ${display.variable}`} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: BEFORE }} /></head><body><SessionProvider>{children}</SessionProvider></body></html>;

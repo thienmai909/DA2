@@ -33,7 +33,7 @@ export function TripBar({ f, open }: { f: Filters; open: () => void }) {
   const cities = f.catalogue?.criteria.find((c) => c.key === 'city')?.options ?? [];
   const extra = new Set([...new URLSearchParams(f.raw)].filter(([k, v]) => v && !TRIP.includes(k)).map(([k, v]) => k + v)).size;
   return (
-    <div role="group" aria-label="Chuyến đi" className="grid grid-cols-2 gap-2 rounded-3xl bg-white p-2.5 shadow-mid lg:grid-cols-[1.3fr_1fr_1fr_1.1fr_auto] lg:rounded-full lg:[&_.field]:rounded-full lg:[&_.field]:px-4">
+    <div role="group" aria-label="Chuyến đi" className="grid grid-cols-2 gap-2 rounded-3xl bg-card p-2.5 shadow-mid lg:grid-cols-[1.3fr_1fr_1fr_1.1fr_auto] lg:rounded-full lg:[&_.field]:rounded-full lg:[&_.field]:px-4">
       <Select className="min-w-0 max-lg:order-1" label="Nơi đến" hideLabel value={f.get('city')} onChange={(v) => f.set('city', v)} options={[{ value: '', label: 'Đi đâu cũng được' }, ...cities]} />
       <div className="contents max-lg:[&>*]:order-3"><DateRange hideLabels names={['checkIn', 'checkOut']} from={f.get('checkIn')} to={f.get('checkOut')} onChange={(checkIn, checkOut) => f.patch({ checkIn, checkOut })} /></div>
       <div className="min-w-0 max-lg:order-2"><Guests f={f} /></div>
@@ -66,11 +66,11 @@ export function QuickFilters({ f, open }: { f: Filters; open: () => void }) {
     <div className="mt-4">
       {all.length > 0 && <div className="hidden gap-2.5 sm:grid">
         {single.map((c) => <div key={c.key} role="group" aria-label={c.label} className={line}><span className="font-semibold">{c.label}</span><div className="flex flex-wrap gap-2">{c.options?.map((o) => <button key={o.value} type="button" className="chip" aria-pressed={f.get(c.key) === o.value} onClick={() => f.set(c.key, f.get(c.key) === o.value ? '' : o.value)}>{o.label}</button>)}</div></div>)}
-        {amenities && <div role="group" aria-label={amenities.label} className={line}><span className="font-semibold">{amenities.label}</span><div className="flex flex-wrap gap-2">{amenities.options?.filter((o) => QUICK.includes(o.value)).map((o) => <button key={o.value} type="button" className="chip" aria-pressed={f.all('amenities').includes(o.value)} onClick={() => f.toggle('amenities', o.value)}>{o.label}</button>)}<button type="button" onClick={open} className="min-h-11 rounded-full px-3 font-medium text-sea underline underline-offset-4 hover:bg-white">Thêm tiện ích</button></div></div>}
+        {amenities && <div role="group" aria-label={amenities.label} className={line}><span className="font-semibold">{amenities.label}</span><div className="flex flex-wrap gap-2">{amenities.options?.filter((o) => QUICK.includes(o.value)).map((o) => <button key={o.value} type="button" className="chip" aria-pressed={f.all('amenities').includes(o.value)} onClick={() => f.toggle('amenities', o.value)}>{o.label}</button>)}<button type="button" onClick={open} className="min-h-11 rounded-full px-3 font-medium text-sea hover:bg-card">Thêm tiện ích</button></div></div>}
       </div>}
       {chosen.length > 0 && all.length > 0 && <div role="group" aria-label="Tiêu chí đang chọn" className="flex flex-wrap items-center gap-2 sm:mt-3">
         {chosen.map(([k, v]) => <button key={k + v} type="button" aria-label={`Bỏ ${name(k, v)}`} onClick={() => (f.all(k).length > 1 ? f.toggle(k, v) : f.set(k, ''))} className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-cadet bg-foam px-3.5 text-sm font-medium hover:border-sea hover:bg-pale sm:min-h-9 ${outside(k, v) ? 'sm:hidden' : ''}`}>{name(k, v)}<span aria-hidden="true" className="text-base leading-none">×</span></button>)}
-        <button type="button" className="min-h-11 rounded-full px-2 text-sm font-semibold text-coral-ink underline underline-offset-4 sm:min-h-9" onClick={() => f.replace(new URLSearchParams([...new URLSearchParams(f.raw)].filter(([k]) => TRIP.includes(k) && k !== 'page')))}>Bỏ hết tiêu chí</button>
+        <button type="button" className="min-h-11 rounded-full px-3 text-sm font-semibold text-coral-ink hover:bg-coral-soft sm:min-h-9" onClick={() => f.replace(new URLSearchParams([...new URLSearchParams(f.raw)].filter(([k]) => TRIP.includes(k) && k !== 'page')))}>Bỏ hết tiêu chí</button>
       </div>}
     </div>
   );

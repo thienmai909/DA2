@@ -13,7 +13,14 @@ export const SITE = {
   since: 2026,
 };
 
-export const CITIES = ['Đà Lạt', 'Sa Pa', 'Vũng Tàu', 'Đà Nẵng'];
+/** Xếp từ núi ra biển, cùng thứ tự với cảnh nền */
+export const PLACES = [
+  { city: 'Sa Pa', text: 'Bản mây và ruộng bậc thang' },
+  { city: 'Đà Lạt', text: 'Đồi thông, hồ sớm sương' },
+  { city: 'Đà Nẵng', text: 'Sơn Trà một bên, biển một bên' },
+  { city: 'Vũng Tàu', text: 'Gần Sài Gòn, bước ra là biển' },
+];
+export const CITIES = PLACES.map((p) => p.city);
 
 /** Dải ưu đãi trên cùng. Hệ thống CHƯA có mã giảm giá, nên chỉ ghi điều khách thật sự được hưởng khi đặt.
     Đổi nội dung thì đổi luôn PROMO_KEY để người đã đóng dải này thấy lại. */

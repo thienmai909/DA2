@@ -64,7 +64,7 @@ export function Calendar({ busy, checkIn, checkOut, onChange, editEnd, autoFocus
           const between = !!checkOut && d > checkIn && d < checkOut;
           return (
             <button key={d} data-day={d} type="button" disabled={d < today || (full && !canEnd(d))} aria-pressed={picked || between} aria-label={`${i + 1}/${m}/${y}${full ? ', đã kín' : ''}`} aria-current={d === today ? 'date' : undefined} onClick={() => pick(d)}
-              className={`h-11 ${picked ? `bg-sea font-semibold text-white ${!checkOut ? 'rounded-xl' : d === checkIn ? 'rounded-l-xl' : 'rounded-r-xl'}` : between ? 'bg-pale' : full ? 'text-mute line-through' : `rounded-xl hover:bg-pale ${d === today ? 'font-bold text-sea shadow-[inset_0_0_0_1.5px_var(--color-cadet)]' : ''}`} disabled:opacity-45`}>{i + 1}</button>
+              className={`h-11 ${picked ? `bg-act font-semibold text-on-act ${!checkOut ? 'rounded-xl' : d === checkIn ? 'rounded-l-xl' : 'rounded-r-xl'}` : between ? 'bg-pale' : full ? 'text-mute line-through' : `rounded-xl hover:bg-pale ${d === today ? 'font-bold text-sea shadow-[inset_0_0_0_1.5px_var(--color-cadet)]' : ''}`} disabled:opacity-45`}>{i + 1}</button>
           );
         })}
       </div>

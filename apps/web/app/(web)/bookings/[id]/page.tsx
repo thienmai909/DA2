@@ -45,7 +45,7 @@ function Detail() {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-5 pt-8">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><h1>Đơn {b.code}</h1><Link className="text-sea underline" href={`/properties/${b.property.id}`}>{b.property.title}</Link></div><StatusTag status={b.status} /></div>
-      {b.status === 'PENDING_DEPOSIT' && isGuest && <div className="grid gap-3 rounded-3xl bg-linear-to-br from-[#d3fafa] to-[#8ee5ee] p-5 shadow-mid sm:p-6"><p>Đặt cọc {money(b.depositAmount)} trước {dateTime(b.holdExpiresAt)} để giữ chỗ. Quá hạn đơn sẽ tự hủy.</p><button className="btn-go w-fit" disabled={busy} onClick={pay}>Đặt cọc</button></div>}
+      {b.status === 'PENDING_DEPOSIT' && isGuest && <div className="grid gap-3 rounded-3xl bg-linear-to-br from-foam to-pale p-5 shadow-mid sm:p-6"><p>Đặt cọc {money(b.depositAmount)} trước {dateTime(b.holdExpiresAt)} để giữ chỗ. Quá hạn đơn sẽ tự hủy.</p><button className="btn-go w-fit" disabled={busy} onClick={pay}>Đặt cọc</button></div>}
       <dl className="panel rise grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-mute">{k}</dt><dd className="text-right break-words">{v}</dd></div>)}</dl>
       <ErrorNote text={error} />
       {b.actions.length > 0 && <div className="flex flex-wrap gap-2">{b.actions.map((a) => <button key={a} className={a === 'cancel' ? 'btn-quiet text-coral-ink' : 'btn'} disabled={busy} onClick={() => act(a)}>{ACTION[a]}</button>)}</div>}

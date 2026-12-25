@@ -59,7 +59,7 @@ function Form({ f, catalogue, close }: { f: Filters; catalogue: Catalogue; close
       {[...new Set(catalogue.criteria.map((c) => c.section))].map((s) => <fieldset key={s} className="grid grid-cols-2 gap-4"><legend className="mb-3 font-display text-xl font-bold">{s}</legend>{catalogue.criteria.filter((c) => c.section === s).map((c) => <Field key={c.key} c={c} f={f} />)}</fieldset>)}
       <Select label="Tính khoảng cách từ" name="place" defaultValue={f.get('place')} options={[{ value: '', label: 'Không chọn' }, ...catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />
       {f.get('sort') && <input type="hidden" name="sort" value={f.get('sort')} />}
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 border-t border-line bg-white p-4 sm:-mx-7 sm:-mb-7"><button className="btn-go flex-1">Xem kết quả</button><button type="button" className="btn-quiet" onClick={() => { f.replace(new URLSearchParams()); close(); }}>Xóa hết</button></div>
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 border-t border-line bg-card p-4 sm:-mx-7 sm:-mb-7"><button className="btn-go flex-1">Xem kết quả</button><button type="button" className="btn-quiet" onClick={() => { f.replace(new URLSearchParams()); close(); }}>Xóa hết</button></div>
     </form>
   );
 }

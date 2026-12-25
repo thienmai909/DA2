@@ -82,7 +82,7 @@ function Detail() {
         {p.status !== 'APPROVED' && <p className="rounded-2xl bg-coral-soft px-4 py-3">Căn này chưa hiển thị với khách.</p>}
         <Gallery media={p.media} title={p.title} />
         <section className="rise grid gap-2"><h2>Giới thiệu</h2><p className="whitespace-pre-line">{p.description}</p><p className="text-sm">{p.bedrooms} phòng ngủ, {p.beds} giường, {p.bathrooms} phòng tắm, {p.areaM2} m², tối đa {p.maxGuests} khách. Chủ nhà: {p.host.fullName}.</p></section>
-        <section><h2 className="rise mb-2">Tiện ích</h2><ul className="steps flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.code} className="rise rounded-full bg-white px-4 py-2 shadow-low">{a.name}</li>)}</ul></section>
+        <section><h2 className="rise mb-2">Tiện ích</h2><ul className="steps flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.code} className="rise rounded-full bg-card px-4 py-2 shadow-low">{a.name}</li>)}</ul></section>
         <section className="grid gap-3"><h2 className="rise">Đánh giá từ khách đã ở</h2>
           <ErrorNote text={reviews.error} />
           {reviews.data?.length === 0 && <p className="text-sm text-mute">Chưa có đánh giá nào.</p>}
@@ -90,7 +90,7 @@ function Detail() {
         </section>
       </div>
       <aside id="dat-phong" className="panel grid h-fit scroll-mt-4 gap-4 overflow-hidden pt-0! shadow-high lg:sticky lg:top-20">
-        <p className="depths -mx-5 px-5 py-5 sm:-mx-6 sm:px-6"><b className="font-display text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-pale">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
+        <p className="depths -mx-5 px-5 py-5 sm:-mx-6 sm:px-6"><b className="font-display text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-mist">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
         <Calendar busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={(a, b) => setStay([a, b])} />
         <ErrorNote text={calendar.error} />
         {checkIn && checkOut && <p className="text-sm font-medium">Từ {date(checkIn)} đến {date(checkOut)}</p>}
@@ -101,7 +101,7 @@ function Detail() {
         {user ? <button className="btn-go" disabled={busy || !quote?.available || !Number(guests)} onClick={book}>{checkIn && checkOut ? 'Đặt phòng' : 'Chọn ngày để đặt'}</button> : <Link className="btn-go" href={`/login?next=${encodeURIComponent(back)}`}>Đăng nhập để đặt</Link>}
       </aside>
       {/* Điện thoại: khung đặt phòng nằm dưới cùng trang, thanh này đưa khách tới thẳng đó */}
-      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-white px-4 py-3 shadow-[0_-10px_30px_-8px_rgb(0_49_58/0.35)] lg:hidden"><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><a href="#dat-phong" className="btn-go">Chọn ngày</a></div>
+      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-card px-4 py-3 shadow-high lg:hidden"><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><a href="#dat-phong" className="btn-go">Chọn ngày</a></div>
     </div>
   );
 }

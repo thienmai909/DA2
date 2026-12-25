@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import type { User } from '@/lib/types';
-import { Surface } from './motion-bg';
 import { useSession } from './session';
 import { ErrorNote } from './ui';
 
@@ -32,7 +31,7 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
     }
   }
   return (
-    <div className="water bleed relative grid content-center px-4 py-12"><Surface /><form onSubmit={submit} className="panel relative mx-auto grid w-full max-w-md gap-4 shadow-high">
+    <div className="grid content-center py-12"><form onSubmit={submit} className="panel relative mx-auto grid w-full max-w-md gap-4 shadow-high">
       <h1>{register ? 'Đăng ký' : 'Đăng nhập'}</h1>
       {register && <label><span className="label">Họ tên</span><input className="field" name="fullName" required minLength={2} autoComplete="name" /></label>}
       <label><span className="label">Email</span><input className="field" name="email" type="email" required autoComplete="email" /></label>

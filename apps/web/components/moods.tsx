@@ -1,53 +1,51 @@
 'use client';
-import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { money } from '@/lib/format';
 import { PHOTO } from '@/lib/photo';
 import { toRequest } from '@/lib/search';
 import type { Catalogue, SearchResult } from '@/lib/types';
 import { Photo } from './photo';
 
-/** tone là sắc riêng của từng tâm trạng, phủ từ chân thẻ lên để chữ trắng luôn đọc được trên ảnh. */
+/** Màu giữ nguyên ở cả hai giao diện. Chữ là night hoặc trắng để đạt tương phản trên từng màu. */
 const MOODS = [
-  { text: 'Quẩy tới sáng', sub: 'Karaoke, BBQ, đủ chỗ cho 12 người', q: 'groupType=friends&purpose=party&guests=12&amenities=karaoke&amenities=bbq', photo: PHOTO.party, tone: '#6b1f2e', at: 'center 30%', size: 'sm:col-span-2 sm:row-span-2 max-sm:min-h-[23rem]', big: true },
-  { text: 'Cả nhà cùng đi', sub: 'Có phòng ngủ tầng trệt cho ông bà', q: 'groupType=family&guests=8&children=2&elderly=2&amenities=ground_floor_room', photo: PHOTO.family, tone: '#1d4a2c', at: 'center 48%', size: 'sm:col-span-2' },
-  { text: 'Hai đứa mình', sub: 'Homestay nghỉ dưỡng', q: 'groupType=couple&purpose=relax&guests=2&propertyType=HOMESTAY', photo: PHOTO.couple, tone: '#4a2358', at: 'center 60%', size: '' },
-  { text: 'Chạy deadline', sub: 'Có wifi và bàn làm việc', q: 'purpose=work&guests=4&amenities=wifi&amenities=workspace', photo: PHOTO.work, tone: '#00424d', at: 'center', size: '' },
+  { text: 'Quẩy', sub: 'Karaoke, BBQ, đủ chỗ cho 12 người', q: 'groupType=friends&purpose=party&guests=12&amenities=karaoke&amenities=bbq', photo: PHOTO.party, bg: 'var(--color-go)', ink: 'var(--color-night)' },
+  { text: 'Cả nhà', sub: 'Có phòng ngủ tầng trệt cho ông bà', q: 'groupType=family&guests=8&children=2&elderly=2&amenities=ground_floor_room', photo: PHOTO.family, bg: 'var(--color-turquoise)', ink: 'var(--color-night)' },
+  { text: 'Hai đứa', sub: 'Homestay nghỉ dưỡng, đạp xe quanh vùng', q: 'groupType=couple&purpose=relax&guests=2&propertyType=HOMESTAY', photo: PHOTO.couple, bg: '#00727a', ink: '#fff' },
+  { text: 'Deadline', sub: 'Có wifi và bàn làm việc', q: 'purpose=work&guests=4&amenities=wifi&amenities=workspace', photo: PHOTO.work, bg: 'var(--color-aqua)', ink: 'var(--color-night)' },
 ];
 
+/** Bốn làn cắt chéo. Ảnh là ảnh của căn phù hợp, nên khi có dữ liệu thật thì ảnh tự đúng theo; chưa có căn nào mới dùng ảnh dự phòng. */
 export function Moods({ catalogue }: { catalogue: Catalogue | null }) {
-  const [found, setFound] = useState<(SearchResult | null)[]>([]);
+  const [found, setFound] = useState<(SearchResult | null)[] | null>(null);
   useEffect(() => {
     if (!catalogue) return;
     let live = true;
-    // Số căn chỉ để tham khảo: tìm lỗi thì thẻ vẫn dùng được, chỉ không hiện số
+    // Tìm lỗi thì thẻ vẫn dùng được, chỉ không có số căn và gợi ý. ads=0 vì đây là xếp hạng thật, không xen quảng cáo
     Promise.all(MOODS.map((m) => api<SearchResult>('/search', { body: toRequest(new URLSearchParams(`${m.q}&ads=0`), catalogue) }).catch(() => null))).then((r) => { if (live) setFound(r); });
     return () => { live = false; };
   }, [catalogue]);
+  // Mỗi làn một căn khác nhau: căn hợp nhất đã hiện ở làn trước thì lấy căn kế tiếp
+  const used = new Set<string>();
+  const homes = MOODS.map((_, i) => { const home = found?.[i]?.items.find((h) => h.cover && !used.has(h.id)); if (home) used.add(home.id); return home; });
   return (
-    <div className="mt-9 grid gap-x-4 gap-y-8 sm:auto-rows-[16rem] sm:grid-cols-4">
+    <ul className="lanes mt-6">
       {MOODS.map((m, i) => {
-        const homes = found[i]?.items ?? [];
-        const total = found[i]?.total ?? 0;
+        const home = homes[i];
+        const total = found?.[i]?.total ?? 0;
         return (
-          <motion.div key={m.text} className={`mood rise frame group relative min-h-[15rem] rounded-[28px] shadow-mid ${m.size}`} whileHover={{ y: -6 }} whileTap={{ scale: 0.98 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.2 }}>
-            <span className="absolute inset-0 overflow-hidden rounded-[28px]" style={{ background: m.tone }}>
-              <span className="settle absolute inset-0"><span className="mood-photo absolute inset-0" style={{ '--at': m.at } as React.CSSProperties}><Photo src={m.photo} sizes={m.big ? '(min-width: 640px) 50vw, 100vw' : '(min-width: 640px) 30vw, 100vw'} /></span></span>
-              <span className="absolute inset-0" style={{ background: `linear-gradient(to top, ${m.tone} 12%, ${m.tone}d9 38%, ${m.tone}40 66%, transparent)` }} />
-            </span>
-            {/* Ảnh những căn hợp nhất nhô lên khỏi mép thẻ, xòe ra khi rê chuột */}
-            {homes.length > 0 && <span aria-hidden="true" className="absolute -top-5 right-5 flex">{homes.slice(0, m.big ? 3 : 2).map((h) => <span key={h.id} className={`mood-home relative block overflow-hidden rounded-2xl border-[3px] border-white shadow-high ${m.big ? 'size-20 sm:size-24' : 'size-16'}`}><Photo src={h.cover} sizes="96px" /></span>)}</span>}
-            <Link href={`/tim?${m.q}`} className="absolute inset-0 flex flex-col justify-end rounded-[28px] p-5 text-white sm:p-6">
-              <span className={`font-display leading-none font-extrabold ${m.big ? 'text-5xl lg:text-7xl' : 'text-3xl'}`}>{m.text}</span>
-              <span className="mt-2">{m.sub}</span>
-              {homes[0] && <span className="mood-more"><span className="block overflow-hidden"><span className="block pt-2 text-sm">Hợp nhất: <b>{homes[0].title}</b>, {money(homes[0].nightlyPrice)} mỗi đêm</span></span></span>}
-              {total > 0 && <span className="mt-3 self-start rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-ink">{total} căn phù hợp</span>}
+          <li key={m.text} className="lane" style={{ '--bg': m.bg, '--ink': m.ink } as CSSProperties}>
+            <Link href={`/tim?${m.q}`} className="lane-cut">
+              <span className="lane-photo">{found && <Photo src={home?.cover ?? m.photo} sizes="(min-width: 1024px) 30vw, 60vw" />}</span>
+              <span className="lane-text">
+                <span className="lane-name">{m.text}</span>
+                <span className="lane-sub">{m.sub}</span>
+                {total > 0 && <span className="lane-count"><b>{total}</b> căn phù hợp<svg viewBox="0 0 16 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 6h13M9.5 1.5 14 6l-4.5 4.5" /></svg></span>}
+              </span>
             </Link>
-          </motion.div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

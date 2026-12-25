@@ -57,11 +57,11 @@ function Card({ item, raw, first }: { item: SearchItem; raw: string; first: bool
   // Chỉ nêu thứ căn nhà không có, bỏ các ý như "Khách đã ở đánh giá tốt" vì nói ngược lại nghe vô lý
   const lacks = item.missing.filter((r) => r.text.startsWith('Có ')).map((r) => r.text.slice(3).toLowerCase());
   return (
-    <article className="lift rise frame group relative h-full rounded-[28px] bg-white p-3">
-      <span className="relative block h-60 overflow-hidden rounded-[20px]"><span className="settle absolute inset-0"><Photo src={item.cover} alt={`Ảnh ${item.title}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" first={first} /></span>{item.sponsored && <span className="absolute top-3 left-3 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink shadow-mid">Tài trợ</span>}</span>
+    <article className="lift rise frame group relative h-full rounded-[28px] bg-card p-3">
+      <span className="relative block h-60 overflow-hidden rounded-[20px]"><span className="settle absolute inset-0"><Photo src={item.cover} alt={`Ảnh ${item.title}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" first={first} /></span>{item.sponsored && <span className="absolute top-3 left-3 rounded-full bg-card px-3 py-1 text-sm font-semibold text-ink shadow-mid">Tài trợ</span>}</span>
       {item.score !== null && <Ring score={item.score} />}
       <div className="px-2 pt-3 pb-3">
-      <h2 className={item.score !== null ? 'pr-18' : ''}><Link href={`/properties/${item.id}?${keep}`} className="hover:underline after:absolute after:inset-0">{item.title}</Link></h2>
+      <h2 className={item.score !== null ? 'pr-18' : ''}><Link href={`/properties/${item.id}?${keep}`} className="transition-colors group-hover:text-sea after:absolute after:inset-0">{item.title}</Link></h2>
       <p className="text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${item.distanceKm.toLocaleString('vi-VN')} km`}</p>
       <p>{item.bedrooms} phòng ngủ, tối đa {item.maxGuests} khách, {item.areaM2} m²</p>
       <Rating avg={item.ratingAvg} count={item.ratingCount} />
@@ -76,7 +76,7 @@ function Card({ item, raw, first }: { item: SearchItem; raw: string; first: bool
 
 function Ring({ score }: { score: number }) {
   return (
-    <span className="absolute top-[13.6rem] right-6 grid size-18 place-items-center rounded-full bg-white shadow-mid">
+    <span className="absolute top-[13.6rem] right-6 grid size-18 place-items-center rounded-full bg-card shadow-mid">
       <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" className="stroke-pale" strokeWidth="6" /><motion.circle cx="32" cy="32" r="27" fill="none" className="stroke-sea" strokeWidth="6" strokeLinecap="round" initial={false} animate={{ pathLength: score / 100 }} transition={{ duration: 0.3, ease: 'easeOut' }} /></svg>
       <b className="text-sm"><span className="sr-only">Phù hợp </span>{score}%</b>
     </span>

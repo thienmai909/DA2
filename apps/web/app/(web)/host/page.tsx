@@ -40,7 +40,7 @@ function Host() {
         <ErrorNote text={error} />
         {data?.length === 0 && <p className="text-mute">Bạn chưa đăng căn nào.</p>}
         {data?.map((p) => <article key={p.id} className="panel rise"><div className="flex flex-wrap items-center justify-between gap-2">
-          <div><Link className="font-semibold hover:underline" href={`/properties/${p.id}`}>{p.title}</Link><p className="text-sm text-mute">{PROPERTY_STATUS[p.status]}, {money(p.basePrice)} / đêm</p></div>
+          <div><Link className="font-semibold underline decoration-cadet underline-offset-4 transition-colors hover:text-sea" href={`/properties/${p.id}`}>{p.title}</Link><p className="text-sm text-mute">{PROPERTY_STATUS[p.status]}, {money(p.basePrice)} / đêm</p></div>
           <div className="flex gap-2"><Link className="btn-quiet" href={`/host/properties/${p.id}`}>Sửa</Link><button className="btn-quiet" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? '' : p.id)}>Khóa lịch</button></div></div>
           {open === p.id && <Blocks id={p.id} />}</article>)}
       </section>

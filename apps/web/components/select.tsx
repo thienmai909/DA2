@@ -61,7 +61,7 @@ export function Select({ label, hideLabel, name, options, value, defaultValue = 
         <ul id={`${id}-list`} role="listbox" aria-label={label} onMouseDown={(e) => e.preventDefault()} className="max-h-72 overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin] [scrollbar-color:var(--color-cadet)_transparent]">
           {options.map((o, i) => (
             <li key={o.value} id={`${id}-${i}`} role="option" aria-selected={i === index} onClick={() => choose(i)} onPointerMove={() => setAt(i)}
-              className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl px-3 ${i === index ? 'bg-sea font-semibold text-white' : i === at ? 'bg-pale' : ''} ${i === index && i === at ? 'bg-sea-dark!' : ''}`}>
+              className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl px-3 ${i === index ? 'bg-act font-semibold text-on-act' : i === at ? 'bg-pale' : ''} ${i === index && i === at ? 'bg-act-dark!' : ''}`}>
               {o.label}{i === index && <svg viewBox="0 0 16 12" aria-hidden="true" className="w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m2 6 4 4 8-8" /></svg>}
             </li>
           ))}
