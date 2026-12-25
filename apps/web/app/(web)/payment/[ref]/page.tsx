@@ -27,9 +27,12 @@ function Mock() {
     <div className="panel mx-auto mt-10 grid w-full max-w-md gap-4 shadow-mid">
       <h1>Cổng thanh toán giả lập</h1>
       <p>Trang này chỉ dùng để chạy thử, không có tiền thật được chuyển.</p>
-      <p>Đơn {data.code}, {data.bookingId ? 'tiền cọc' : 'tiền quảng cáo'} <b>{money(data.amount)}</b></p>
+      <div className="rounded-2xl bg-foam p-4">
+        <p className="text-sm text-mute">{data.bookingId ? 'Tiền cọc' : 'Tiền quảng cáo'} cho đơn {data.code}</p>
+        <p className="mt-1 text-3xl font-bold">{money(data.amount)}</p>
+      </div>
       <ErrorNote text={error} />
-      {data.status === 'PENDING' ? <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy} onClick={() => finish(true)}>Giả lập thành công</button><button className="btn-quiet" disabled={busy} onClick={() => finish(false)}>Giả lập thất bại</button></div>
+      {data.status === 'PENDING' ? <div className="grid gap-2 min-[480px]:grid-cols-2"><button className="btn" disabled={busy} onClick={() => finish(true)}>Giả lập thành công</button><button className="btn-quiet" disabled={busy} onClick={() => finish(false)}>Giả lập thất bại</button></div>
         : <button className="btn" onClick={() => router.replace(back)}>Giao dịch đã xử lý, quay lại</button>}
     </div>
   );

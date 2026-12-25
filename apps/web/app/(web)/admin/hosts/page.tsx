@@ -42,7 +42,7 @@ export default function Page() {
       {!data ? !error && <Loading /> : !data.length ? <Empty text="Chưa có chủ nhà nào. Cần có ít nhất một chủ nhà trước khi thêm căn." />
         : <table className="data"><thead><tr><th>Họ tên</th><th>Liên hệ</th><th className="num">Số căn</th><th>Tham gia</th></tr></thead><tbody>{data.map((h) => (
           <tr key={h.id}><td><b>{h.fullName}</b>{!h.active && <span className="ml-2 text-sm text-coral-ink">Đang khóa</span>}</td><td data-label="Liên hệ"><span className="break-all">{h.email}{h.phone && <span className="block text-sm text-mute">{h.phone}</span>}</span></td>
-            <td data-label="Số căn" className="num">{h.homes ? <Link className="underline decoration-cadet underline-offset-4 hover:text-sea" href={`/admin/homes?q=${encodeURIComponent(h.email)}`}>{h.homes}</Link> : 0}</td><td data-label="Tham gia">{date(h.createdAt)}</td></tr>))}</tbody></table>}
+            <td data-label="Số căn" className="num">{h.homes ? <Link className="-my-3 inline-flex min-h-11 min-w-11 items-center justify-end underline decoration-cadet underline-offset-4 hover:text-sea" aria-label={`Xem ${h.homes} căn của ${h.fullName}`} href={`/admin/homes?q=${encodeURIComponent(h.email)}`}>{h.homes}</Link> : 0}</td><td data-label="Tham gia">{date(h.createdAt)}</td></tr>))}</tbody></table>}
     </>
   );
 }

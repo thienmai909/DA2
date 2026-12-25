@@ -43,7 +43,10 @@ CSDL vẫn chạy nền sau khi tắt `npm run dev`, dùng `npm run db:stop` đ�
     apps/api/src/knowledge   Bộ suy diễn, chấm điểm, kiểm tra luật (không phụ thuộc framework)
     apps/api/src/search      Tìm kiếm và API quản lý luật
     apps/api/src/bookings    Đặt phòng, máy trạng thái, hoàn cọc
-    apps/api/src/payments    Giao diện cổng thanh toán và cổng giả lập
+    apps/api/src/payments    Cổng giả lập, VNPay, sổ giao dịch
+    apps/api/src/commission  Hoa hồng và đối soát với chủ nhà
+    apps/api/src/ads         Gói quảng cáo và căn được tài trợ
+    apps/api/src/admin       Quản trị: căn nhà, nhập từ Excel, chủ nhà, tiện ích, nhật ký
     apps/api/src/properties  Căn nhà, lịch trống, khóa lịch, duyệt căn
     apps/api/src/reviews     Đánh giá
     apps/api/prisma          Mô hình dữ liệu và migration
@@ -53,7 +56,7 @@ Muốn đổi tiêu chí lọc, sửa một file: `apps/api/src/search/criteria.
 
 Cách thêm căn nhà thật, nhập từ Excel, thêm tiện ích và luật: [docs/them-du-lieu.md](docs/them-du-lieu.md).
 
-Giải thích thiết kế nằm ở [docs/kien-truc.md](docs/kien-truc.md).
+Giải thích thiết kế nằm ở [docs/kien-truc.md](docs/kien-truc.md). Việc chưa làm và những điều cần quyết định nằm ở [docs/viec-con-lai.md](docs/viec-con-lai.md).
 
 ## Đưa lên GitHub
 
