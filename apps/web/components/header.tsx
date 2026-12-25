@@ -69,7 +69,8 @@ export function Header() {
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const home = path === '/';
-  const quick = path !== '/tim' && (!home || past);
+  // Trang quản trị và trang chủ nhà không phải nơi tìm nhà để ở
+  const quick = path !== '/tim' && !/^\/(admin|host)(\/|$)/.test(path) && (!home || past);
 
   useEffect(() => {
     const check = () => { setAway(scrollY > 24); setPast(scrollY > 460); };

@@ -8,7 +8,7 @@ import type { CommissionReport, Ledger, LogEntry } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 import { earningFigures, EarningLines, owed } from './earnings';
 import { Figures, MONTHS, MonthSelect } from './month';
-import { ErrorNote } from './ui';
+import { ErrorNote, Loading } from './ui';
 
 type Host = CommissionReport['hosts'][number];
 
@@ -80,7 +80,7 @@ const FIELD: Record<string, string> = { from: 'Trước', to: 'Sau', month: 'Th�
 export function Logs() {
   const { data, error } = useLoad<LogEntry[]>('/admin/logs');
   return (
-    <div className="grid gap-3"><p className="text-mute">Nhật ký chỉ ghi thêm, không ai sửa hay xóa được, kể cả quản trị viên.</p><ErrorNote text={error} />
+    <div className="grid gap-3"><ErrorNote text={error} />{!data && !error && <Loading />}
       {data?.length === 0 && <p className="text-mute">Chưa có thao tác nào.</p>}
       {data && data.length > 0 && <ul className="panel grid gap-3 text-sm">{data.map((l) => <li key={l.id} className="border-line not-first:border-t not-first:pt-3"><b>{LOG[l.action] ?? l.action}</b>: {l.target}<span className="block">{Object.entries(l.detail).filter(([k, v]) => FIELD[k] && v !== '').map(([k, v]) => `${FIELD[k]}: ${text(v)}`).join('. ')}</span><span className="block text-mute">{l.actor.fullName}, {dateTime(l.createdAt)}</span></li>)}</ul>}</div>
   );

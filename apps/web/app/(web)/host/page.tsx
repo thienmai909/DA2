@@ -44,7 +44,7 @@ function Host() {
           <div className="flex gap-2"><Link className="btn-quiet" href={`/host/properties/${p.id}`}>Sửa</Link><button className="btn-quiet" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? '' : p.id)}>Khóa lịch</button></div></div>
           {open === p.id && <Blocks id={p.id} />}</article>)}
       </section>
-      <section className="grid gap-3"><h2 className="rise">Đơn đặt phòng</h2><BookingList path="/host/bookings" showGuest empty="Chưa có đơn nào." /></section>
+      <section className="grid gap-3"><h2 className="rise">Đơn đặt phòng</h2><BookingList path="/host/bookings" area="/host" showGuest empty="Chưa có đơn nào. Khi khách đặt, đơn hiện ở đây để bạn xác nhận." /></section>
       <HostEarnings />
       {data && data.length > 0 && <HostAds homes={data} />}
     </div>
