@@ -1,10 +1,11 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, Patch, Post, Query } from '@nestjs/common';
+import { IdPipe } from '../common/id.pipe.js';
 import { readPoint } from '../admin/columns.js';
 import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
 import { BlockDto, PointDto, PropertyDto, StatusDto, UpdatePropertyDto } from './properties.dto.js';
 import { PropertiesService } from './properties.service.js';
 
-const Id = () => Param('id', ParseUUIDPipe);
+const Id = () => Param('id', IdPipe);
 
 @Controller()
 export class PropertiesController {
@@ -48,7 +49,7 @@ export class PropertiesController {
   block(@Id() id: string, @User() user: CurrentUser, @Body() dto: BlockDto) { return this.properties.block(id, user, dto); }
 
   @Roles('HOST', 'ADMIN') @Delete('properties/:id/blocks/:blockId') @HttpCode(204)
-  unblock(@Id() id: string, @Param('blockId', ParseUUIDPipe) blockId: string, @User() user: CurrentUser) { return this.properties.unblock(id, blockId, user); }
+  unblock(@Id() id: string, @Param('blockId', IdPipe) blockId: string, @User() user: CurrentUser) { return this.properties.unblock(id, blockId, user); }
 
   @Roles('ADMIN') @Patch('admin/properties/:id/status')
   setStatus(@Id() id: string, @User() user: CurrentUser, @Body() dto: StatusDto) { return this.properties.setStatus(user.id, id, dto.status); }

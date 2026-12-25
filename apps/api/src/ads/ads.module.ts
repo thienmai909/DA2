@@ -1,6 +1,7 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { IsBoolean, IsInt, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { randomInt } from 'node:crypto';
+import { IdPipe } from '../common/id.pipe.js';
 import { type CurrentUser, Roles, User } from '../auth/auth.guard.js';
 import { audit } from '../common/audit.js';
 import { PrismaService, type Tx } from '../common/prisma.service.js';
@@ -103,9 +104,9 @@ export class AdminAdsController {
   constructor(private ads: AdsService) {}
   @Get('ad-packages') packages() { return this.ads.packages(true); }
   @Post('ad-packages') create(@User() user: CurrentUser, @Body() dto: PackageDto) { return this.ads.savePackage(user.id, dto); }
-  @Put('ad-packages/:id') update(@User() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: PackageDto) { return this.ads.savePackage(user.id, dto, id); }
+  @Put('ad-packages/:id') update(@User() user: CurrentUser, @Param('id', IdPipe) id: string, @Body() dto: PackageDto) { return this.ads.savePackage(user.id, dto, id); }
   @Get('ads') all() { return this.ads.list(); }
-  @Post('ads/:id/stop') @HttpCode(200) stop(@User() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string) { return this.ads.stop(user.id, id); }
+  @Post('ads/:id/stop') @HttpCode(200) stop(@User() user: CurrentUser, @Param('id', IdPipe) id: string) { return this.ads.stop(user.id, id); }
 }
 
 @Module({ controllers: [HostAdsController, AdminAdsController], providers: [AdsService], exports: [AdsService] })

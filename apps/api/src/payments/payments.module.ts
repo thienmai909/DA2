@@ -1,8 +1,9 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Logger, Module, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Injectable, Logger, Module, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { IsBoolean } from 'class-validator';
 import type { Request } from 'express';
 import { randomUUID } from 'node:crypto';
+import { IdPipe } from '../common/id.pipe.js';
 import { AdsModule, AdsService } from '../ads/ads.module.js';
 import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
 import { BookingsModule } from '../bookings/bookings.module.js';
@@ -168,10 +169,10 @@ export class PaymentsController {
   constructor(private payments: PaymentsService) {}
 
   @Post('bookings/:id/deposit') @HttpCode(200)
-  deposit(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser, @Req() req: Request) { return this.payments.startDeposit(id, user, req.ip ?? '127.0.0.1'); }
+  deposit(@Param('id', IdPipe) id: string, @User() user: CurrentUser, @Req() req: Request) { return this.payments.startDeposit(id, user, req.ip ?? '127.0.0.1'); }
 
   @Roles('HOST') @Post('host/ads/:id/pay') @HttpCode(200)
-  ad(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser, @Req() req: Request) { return this.payments.startAd(id, user, req.ip ?? '127.0.0.1'); }
+  ad(@Param('id', IdPipe) id: string, @User() user: CurrentUser, @Req() req: Request) { return this.payments.startAd(id, user, req.ip ?? '127.0.0.1'); }
 
   @Public() @SkipThrottle() @Get('payments/vnpay/ipn')
   ipn(@Query() query: Params) { return this.payments.vnpayIpn(query); }
@@ -192,7 +193,7 @@ export class PaymentsController {
   ledger(@Query('month') month?: string) { return this.payments.ledger(month ?? formatDate(today()).slice(0, 7)); }
 
   @Roles('ADMIN') @Post('admin/payments/:id/refunded') @HttpCode(200)
-  refunded(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser) { return this.payments.refundExtra(user.id, id); }
+  refunded(@Param('id', IdPipe) id: string, @User() user: CurrentUser) { return this.payments.refundExtra(user.id, id); }
 
   @Roles('ADMIN') @Get('admin/logs')
   logs() { return this.payments.logs(); }

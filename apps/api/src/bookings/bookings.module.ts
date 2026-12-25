@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, Post } from '@nestjs/common';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IdPipe } from '../common/id.pipe.js';
 import { type CurrentUser, Roles, User } from '../auth/auth.guard.js';
 import { BookingsService } from './bookings.service.js';
 import { type Action, ACTIONS } from './state-machine.js';
@@ -33,10 +34,10 @@ export class BookingsController {
   all(@User() user: CurrentUser) { return this.bookings.list(user, 'all'); }
 
   @Get('bookings/:id')
-  get(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser) { return this.bookings.get(id, user); }
+  get(@Param('id', IdPipe) id: string, @User() user: CurrentUser) { return this.bookings.get(id, user); }
 
   @Post('bookings/:id/actions') @HttpCode(200)
-  act(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser, @Body() dto: ActionDto) { return this.bookings.act(id, user, dto.action, dto.reason ?? ''); }
+  act(@Param('id', IdPipe) id: string, @User() user: CurrentUser, @Body() dto: ActionDto) { return this.bookings.act(id, user, dto.action, dto.reason ?? ''); }
 }
 
 @Module({ controllers: [BookingsController], providers: [BookingsService], exports: [BookingsService] })

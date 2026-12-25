@@ -150,6 +150,21 @@ describe('tìm kiếm bằng hệ luật', () => {
     assert.equal((await call('PUT', `/admin/rules/${id}`, { ...r21, actions: [] }, admin)).status, 400);
     await call('PUT', `/admin/rules/${id}`, r21, admin);
   });
+  it('mỗi lần thêm, sửa, xóa luật đều có trong nhật ký, lưu mà không đổi gì thì không ghi', async () => {
+    const rule = { code: 'NK1', name: 'Luật ghi nhật ký', kind: 'SOFT', salience: 1, enabled: true, conditions: { all: [{ fact: 'guests', op: 'gte', value: 2 }] }, actions: [{ type: 'prefer', field: 'bedrooms', op: 'gte', value: 2, weight: 5, because: 'Có hai phòng ngủ' }] };
+    const { id } = (await call('POST', '/admin/rules', rule, admin)).body;
+    assert.equal((await call('PUT', `/admin/rules/${id}`, rule, admin)).status, 200);
+    assert.equal((await call('PUT', `/admin/rules/${id}`, { ...rule, salience: 7, enabled: false }, admin)).status, 200);
+    assert.equal((await call('DELETE', `/admin/rules/${id}`, undefined, admin)).status, 204);
+    const logs = (await call('GET', '/admin/logs', undefined, admin)).body.filter((l: { target: string }) => l.target === 'NK1 Luật ghi nhật ký');
+    assert.deepEqual(logs.map((l: { action: string; detail: { changed?: string } }) => [l.action, l.detail.changed]), [['rule.delete', undefined], ['rule.save', 'độ ưu tiên, bật hoặc tắt'], ['rule.save', 'thêm mới']]);
+    assert.equal(logs[0].detail.before.actions[0].weight, 5);
+  });
+  it('mã sai dạng trong đường dẫn trả câu tiếng Việt', async () => {
+    const res = await call('GET', '/properties/khong-co');
+    assert.equal(res.status, 404);
+    assert.match(res.body.message, /Không tìm thấy/);
+  });
 });
 
 describe('đặt phòng', () => {

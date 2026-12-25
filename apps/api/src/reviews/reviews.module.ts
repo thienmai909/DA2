@@ -1,5 +1,6 @@
-import { Body, ConflictException, Controller, Get, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, ConflictException, Controller, Get, Injectable, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import { IdPipe } from '../common/id.pipe.js';
 import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
 import { isDuplicate } from '../common/db-errors.js';
 import { PrismaService } from '../common/prisma.service.js';
@@ -52,13 +53,13 @@ export class ReviewsController {
   constructor(private reviews: ReviewsService) {}
 
   @Public() @Get('properties/:id/reviews')
-  list(@Param('id', ParseUUIDPipe) id: string) { return this.reviews.list(id); }
+  list(@Param('id', IdPipe) id: string) { return this.reviews.list(id); }
 
   @Post('bookings/:id/review')
-  create(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser, @Body() dto: ReviewDto) { return this.reviews.create(id, user, dto); }
+  create(@Param('id', IdPipe) id: string, @User() user: CurrentUser, @Body() dto: ReviewDto) { return this.reviews.create(id, user, dto); }
 
   @Roles('HOST') @Put('reviews/:id/reply')
-  reply(@Param('id', ParseUUIDPipe) id: string, @User() user: CurrentUser, @Body() dto: ReplyDto) { return this.reviews.reply(id, user, dto.reply); }
+  reply(@Param('id', IdPipe) id: string, @User() user: CurrentUser, @Body() dto: ReplyDto) { return this.reviews.reply(id, user, dto.reply); }
 }
 
 @Module({ controllers: [ReviewsController], providers: [ReviewsService] })

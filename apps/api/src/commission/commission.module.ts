@@ -1,5 +1,6 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put, Query } from '@nestjs/common';
 import { IsInt, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { IdPipe } from '../common/id.pipe.js';
 import { type CurrentUser, Roles, User } from '../auth/auth.guard.js';
 import { audit } from '../common/audit.js';
 import { currentBps, defaultBps, MAX_PERCENT, RATE_KEY, revenueOf, toBps, toPercent } from '../common/commission.js';
@@ -135,9 +136,9 @@ export class AdminCommissionController {
   constructor(private service: CommissionService) {}
   @Get() report(@Query('month') month?: string) { return this.service.report(month ?? thisMonth()); }
   @Put('rate') rate(@User() user: CurrentUser, @Body() dto: RateDto) { return this.service.setDefault(user.id, dto.percent); }
-  @Put('hosts/:id') host(@User() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: HostRateDto) { return this.service.setHost(user.id, id, dto.percent); }
+  @Put('hosts/:id') host(@User() user: CurrentUser, @Param('id', IdPipe) id: string, @Body() dto: HostRateDto) { return this.service.setHost(user.id, id, dto.percent); }
   @Post('settlements') settle(@User() user: CurrentUser, @Body() dto: SettleDto) { return this.service.settle(user.id, dto); }
-  @Delete('settlements/:id') @HttpCode(204) undo(@User() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string) { return this.service.undo(user.id, id); }
+  @Delete('settlements/:id') @HttpCode(204) undo(@User() user: CurrentUser, @Param('id', IdPipe) id: string) { return this.service.undo(user.id, id); }
 }
 
 @Roles('HOST')

@@ -1,9 +1,11 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { IsArray, IsBoolean, IsIn, IsInt, IsObject, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { IdPipe } from '../common/id.pipe.js';
 import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
+import { audit } from '../common/audit.js';
 import { isDuplicate } from '../common/db-errors.js';
-import { PrismaService } from '../common/prisma.service.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService, type Tx } from '../common/prisma.service.js';
+import type { Prisma, Rule } from '../generated/prisma/client.js';
 import { infer } from '../knowledge/engine.js';
 import { type Action, type ConditionGroup, OPERATORS, PROPERTY_FIELDS } from '../knowledge/types.js';
 import { validateRule } from '../knowledge/validate.js';
@@ -32,6 +34,10 @@ export class SearchController {
   search(@Body() dto: SearchDto, @User() user?: CurrentUser) { return this.service.search(dto, user?.role === 'ADMIN'); }
 }
 
+/** Phần nào của luật đã đổi, viết cho người đọc nhật ký */
+const PARTS = { code: 'mã', name: 'tên', kind: 'loại', salience: 'độ ưu tiên', conditions: 'điều kiện', actions: 'kết luận', enabled: 'bật hoặc tắt' } as const;
+const content = (r: Rule) => ({ code: r.code, name: r.name, kind: r.kind, salience: r.salience, conditions: r.conditions, actions: r.actions, enabled: r.enabled }) as Prisma.InputJsonObject;
+
 @Roles('ADMIN')
 @Controller('admin/rules')
 export class RulesController {
@@ -58,16 +64,38 @@ export class RulesController {
   async simulate(@Body() dto: NeedsDto) { return infer(await this.search.activeRules(), this.search.prepare(dto).facts); }
 
   @Post()
-  create(@Body() dto: RuleDto) { return this.save(() => this.db.rule.create({ data: this.check(dto) })); }
+  create(@Body() dto: RuleDto, @User() user: CurrentUser) {
+    const data = this.check(dto);
+    return this.save(async (tx) => {
+      const rule = await tx.rule.create({ data });
+      await audit(tx, user.id, 'rule.save', `${rule.code} ${rule.name}`, { changed: 'thêm mới', after: content(rule) });
+      return rule;
+    });
+  }
 
   @Put(':id')
-  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RuleDto) {
-    if (!(await this.db.rule.count({ where: { id } }))) throw new NotFoundException('Không tìm thấy luật');
-    return this.save(() => this.db.rule.update({ where: { id }, data: this.check(dto) }));
+  update(@Param('id', IdPipe) id: string, @Body() dto: RuleDto, @User() user: CurrentUser) {
+    const data = this.check(dto);
+    return this.save(async (tx) => {
+      const old = await tx.rule.findUnique({ where: { id } });
+      if (!old) throw new NotFoundException('Không tìm thấy luật');
+      const rule = await tx.rule.update({ where: { id }, data });
+      const changed = Object.entries(PARTS).filter(([k]) => JSON.stringify(old[k as keyof typeof PARTS]) !== JSON.stringify(rule[k as keyof typeof PARTS])).map(([, label]) => label);
+      if (changed.length) await audit(tx, user.id, 'rule.save', `${rule.code} ${rule.name}`, { changed: changed.join(', '), before: content(old), after: content(rule) });
+      return rule;
+    });
   }
 
   @Delete(':id') @HttpCode(204)
-  async remove(@Param('id', ParseUUIDPipe) id: string) { await this.db.rule.deleteMany({ where: { id } }); }
+  async remove(@Param('id', IdPipe) id: string, @User() user: CurrentUser) {
+    await this.db.$transaction(async (tx) => {
+      const old = await tx.rule.findUnique({ where: { id } });
+      if (!old) return;
+      await tx.rule.delete({ where: { id } });
+      // Giữ nguyên nội dung luật trong nhật ký để có thể tạo lại khi xóa nhầm
+      await audit(tx, user.id, 'rule.delete', `${old.code} ${old.name}`, { before: content(old) });
+    });
+  }
 
   private check(dto: RuleDto) {
     const errors = validateRule(dto);
@@ -75,9 +103,9 @@ export class RulesController {
     return { ...dto, conditions: dto.conditions as Prisma.InputJsonObject, actions: dto.actions as Prisma.InputJsonArray };
   }
 
-  private async save<T>(run: () => Promise<T>) {
+  private async save<T>(run: (tx: Tx) => Promise<T>) {
     try {
-      return await run();
+      return await this.db.$transaction(run);
     } catch (e) {
       if (isDuplicate(e)) throw new ConflictException('Mã luật đã tồn tại');
       throw e;
