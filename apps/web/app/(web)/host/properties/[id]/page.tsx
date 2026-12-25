@@ -35,7 +35,7 @@ function Form({ initial, id }: { initial: Partial<Property>; id: string }) {
     } catch (err) { setError(errorText(err)); setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="panel mx-auto mt-4 grid w-full max-w-3xl gap-5">
+    <form onSubmit={submit} className="panel mx-auto mt-8 grid w-full max-w-3xl gap-5">
       <h1>{id === 'new' ? 'Đăng căn mới' : 'Sửa thông tin căn'}</h1>
       <label><span className="label">Tên căn</span><input className="field" name="title" required minLength={5} maxLength={120} defaultValue={initial.title} /></label>
       <label><span className="label">Mô tả</span><textarea className="field" name="description" rows={5} required minLength={20} maxLength={5000} defaultValue={initial.description} /></label>

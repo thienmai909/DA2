@@ -40,6 +40,7 @@ Phong cách trẻ trung, tông xanh ngọc. Mọi màu, phông chữ và kiểu 
 
 - Mảng lớn dùng `turquoise`, `pale`, `aqua`, `cadet`, chữ bên trên luôn là `ink`. Nút và liên kết dùng `sea`, đậm hơn bảng màu gốc để chữ trắng đạt tương phản 4,5:1.
 - Màu san hô `go` chỉ dành cho bước chính của khách: tìm nhà, chọn ngày, đặt phòng, đặt cọc.
+- Chiều sâu có ba bậc bóng đổ `shadow-low`, `shadow-mid`, `shadow-high`. Nền `water` dùng cho đầu trang, `depths` cho phần sẫm, `lift` cho thẻ bấm được.
 - Ảnh các căn mẫu lấy từ Unsplash để minh họa, khai báo ở `apps/api/src/seed/data.ts`.
 
 Web chỉ gọi API qua `/api`, không chứa quy tắc nghiệp vụ. Có thể viết lại toàn bộ `apps/web` hoặc làm ứng dụng di động mà không sửa API. `GET /api/search/criteria` trả về mọi thứ cần để dựng biểu mẫu tìm kiếm, và mỗi đơn đặt phòng trả về sẵn danh sách `actions` mà người xem được phép bấm.

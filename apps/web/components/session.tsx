@@ -28,7 +28,7 @@ export function Header() {
     router.push('/');
   }
   return (
-    <header className={`shell ${path === '/' ? 'bg-turquoise' : 'bg-white'}`}>
+    <header className={`shell ${path === '/' ? 'absolute inset-x-0 top-0 z-10' : 'relative z-10 bg-white shadow-low'}`}>
       <nav className="flex flex-wrap items-center justify-between py-3">
         <Link href="/" className="font-display text-2xl font-extrabold sm:text-3xl">Nguyên Căn</Link>
         <div className="-mx-2 flex max-w-[calc(100%+1rem)] items-center gap-x-1 overflow-x-auto [scrollbar-width:none] sm:-mx-3">

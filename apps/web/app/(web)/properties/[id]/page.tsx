@@ -24,7 +24,7 @@ function Gallery({ media, title }: { media: Media[]; title: string }) {
   const label = { IMAGE: 'Ảnh', PANORAMA: 'Ảnh 360°', VIDEO: 'Video' };
   return (
     <div>
-      <div className="aspect-[4/3] relative overflow-hidden rounded-[28px] bg-foam sm:aspect-video">
+      <div className="aspect-[4/3] relative overflow-hidden rounded-[28px] bg-foam shadow-mid sm:aspect-video">
         {m.kind === 'PANORAMA' ? <Panorama url={m.url} caption={m.caption} />
           : m.kind === 'VIDEO' ? (youtube ? <iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${youtube}`} title={m.caption || 'Video'} allowFullScreen /> : <video className="h-full w-full" src={m.url} controls />)
             : <Photo src={m.url} alt={m.caption || title} sizes="(min-width: 1024px) 65vw, 100vw" first />}
@@ -75,21 +75,21 @@ function Detail() {
   if (!p) return property.error ? <ErrorNote text={property.error} /> : <p className="text-mute">Đang tải…</p>;
   const back = `/properties/${id}?${new URLSearchParams({ checkIn, checkOut, guests })}`;
   return (
-    <div className="grid gap-8 pt-4 lg:grid-cols-[1fr_380px] max-lg:pb-16">
+    <div className="grid gap-8 pt-8 lg:grid-cols-[1fr_380px] ">
       <div className="grid h-fit min-w-0 gap-10">
         <div><h1>{p.title}</h1><p className="text-mute">{TYPE[p.type]}, {p.address}</p><Rating avg={p.ratingAvg} count={p.ratingCount} /></div>
         {p.status !== 'APPROVED' && <p className="rounded-2xl bg-coral-soft px-4 py-3">Căn này chưa hiển thị với khách.</p>}
         <Gallery media={p.media} title={p.title} />
         <section className="grid gap-2"><h2>Giới thiệu</h2><p className="whitespace-pre-line">{p.description}</p><p className="text-sm">{p.bedrooms} phòng ngủ, {p.beds} giường, {p.bathrooms} phòng tắm, {p.areaM2} m², tối đa {p.maxGuests} khách. Chủ nhà: {p.host.fullName}.</p></section>
-        <section><h2 className="mb-2">Tiện ích</h2><ul className="flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.code} className="rounded-full bg-foam px-4 py-2">{a.name}</li>)}</ul></section>
+        <section><h2 className="mb-2">Tiện ích</h2><ul className="flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.code} className="rounded-full bg-white px-4 py-2 shadow-low">{a.name}</li>)}</ul></section>
         <section className="grid gap-3"><h2>Đánh giá từ khách đã ở</h2>
           <ErrorNote text={reviews.error} />
           {reviews.data?.length === 0 && <p className="text-sm text-mute">Chưa có đánh giá nào.</p>}
           {reviews.data?.map((r) => <article key={r.id} className="panel"><p className="text-sm"><b>{r.guest.fullName}</b> <span className="text-coral-ink">{'★'.repeat(r.rating)}</span> <span className="text-mute">{date(r.createdAt)}</span></p><p className="mt-1">{r.comment}</p>{r.hostReply && <p className="mt-2 border-l-4 border-turquoise pl-3 text-sm">Chủ nhà trả lời: {r.hostReply}</p>}</article>)}
         </section>
       </div>
-      <aside id="dat-phong" className="panel grid h-fit scroll-mt-4 gap-4 lg:sticky lg:top-4">
-        <p><b className="text-2xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-mute">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
+      <aside id="dat-phong" className="panel grid h-fit scroll-mt-4 gap-4 overflow-hidden pt-0! shadow-high lg:sticky lg:top-6">
+        <p className="depths -mx-5 px-5 py-5 sm:-mx-6 sm:px-6"><b className="font-display text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-pale">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
         <Calendar busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={(a, b) => setStay([a, b])} />
         <ErrorNote text={calendar.error} />
         {checkIn && checkOut && <p className="text-sm font-medium">Từ {date(checkIn)} đến {date(checkOut)}</p>}
@@ -100,7 +100,7 @@ function Detail() {
         {user ? <button className="btn-go" disabled={busy || !quote?.available || !Number(guests)} onClick={book}>{checkIn && checkOut ? 'Đặt phòng' : 'Chọn ngày để đặt'}</button> : <Link className="btn-go" href={`/login?next=${encodeURIComponent(back)}`}>Đăng nhập để đặt</Link>}
       </aside>
       {/* Điện thoại: khung đặt phòng nằm dưới cùng trang, thanh này đưa khách tới thẳng đó */}
-      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 lg:hidden"><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><a href="#dat-phong" className="btn-go">Chọn ngày</a></div>
+      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-white px-4 py-3 shadow-[0_-10px_30px_-8px_rgb(0_49_58/0.35)] lg:hidden"><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><a href="#dat-phong" className="btn-go">Chọn ngày</a></div>
     </div>
   );
 }

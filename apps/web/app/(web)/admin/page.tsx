@@ -73,7 +73,7 @@ const TABS = { rules: 'Bộ luật', properties: 'Duyệt căn', bookings: 'Đơ
 function Admin() {
   const [tab, setTab] = useState<keyof typeof TABS>('rules');
   return (
-    <div className="grid gap-4 pt-4"><h1>Quản trị</h1>
+    <div className="grid gap-4 pt-8"><h1>Quản trị</h1>
       <div className="flex flex-wrap gap-2">{Object.entries(TABS).map(([k, v]) => <button key={k} className="btn-quiet" aria-pressed={tab === k} onClick={() => setTab(k as keyof typeof TABS)}>{v}</button>)}</div>
       {tab === 'rules' ? <Rules /> : tab === 'properties' ? <Properties /> : <BookingList path="/admin/bookings" showGuest empty="Chưa có đơn nào." />}
     </div>
