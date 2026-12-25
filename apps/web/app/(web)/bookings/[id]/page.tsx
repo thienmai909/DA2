@@ -7,7 +7,7 @@ import { type FormEvent, useState } from 'react';
 import { Require } from '@/components/session';
 import { ErrorNote, StatusTag } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
-import { ACTION, date, dateTime, money, STATUS } from '@/lib/format';
+import { ACTION, date, dateTime, money, percent, STATUS } from '@/lib/format';
 import type { Booking, BookingAction } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 
@@ -39,6 +39,7 @@ function Detail() {
   const rows: [string, string][] = [
     ['Nhận phòng', date(b.checkIn)], ['Trả phòng', date(b.checkOut)], ['Số khách', String(b.guests)], [isGuest ? 'Chủ nhà' : 'Khách', contact.fullName + (contact.phone ? `, ${contact.phone}` : '')],
     [`Tiền phòng ${b.nights} đêm`, money(b.subtotal)], ['Phí dọn dẹp', money(b.cleaningFee)], ['Tổng', money(b.total)], ['Tiền cọc', money(b.depositAmount)],
+    ...(b.commission ? [[`Hoa hồng ${percent(b.commission.percent)}${b.commission.estimated ? ' (dự kiến)' : ''}`, money(b.commission.amount)], ['Chủ nhà thực nhận', money(b.commission.net)]] as [string, string][] : []),
     ...(b.refundAmount ? [['Số tiền hoàn', money(b.refundAmount)] as [string, string]] : []), ...(b.note ? [['Lời nhắn', b.note] as [string, string]] : []),
   ];
   return (

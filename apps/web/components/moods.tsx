@@ -23,7 +23,7 @@ export function Moods({ catalogue }: { catalogue: Catalogue | null }) {
     if (!catalogue) return;
     let live = true;
     // Số căn chỉ để tham khảo: tìm lỗi thì thẻ vẫn dùng được, chỉ không hiện số
-    Promise.all(MOODS.map((m) => api<SearchResult>('/search', { body: toRequest(new URLSearchParams(m.q), catalogue) }).catch(() => null))).then((r) => { if (live) setFound(r); });
+    Promise.all(MOODS.map((m) => api<SearchResult>('/search', { body: toRequest(new URLSearchParams(`${m.q}&ads=0`), catalogue) }).catch(() => null))).then((r) => { if (live) setFound(r); });
     return () => { live = false; };
   }, [catalogue]);
   return (

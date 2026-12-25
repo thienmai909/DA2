@@ -10,14 +10,15 @@ import { useLoad } from '@/lib/use-load';
 function Mock() {
   const { ref } = useParams<{ ref: string }>();
   const router = useRouter();
-  const { data, error: loadError } = useLoad<{ amount: number; status: string; bookingId: string; bookingCode: string }>(`/payments/mock/${ref}`);
+  const { data, error: loadError } = useLoad<{ amount: number; status: string; bookingId: string | null; code: string }>(`/payments/mock/${ref}`);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const back = data?.bookingId ? `/bookings/${data.bookingId}` : '/host';
   async function finish(success: boolean) {
     setBusy(true);
     try {
-      const r = await api<{ bookingId: string }>(`/payments/mock/${ref}`, { body: { success } });
-      router.replace(`/bookings/${r.bookingId}`);
+      await api(`/payments/mock/${ref}`, { body: { success } });
+      router.replace(back);
     } catch (e) { setError(errorText(e)); setBusy(false); }
   }
   if (!data) return loadError ? <ErrorNote text={loadError} /> : <p className="text-mute">Đang tải…</p>;
@@ -25,10 +26,10 @@ function Mock() {
     <div className="panel mx-auto mt-10 grid w-full max-w-md gap-4 shadow-mid">
       <h1>Cổng thanh toán giả lập</h1>
       <p>Trang này chỉ dùng để chạy thử, không có tiền thật được chuyển.</p>
-      <p>Đơn {data.bookingCode}, tiền cọc <b>{money(data.amount)}</b></p>
+      <p>Đơn {data.code}, {data.bookingId ? 'tiền cọc' : 'tiền quảng cáo'} <b>{money(data.amount)}</b></p>
       <ErrorNote text={error} />
       {data.status === 'PENDING' ? <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy} onClick={() => finish(true)}>Giả lập thành công</button><button className="btn-quiet" disabled={busy} onClick={() => finish(false)}>Giả lập thất bại</button></div>
-        : <button className="btn" onClick={() => router.replace(`/bookings/${data.bookingId}`)}>Giao dịch đã xử lý, về trang đơn</button>}
+        : <button className="btn" onClick={() => router.replace(back)}>Giao dịch đã xử lý, quay lại</button>}
     </div>
   );
 }

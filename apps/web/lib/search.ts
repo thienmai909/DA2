@@ -15,6 +15,7 @@ export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
   }
   return {
     criteria: chosen, checkIn: p.get('checkIn') || undefined, checkOut: p.get('checkOut') || undefined, sort: p.get('sort') || undefined, page: Number(p.get('page')) || undefined,
+    ...(p.get('ads') === '0' && { ads: false }),
     ...(place && { latitude: place.latitude, longitude: place.longitude }),
   };
 }

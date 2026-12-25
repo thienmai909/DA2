@@ -3,6 +3,8 @@ import { Select } from '@/components/select';
 import { ask } from '@/lib/ask';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { AdminAds } from '@/components/ads';
+import { Commission, LedgerView, Logs } from '@/components/money-admin';
 import { BookingList } from '@/components/booking-list';
 import { Require } from '@/components/session';
 import { ErrorNote } from '@/components/ui';
@@ -71,13 +73,13 @@ function Properties() {
       <div className="flex gap-2">{p.status !== 'APPROVED' && <button className="btn" onClick={() => set(p.id, 'APPROVED')}>Duyệt</button>}{p.status === 'PENDING' && <button className="btn-quiet" onClick={() => set(p.id, 'REJECTED')}>Từ chối</button>}{p.status === 'APPROVED' && <button className="btn-quiet" onClick={() => set(p.id, 'HIDDEN')}>Ẩn</button>}</div></article>)}</div>
   );
 }
-const TABS = { rules: 'Bộ luật', properties: 'Duyệt căn', bookings: 'Đơn đặt phòng' };
+const TABS = { rules: 'Bộ luật', properties: 'Duyệt căn', bookings: 'Đơn đặt phòng', commission: 'Hoa hồng', ads: 'Quảng cáo', ledger: 'Dòng tiền', logs: 'Nhật ký' };
 function Admin() {
   const [tab, setTab] = useState<keyof typeof TABS>('rules');
   return (
     <div className="grid gap-4 pt-8"><h1>Quản trị</h1>
       <div className="flex flex-wrap gap-2">{Object.entries(TABS).map(([k, v]) => <button key={k} className="btn-quiet" aria-pressed={tab === k} onClick={() => setTab(k as keyof typeof TABS)}>{v}</button>)}</div>
-      {tab === 'rules' ? <Rules /> : tab === 'properties' ? <Properties /> : <BookingList path="/admin/bookings" showGuest empty="Chưa có đơn nào." />}
+      {tab === 'rules' ? <Rules /> : tab === 'properties' ? <Properties /> : tab === 'bookings' ? <BookingList path="/admin/bookings" showGuest empty="Chưa có đơn nào." /> : tab === 'commission' ? <Commission /> : tab === 'ads' ? <AdminAds /> : tab === 'ledger' ? <LedgerView /> : <Logs />}
     </div>
   );
 }

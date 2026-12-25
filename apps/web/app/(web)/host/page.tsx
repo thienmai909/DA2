@@ -2,6 +2,8 @@
 import { DateRange } from '@/components/date-range';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
+import { HostAds } from '@/components/ads';
+import { HostEarnings } from '@/components/earnings';
 import { BookingList } from '@/components/booking-list';
 import { Require } from '@/components/session';
 import { ErrorNote } from '@/components/ui';
@@ -43,6 +45,8 @@ function Host() {
           {open === p.id && <Blocks id={p.id} />}</article>)}
       </section>
       <section className="grid gap-3"><h2 className="rise">Đơn đặt phòng</h2><BookingList path="/host/bookings" showGuest empty="Chưa có đơn nào." /></section>
+      <HostEarnings />
+      {data && data.length > 0 && <HostAds homes={data} />}
     </div>
   );
 }

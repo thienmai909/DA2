@@ -16,7 +16,7 @@ import { useSearch } from '@/lib/search';
 
 export default function Page() {
   const router = useRouter();
-  const { catalogue, result, error } = useSearch('sort=rating');
+  const { catalogue, result, error } = useSearch('sort=rating&ads=0');
   const top = result?.items[0];
   const rated = result?.items.filter((i) => i.ratingCount > 0).slice(0, 6);
   function submit(e: FormEvent<HTMLFormElement>) {

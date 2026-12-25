@@ -58,7 +58,7 @@ function Card({ item, raw, first }: { item: SearchItem; raw: string; first: bool
   const lacks = item.missing.filter((r) => r.text.startsWith('Có ')).map((r) => r.text.slice(3).toLowerCase());
   return (
     <article className="lift rise frame group relative h-full rounded-[28px] bg-white p-3">
-      <span className="relative block h-60 overflow-hidden rounded-[20px]"><span className="settle absolute inset-0"><Photo src={item.cover} alt={`Ảnh ${item.title}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" first={first} /></span></span>
+      <span className="relative block h-60 overflow-hidden rounded-[20px]"><span className="settle absolute inset-0"><Photo src={item.cover} alt={`Ảnh ${item.title}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" first={first} /></span>{item.sponsored && <span className="absolute top-3 left-3 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink shadow-mid">Tài trợ</span>}</span>
       {item.score !== null && <Ring score={item.score} />}
       <div className="px-2 pt-3 pb-3">
       <h2 className={item.score !== null ? 'pr-18' : ''}><Link href={`/properties/${item.id}?${keep}`} className="hover:underline after:absolute after:inset-0">{item.title}</Link></h2>
