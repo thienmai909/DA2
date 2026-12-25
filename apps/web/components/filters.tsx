@@ -1,9 +1,10 @@
 'use client';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, type RefObject, useState } from 'react';
-import { addDays, todayIso } from '@/lib/format';
+import type { FormEvent, RefObject } from 'react';
 import { useSearch } from '@/lib/search';
 import type { Catalogue, Criterion } from '@/lib/types';
+import { DateRange } from './date-range';
+import { Select } from './select';
 
 /** Bộ lọc nằm trên địa chỉ trang, nên quay lại hay gửi liên kết vẫn giữ nguyên. */
 export function useFilters() {
@@ -19,6 +20,7 @@ export function useFilters() {
     get: (k: string) => params.get(k) ?? '',
     all: (k: string) => params.getAll(k),
     set: (k: string, v: string) => edit((p) => (v ? p.set(k, v) : p.delete(k))),
+    patch: (values: Record<string, string>) => edit((p) => { for (const [k, v] of Object.entries(values)) if (v) p.set(k, v); else p.delete(k); }),
     toggle: (k: string, v: string) => edit((p) => {
       const now = p.getAll(k);
       p.delete(k);
@@ -32,16 +34,15 @@ type Filters = ReturnType<typeof useFilters>;
 
 function Field({ c, f }: { c: Criterion; f: Filters }) {
   if (c.kind === 'multi') return <div className="col-span-2 grid grid-cols-2 gap-x-4">{c.options?.map((o) => <label key={o.value} className="flex min-h-11 cursor-pointer items-center gap-2"><input type="checkbox" name={c.key} value={o.value} defaultChecked={f.all(c.key).includes(o.value)} />{o.label}</label>)}</div>;
+  if (c.kind !== 'number') return <Select className="flex min-w-0 flex-col justify-end" label={c.label} name={c.key} defaultValue={f.get(c.key)} options={[{ value: '', label: 'Không chọn' }, ...(c.options ?? [])]} />;
   return (
     <label className="flex flex-col justify-end"><span className="label">{c.label}</span>
-      {c.kind === 'number' ? <input className="field" type="number" inputMode="numeric" autoComplete="off" name={c.key} min={c.min} max={c.max} step={c.step} defaultValue={f.get(c.key)} />
-        : <select className="field" name={c.key} defaultValue={f.get(c.key)}><option value="">Không chọn</option>{c.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}
+      <input className="field" type="number" inputMode="numeric" autoComplete="off" name={c.key} min={c.min} max={c.max} step={c.step} defaultValue={f.get(c.key)} />
     </label>
   );
 }
 
 function Form({ f, catalogue, close }: { f: Filters; catalogue: Catalogue; close: () => void }) {
-  const [checkIn, setCheckIn] = useState(f.get('checkIn'));
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const p = new URLSearchParams();
@@ -53,11 +54,10 @@ function Form({ f, catalogue, close }: { f: Filters; catalogue: Catalogue; close
     <form onSubmit={submit} className="grid gap-7 p-5 sm:p-7">
       <div className="flex items-center justify-between"><h2>Bộ lọc</h2><button type="button" className="btn-quiet" onClick={close}>Đóng</button></div>
       <div className="grid grid-cols-2 gap-4">
-        <label><span className="label">Nhận phòng</span><input className="field" type="date" name="checkIn" min={todayIso()} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} /></label>
-        <label><span className="label">Trả phòng</span><input className="field" type="date" name="checkOut" min={addDays(checkIn || todayIso(), 1)} defaultValue={f.get('checkOut')} required={!!checkIn} /></label>
+        <DateRange names={['checkIn', 'checkOut']} from={f.get('checkIn')} to={f.get('checkOut')} />
       </div>
       {[...new Set(catalogue.criteria.map((c) => c.section))].map((s) => <fieldset key={s} className="grid grid-cols-2 gap-4"><legend className="mb-3 font-display text-xl font-bold">{s}</legend>{catalogue.criteria.filter((c) => c.section === s).map((c) => <Field key={c.key} c={c} f={f} />)}</fieldset>)}
-      <label><span className="label">Tính khoảng cách từ</span><select className="field" name="place" defaultValue={f.get('place')}><option value="">Không chọn</option>{catalogue.places.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>
+      <Select label="Tính khoảng cách từ" name="place" defaultValue={f.get('place')} options={[{ value: '', label: 'Không chọn' }, ...catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />
       {f.get('sort') && <input type="hidden" name="sort" value={f.get('sort')} />}
       <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 border-t border-line bg-white p-4 sm:-mx-7 sm:-mb-7"><button className="btn-go flex-1">Xem kết quả</button><button type="button" className="btn-quiet" onClick={() => { f.replace(new URLSearchParams()); close(); }}>Xóa hết</button></div>
     </form>

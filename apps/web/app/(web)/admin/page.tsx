@@ -1,4 +1,6 @@
 'use client';
+import { Select } from '@/components/select';
+import { ask } from '@/lib/ask';
 import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { BookingList } from '@/components/booking-list';
@@ -25,7 +27,7 @@ function RuleForm({ rule, done }: { rule: Rule; done: () => void }) {
     try { await api(rule.id ? `/admin/rules/${rule.id}` : '/admin/rules', { method: rule.id ? 'PUT' : 'POST', body }); done(); } catch (err) { setError(errorText(err)); }
   }
   async function remove() {
-    if (!confirm(`Xóa luật ${rule.code}? Nếu chỉ muốn tạm ngừng, hãy bỏ chọn "Đang bật".`)) return;
+    if (!(await ask(`Xóa luật ${rule.code}? Nếu chỉ muốn tạm ngừng, hãy bỏ chọn "Đang bật".`, 'Xóa luật'))) return;
     try { await api(`/admin/rules/${rule.id}`, { method: 'DELETE' }); done(); } catch (err) { setError(errorText(err)); }
   }
   return (
@@ -33,7 +35,7 @@ function RuleForm({ rule, done }: { rule: Rule; done: () => void }) {
       <div className="grid gap-3 sm:grid-cols-4">
         <label><span className="label">Mã</span><input className="field" name="code" required defaultValue={rule.code} /></label>
         <label className="sm:col-span-3"><span className="label">Tên luật</span><input className="field" name="name" required defaultValue={rule.name} /></label>
-        <label className="sm:col-span-2"><span className="label">Loại</span><select className="field" name="kind" defaultValue={rule.kind}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <Select className="sm:col-span-2" label="Loại" name="kind" defaultValue={rule.kind} options={Object.entries(KIND).map(([value, label]) => ({ value, label }))} />
         <label><span className="label">Độ ưu tiên</span><input className="field" type="number" name="salience" min={0} max={1000} required defaultValue={rule.salience} /></label>
         <label className="flex items-center gap-2 text-sm sm:pt-6"><input type="checkbox" name="enabled" defaultChecked={rule.enabled} />Đang bật</label>
       </div>
@@ -53,7 +55,7 @@ function Rules() {
     <div className="grid gap-2">
       <details className="panel text-sm"><summary className="font-medium">Từ vựng dùng trong luật</summary><p className="mt-2"><b>Sự kiện đầu vào:</b> {data.vocabulary.inputFacts.join(', ')}</p><p><b>Thuộc tính căn:</b> {Object.keys(data.vocabulary.fields).join(', ')}</p><p><b>Phép so sánh:</b> {data.vocabulary.operators.join(', ')}</p></details>
       {open === 'new' ? <div className="panel"><RuleForm rule={BLANK} done={done} /></div> : <button className="btn w-fit" onClick={() => setOpen('new')}>Thêm luật</button>}
-      {data.rules.map((r) => <article key={r.id} className={`panel py-3! ${r.enabled ? '' : 'opacity-60'}`}>
+      {data.rules.map((r) => <article key={r.id} className={`panel rise py-3! ${r.enabled ? '' : 'opacity-60'}`}>
         <div className="flex items-center justify-between gap-2"><p className="min-w-0"><b>{r.code}</b> {r.name}<span className="block text-sm text-mute">{KIND[r.kind]}, ưu tiên {r.salience}{!r.enabled && ', đang tắt'}</span>{r.missingFacts.length > 0 && <span className="block text-sm text-coral-ink">Không có tiêu chí hay luật nào cung cấp: {r.missingFacts.join(', ')}</span>}</p><button className="btn-quiet" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>Sửa</button></div>
         {open === r.id && <RuleForm rule={r} done={done} />}</article>)}
     </div>
@@ -64,7 +66,7 @@ function Properties() {
   const [error, setError] = useState('');
   async function set(id: string, status: string) { try { await api(`/admin/properties/${id}/status`, { method: 'PATCH', body: { status } }); setError(''); reload(); } catch (e) { setError(errorText(e)); } }
   return (
-    <div className="grid gap-2"><ErrorNote text={error || loadError} />{data?.map((p) => <article key={p.id} className="panel flex flex-wrap items-center justify-between gap-2 py-3!">
+    <div className="grid gap-2"><ErrorNote text={error || loadError} />{data?.map((p) => <article key={p.id} className="panel rise flex flex-wrap items-center justify-between gap-2 py-3!">
       <p><Link className="font-semibold hover:underline" href={`/properties/${p.id}`}>{p.title}</Link><span className="block text-sm text-mute">{PROPERTY_STATUS[p.status]}, {p.city}, {p.host.fullName}</span></p>
       <div className="flex gap-2">{p.status !== 'APPROVED' && <button className="btn" onClick={() => set(p.id, 'APPROVED')}>Duyệt</button>}{p.status === 'PENDING' && <button className="btn-quiet" onClick={() => set(p.id, 'REJECTED')}>Từ chối</button>}{p.status === 'APPROVED' && <button className="btn-quiet" onClick={() => set(p.id, 'HIDDEN')}>Ẩn</button>}</div></article>)}</div>
   );

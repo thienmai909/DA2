@@ -1,4 +1,5 @@
 'use client';
+import { Count } from '@/components/count';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -80,20 +81,20 @@ function Detail() {
         <div><h1>{p.title}</h1><p className="text-mute">{TYPE[p.type]}, {p.address}</p><Rating avg={p.ratingAvg} count={p.ratingCount} /></div>
         {p.status !== 'APPROVED' && <p className="rounded-2xl bg-coral-soft px-4 py-3">Căn này chưa hiển thị với khách.</p>}
         <Gallery media={p.media} title={p.title} />
-        <section className="grid gap-2"><h2>Giới thiệu</h2><p className="whitespace-pre-line">{p.description}</p><p className="text-sm">{p.bedrooms} phòng ngủ, {p.beds} giường, {p.bathrooms} phòng tắm, {p.areaM2} m², tối đa {p.maxGuests} khách. Chủ nhà: {p.host.fullName}.</p></section>
-        <section><h2 className="mb-2">Tiện ích</h2><ul className="flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.code} className="rounded-full bg-white px-4 py-2 shadow-low">{a.name}</li>)}</ul></section>
-        <section className="grid gap-3"><h2>Đánh giá từ khách đã ở</h2>
+        <section className="rise grid gap-2"><h2>Giới thiệu</h2><p className="whitespace-pre-line">{p.description}</p><p className="text-sm">{p.bedrooms} phòng ngủ, {p.beds} giường, {p.bathrooms} phòng tắm, {p.areaM2} m², tối đa {p.maxGuests} khách. Chủ nhà: {p.host.fullName}.</p></section>
+        <section><h2 className="rise mb-2">Tiện ích</h2><ul className="steps flex flex-wrap gap-2">{p.amenities.map((a) => <li key={a.code} className="rise rounded-full bg-white px-4 py-2 shadow-low">{a.name}</li>)}</ul></section>
+        <section className="grid gap-3"><h2 className="rise">Đánh giá từ khách đã ở</h2>
           <ErrorNote text={reviews.error} />
           {reviews.data?.length === 0 && <p className="text-sm text-mute">Chưa có đánh giá nào.</p>}
-          {reviews.data?.map((r) => <article key={r.id} className="panel"><p className="text-sm"><b>{r.guest.fullName}</b> <span className="text-coral-ink">{'★'.repeat(r.rating)}</span> <span className="text-mute">{date(r.createdAt)}</span></p><p className="mt-1">{r.comment}</p>{r.hostReply && <p className="mt-2 border-l-4 border-turquoise pl-3 text-sm">Chủ nhà trả lời: {r.hostReply}</p>}</article>)}
+          {reviews.data?.map((r) => <article key={r.id} className="panel rise"><p className="text-sm"><b>{r.guest.fullName}</b> <span className="text-coral-ink">{'★'.repeat(r.rating)}</span> <span className="text-mute">{date(r.createdAt)}</span></p><p className="mt-1">{r.comment}</p>{r.hostReply && <p className="mt-2 border-l-4 border-turquoise pl-3 text-sm">Chủ nhà trả lời: {r.hostReply}</p>}</article>)}
         </section>
       </div>
-      <aside id="dat-phong" className="panel grid h-fit scroll-mt-4 gap-4 overflow-hidden pt-0! shadow-high lg:sticky lg:top-6">
+      <aside id="dat-phong" className="panel grid h-fit scroll-mt-4 gap-4 overflow-hidden pt-0! shadow-high lg:sticky lg:top-20">
         <p className="depths -mx-5 px-5 py-5 sm:-mx-6 sm:px-6"><b className="font-display text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-pale">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
         <Calendar busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={(a, b) => setStay([a, b])} />
         <ErrorNote text={calendar.error} />
         {checkIn && checkOut && <p className="text-sm font-medium">Từ {date(checkIn)} đến {date(checkOut)}</p>}
-        <label><span className="label">Số khách</span><input className="field" type="number" min={1} max={p.maxGuests} value={guests} onChange={(e) => setGuests(e.target.value)} /></label>
+        <Count label="Số khách" max={p.maxGuests} value={guests} onChange={setGuests} />
         <label><span className="label">Lời nhắn cho chủ nhà</span><textarea className="field" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         {quote && (quote.available ? <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm"><dt>{quote.nights} đêm</dt><dd>{money(quote.subtotal)}</dd><dt>Phí dọn dẹp</dt><dd>{money(quote.cleaningFee)}</dd><dt className="font-semibold">Tổng</dt><dd className="font-semibold">{money(quote.total)}</dd><dt>Đặt cọc trước</dt><dd>{money(quote.depositAmount)}</dd></dl> : <ErrorNote text="Căn này đã kín trong khoảng ngày bạn chọn." />)}
         <ErrorNote text={error} />

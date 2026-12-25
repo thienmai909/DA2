@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { IsArray, IsBoolean, IsIn, IsInt, IsObject, IsString, Length, Matches, Max, Min } from 'class-validator';
-import { Public, Roles } from '../auth/auth.guard.js';
+import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
 import { isDuplicate } from '../common/db-errors.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -29,7 +29,7 @@ export class SearchController {
   catalogue() { return this.service.catalogue(); }
 
   @Public() @Post('search') @HttpCode(200)
-  search(@Body() dto: SearchDto) { return this.service.search(dto); }
+  search(@Body() dto: SearchDto, @User() user?: CurrentUser) { return this.service.search(dto, user?.role === 'ADMIN'); }
 }
 
 @Roles('ADMIN')

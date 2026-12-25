@@ -54,7 +54,8 @@ export class SearchService {
     return { facts, chosen, stay, center };
   }
 
-  async search(dto: SearchDto) {
+  /** explain: kèm mã luật, điểm và vết suy diễn. Chỉ dành cho quản trị viên; khách chỉ nhận lý do bằng lời. */
+  async search(dto: SearchDto, explain = false) {
     const { facts, chosen, stay, center } = this.prepare(dto);
     const { sort = 'match', page = 1 } = dto;
     if (sort === 'distance' && !center) throw new BadRequestException('Cần chọn điểm trung tâm để xếp theo khoảng cách');
@@ -104,15 +105,16 @@ export class SearchService {
       return byScore(a, b);
     });
 
+    const say = <T extends { text: string }>(r: T): T | { text: string } => (explain ? r : { text: r.text });
     return {
       total: ranked.length,
       page,
       pageSize: PAGE_SIZE,
       relaxed,
-      inference: { facts: inference.facts, trace: inference.trace, hard: [...chosen, ...inference.hard], soft: inference.soft },
+      ...(explain && { inference: { facts: inference.facts, trace: inference.trace, hard: [...chosen, ...inference.hard], soft: inference.soft } }),
       items: ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ row, nightlyPrice, total, distance, score, reasons, missing, failed }) => {
         const { description: _, media, ...view } = toView(row);
-        return { ...view, cover: media.find((m) => m.kind === 'IMAGE')?.url ?? null, nightlyPrice, total, distanceKm: distance, score, reasons, missing, failed: failed.map((f) => f.because) };
+        return { ...view, cover: media.find((m) => m.kind === 'IMAGE')?.url ?? null, nightlyPrice, total, distanceKm: distance, score, reasons: reasons.map(say), missing: missing.map(say), failed: failed.map((f) => f.because) };
       }),
     };
   }

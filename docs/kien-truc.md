@@ -41,6 +41,11 @@ Phong cách trẻ trung, tông xanh ngọc. Mọi màu, phông chữ và kiểu 
 - Mảng lớn dùng `turquoise`, `pale`, `aqua`, `cadet`, chữ bên trên luôn là `ink`. Nút và liên kết dùng `sea`, đậm hơn bảng màu gốc để chữ trắng đạt tương phản 4,5:1.
 - Màu san hô `go` chỉ dành cho bước chính của khách: tìm nhà, chọn ngày, đặt phòng, đặt cọc.
 - Chiều sâu có ba bậc bóng đổ `shadow-low`, `shadow-mid`, `shadow-high`. Nền `water` dùng cho đầu trang, `depths` cho phần sẫm, `lift` cho thẻ bấm được.
+- Tên thương hiệu, thông tin liên hệ, liên kết mạng xã hội và các dòng ưu đãi nằm ở `apps/web/lib/site.ts`. Thông tin liên hệ hiện là mẫu; điền thật xong thì đổi `sample` thành `false`. Logo ở `components/logo.tsx`, biểu tượng thẻ trình duyệt ở `app/icon.svg`.
+- Nền động ở `components/motion-bg.tsx`, chuyển động theo cuộn là các class `rise`, `settle`, `far`, `near` trong `globals.css`. Cả hai tắt khi người dùng bấm "Tắt chuyển động" hoặc máy bật giảm chuyển động.
+- Không dùng ô chọn và ô ngày mặc định của trình duyệt. Dùng `Select`, `DateRange`, `Count` trong `components`, và `ask` trong `lib/ask.ts` thay cho `confirm()`.
+- Các thẻ tâm trạng ở trang chủ khai báo trong `components/moods.tsx`. Số căn và căn hợp nhất lấy từ API.
+- Khách chỉ nhận lý do bằng lời. API chỉ gửi mã luật, điểm và vết suy diễn khi người tìm là quản trị viên.
 - Ảnh các căn mẫu lấy từ Unsplash để minh họa, khai báo ở `apps/api/src/seed/data.ts`.
 
 Web chỉ gọi API qua `/api`, không chứa quy tắc nghiệp vụ. Có thể viết lại toàn bộ `apps/web` hoặc làm ứng dụng di động mà không sửa API. `GET /api/search/criteria` trả về mọi thứ cần để dựng biểu mẫu tìm kiếm, và mỗi đơn đặt phòng trả về sẵn danh sách `actions` mà người xem được phép bấm.

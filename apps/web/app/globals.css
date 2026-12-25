@@ -28,6 +28,9 @@
 }
 
 @layer base {
+  /* Ẩn thanh cuộn của trang, vẫn cuộn bình thường. Vạch nước ở mép trên (Waterline) cho biết đang ở đâu. */
+  html { scrollbar-width: none; scroll-padding-top: 5rem; }
+  html::-webkit-scrollbar { display: none; }
   body { @apply bg-[#eef9f9] text-ink antialiased; font-variant-numeric: tabular-nums; }
   h1, h2 { @apply font-display text-balance; }
   h1 { @apply text-3xl leading-tight font-extrabold sm:text-4xl; }
@@ -37,7 +40,13 @@
   button { transition: transform 120ms ease-out, background-color 150ms ease, border-color 150ms ease; }
   button:active:not(:disabled) { transform: scale(0.97); }
   button:disabled { cursor: not-allowed; }
-  input[type='checkbox'] { @apply size-4 shrink-0 accent-sea; }
+  /* Ô chọn và ô số tự vẽ cho đồng bộ, không dùng kiểu mặc định của trình duyệt */
+  input[type='checkbox'] { @apply size-5 shrink-0 cursor-pointer appearance-none rounded-md border-[1.5px] border-cadet bg-white bg-center bg-no-repeat shadow-[inset_0_1px_3px_rgb(0_74_82/0.12)] checked:border-sea checked:bg-sea; }
+  input[type='checkbox']:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E"); }
+  input[type='number'] { appearance: textfield; }
+  input[type='number']::-webkit-inner-spin-button { appearance: none; }
+  input::placeholder { color: var(--color-mute); opacity: 1; }
+  summary { list-style-position: inside; }
   :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 }
 @layer components {
@@ -46,7 +55,6 @@
   .shell > * { grid-column: 2; }
   .shell > .bleed { grid-column: 1 / -1; }
   .field { @apply min-h-11 w-full min-w-0 rounded-xl border border-cadet bg-white px-3 py-2 shadow-[inset_0_2px_4px_rgb(0_74_82/0.08)]; }
-  .field[type='date'] { @apply max-sm:px-1.5; }
   .label { @apply mb-1 block text-sm font-medium; }
   .btn { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-sea px-5 py-2 font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_16px_-8px_rgb(0_74_82/0.7)] hover:bg-sea-dark disabled:opacity-50; }
   .btn-go { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-go px-6 py-2 font-bold text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_12px_20px_-10px_rgb(200_70_35/0.75)] hover:bg-go-dark disabled:opacity-50; }
@@ -60,10 +68,82 @@
   /* Mặt nước: sáng ở góc trên, sẫm dần xuống dưới */
   .water { background: radial-gradient(70% 90% at 12% 0%, #a5f5ec 0%, transparent 70%), linear-gradient(165deg, #56e6d8 10%, var(--color-turquoise) 45%, #14b8b9 100%); }
   .depths { background-color: var(--color-deep); background-image: radial-gradient(60% 45% at 80% 50%, #00727a 0%, transparent 70%), linear-gradient(180deg, var(--color-deep), var(--color-abyss)); color: white; }
+  /* Thẻ tâm trạng. Màn hình cảm ứng không rê chuột được nên dòng "Hợp nhất" luôn hiện ở đó. */
+  .mood-photo { transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .mood-photo img { object-position: var(--at); }
+  .mood-more { display: grid; }
+  .mood-home { transition: transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .mood-home:nth-child(1) { transform: rotate(-7deg); z-index: 2; }
+  .mood-home:nth-child(2) { transform: rotate(4deg); margin-left: -1.1rem; z-index: 1; }
+  .mood-home:nth-child(3) { transform: rotate(-3deg); margin-left: -1.1rem; }
+  @media (hover: hover) {
+    .mood-more { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 300ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease; }
+    .mood:is(:hover, :focus-within) .mood-more { grid-template-rows: 1fr; opacity: 1; }
+    .mood:hover .mood-photo { transform: scale(1.06); }
+    .mood:hover .mood-home:nth-child(1) { transform: rotate(-11deg) translate(-8px, -6px); }
+    .mood:hover .mood-home:nth-child(2) { transform: rotate(5deg) translateY(-8px); }
+    .mood:hover .mood-home:nth-child(3) { transform: rotate(9deg) translate(4px, -4px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .mood-photo, .mood-home, .mood-more { transition: none; } }
+  /* Khung mở ra của ô chọn và lịch */
+  .popup { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; border-radius: 20px; background: white; color: var(--color-ink); box-shadow: 0 0 0 1px rgb(0 74 82 / 0.08), var(--shadow-high); animation: popup 140ms ease-out; }
   .wait { @apply animate-pulse rounded-3xl bg-pale/60; }
-  .sheet { margin: auto; width: min(600px, calc(100vw - 1.5rem)); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; color: inherit; box-shadow: var(--shadow-high); opacity: 0; transform: translateY(12px); transition: opacity 200ms ease-out, transform 200ms ease-out, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+  .sheet { margin: auto; width: min(600px, calc(100vw - 1.5rem)); max-height: 88dvh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-cadet) transparent; overscroll-behavior: contain; border-radius: 28px; color: inherit; box-shadow: var(--shadow-high); opacity: 0; transform: translateY(12px); transition: opacity 200ms ease-out, transform 200ms ease-out, overlay 200ms allow-discrete, display 200ms allow-discrete; }
   .sheet[open] { opacity: 1; transform: none; }
   @starting-style { .sheet[open] { opacity: 0; transform: translateY(12px); } }
   .sheet::backdrop { background: rgb(11 59 64 / 0.55); }
 }
+/* Nền động: chỉ đổi transform và opacity nên card đồ họa tự lo, không tính lại bố cục hay vẽ lại */
+.drift { animation: var(--t) linear infinite; }
+[data-no-promo] .promo { display: none; }
+@media (hover: hover) { .logo-wave { transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1); } .logo:hover .logo-wave { transform: translateX(-18px); } .logo:hover .logo-wave.back { transform: translateX(18px); } }
+[data-off] .drift, [data-still] .drift { animation-play-state: paused; }
+.wave { position: absolute; bottom: -1px; left: 0; width: max(200%, 1700px); animation-name: wave; }
+.glow { position: absolute; aspect-ratio: 1; background: radial-gradient(closest-side, var(--c), transparent); animation-name: glow; animation-timing-function: ease-in-out; animation-direction: alternate; }
+.bubble { position: absolute; bottom: 0; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 0.7); background: rgb(255 255 255 / 0.18); opacity: 0; animation-name: bubble; }
+@keyframes wave { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes glow { from { transform: translate3d(-6%, -4%, 0) scale(0.95); } to { transform: translate3d(14%, 12%, 0) scale(1.15); } }
+@keyframes bubble { 0% { transform: translate3d(0, 30px, 0); opacity: 0; } 15% { opacity: 0.7; } 50% { transform: translate3d(14px, -190px, 0); } 85% { opacity: 0.35; } 100% { transform: translate3d(-6px, -400px, 0); opacity: 0; } }
+
+/* Cuộn tới đâu, trang chuyển động tới đó. Tiến độ hiệu ứng gắn thẳng vào vị trí cuộn, không dùng JavaScript.
+   Trạng thái gốc là hiện đủ nội dung: trình duyệt cũ hoặc máy bật giảm chuyển động chỉ thấy trang đứng yên.
+   Dùng thuộc tính translate/scale riêng để không giẫm lên transform của .lift và của motion. */
+@media screen {
+  @supports (animation-timeline: view()) {
+    html:not([data-still]) {
+      .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry var(--from, 0%) entry calc(var(--from, 0%) + 70%); }
+      /* Ảnh thu dần về đúng cỡ khi khung đi lên; khung đặt tên mốc vì ảnh nằm trong hộp cắt góc */
+      .frame { view-timeline: --frame; }
+      .settle { animation: settle linear both; animation-timeline: --frame; animation-range: entry 0% cover 60%; }
+      /* Hàng cuộn ngang: chỉ phóng to, không dời chỗ, để hàng không sinh thêm vùng cuộn dọc */
+      .row-in { view-timeline: --row; }
+      .row-in > li > * { animation: pop linear both; animation-timeline: --row; animation-range: entry var(--from, 0%) entry calc(var(--from, 0%) + 55%); }
+      .far { animation: far linear both; animation-timeline: scroll(root); animation-range: 0px 600px; }
+      .near { animation: near linear both; animation-timeline: scroll(root); animation-range: 0px 600px; }
+      .swell { transform-origin: bottom; animation: swell linear both; animation-timeline: scroll(root); animation-range: 0px 600px; }
+      .surge { transform-origin: bottom; animation: surge linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+      .deepen { animation: deepen linear both; animation-timeline: scroll(root); }
+      .sink { animation: sink linear both; animation-timeline: scroll(root); }
+    }
+  }
+}
+@media (min-width: 40rem) { .steps > :nth-child(2n), .row-in > :nth-child(2) > * { --from: 14%; } .row-in > :nth-child(3) > * { --from: 28%; } .row-in > :nth-child(n + 4) > * { --from: 42%; } }
+@media (min-width: 64rem) { .steps > * { --from: 0%; } .steps > :nth-child(3n + 2) { --from: 12%; } .steps > :nth-child(3n) { --from: 24%; } }
+/* Dải nền sau thanh bám trên cùng của trang tìm kiếm, hiện dần khi bắt đầu cuộn */
+@utility strip {
+  background: #e4f7f6;
+  @supports (animation-timeline: scroll()) { animation: strip linear both; animation-timeline: scroll(root); animation-range: 0px 60px; }
+}
+@keyframes strip { from { background: #e4f7f600; } to { background: #e4f7f6; } }
+@keyframes popup { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes rise { from { opacity: 0; translate: 0 64px; scale: 0.95; } 50% { opacity: 1; } to { translate: 0 0; scale: 1; } }
+@keyframes settle { from { scale: 1.28; } to { scale: 1; } }
+@keyframes pop { from { opacity: 0; scale: 0.78; } 60% { opacity: 1; } to { scale: 1; } }
+@keyframes far { to { translate: 0 70px; } }
+@keyframes near { to { translate: 0 -50px; } }
+@keyframes swell { to { scale: 1 1.5; } }
+@keyframes surge { from { scale: 1 0.35; } to { scale: 1 1; } }
+@keyframes deepen { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sink { to { translate: 0 -18vh; } }
+
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important; } }

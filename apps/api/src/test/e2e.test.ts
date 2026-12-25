@@ -91,12 +91,20 @@ describe('tài khoản và phân quyền', () => {
 
 describe('tìm kiếm bằng hệ luật', () => {
   it('xếp villa gia đình lên đầu và giải thích', async () => {
-    const { status, body } = await call('POST', '/search', { criteria: { groupType: 'family', guests: 4, children: 1, elderly: 1 } });
+    const { status, body } = await call('POST', '/search', { criteria: { groupType: 'family', guests: 4, children: 1, elderly: 1 } }, admin);
     assert.equal(status, 200);
     assert.equal(body.items[0].id, villa);
     assert.ok(body.items[0].score > body.items[1].score);
     assert.ok(body.items[0].reasons.some((r: { source: string }) => r.source === 'R33'));
     assert.ok(body.inference.trace.some((t: { rule: string }) => t.rule === 'R06'));
+  });
+  it('khách và chủ nhà chỉ thấy lý do bằng lời, không thấy mã luật', async () => {
+    for (const who of [undefined, guest, host]) {
+      const { body } = await call('POST', '/search', { criteria: { groupType: 'family', guests: 4, children: 1, elderly: 1 } }, who);
+      assert.equal(body.inference, undefined);
+      assert.ok(body.items[0].reasons.length > 0);
+      for (const r of [...body.items[0].reasons, ...body.items[0].missing]) assert.deepEqual(Object.keys(r), ['text']);
+    }
   });
   it('luật cứng loại căn thiếu phòng', async () => {
     const { body } = await call('POST', '/search', { criteria: { guests: 8 } });

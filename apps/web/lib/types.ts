@@ -8,12 +8,13 @@ export interface Property {
   basePrice: number; weekendPrice: number | null; cleaningFee: number; depositPercent: number; ratingAvg: number; ratingCount: number;
   amenities: Amenity[]; media: Media[]; host: { id: string; fullName: string };
 }
-export interface Reason { text: string; source: string; points: number }
+/** source và points chỉ có khi quản trị viên tìm */
+export interface Reason { text: string; source?: string; points?: number }
 export interface SearchItem extends Omit<Property, 'media' | 'description'> {
   cover: string | null; nightlyPrice: number; total: number | null; distanceKm: number | null; score: number | null; reasons: Reason[]; missing: Reason[]; failed: string[];
 }
 export interface TraceStep { step: number; rule: string; name: string; matched: string[]; effects: string[] }
-export interface SearchResult { total: number; page: number; pageSize: number; relaxed: boolean; items: SearchItem[]; inference: { facts: Record<string, unknown>; trace: TraceStep[] } }
+export interface SearchResult { total: number; page: number; pageSize: number; relaxed: boolean; items: SearchItem[]; /** Chỉ trả cho quản trị viên */ inference?: { facts: Record<string, unknown>; trace: TraceStep[] } }
 export interface Range { startDate: string; endDate: string }
 export type BookingStatus = 'PENDING_DEPOSIT' | 'DEPOSIT_PAID' | 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED' | 'REFUND_PENDING' | 'REFUNDED';
 export type BookingAction = 'confirm' | 'cancel' | 'check_in' | 'complete' | 'mark_refunded';

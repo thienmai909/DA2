@@ -5,7 +5,7 @@ import type { Catalogue, SearchResult } from './types';
 import { useLoad } from './use-load';
 
 /** Ghép bộ lọc trên địa chỉ trang với danh mục tiêu chí thành yêu cầu gửi API. */
-function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
+export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
   const place = places.find((x) => x.key === p.get('place'));
   const chosen: Record<string, unknown> = {};
   for (const c of criteria) {

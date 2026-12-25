@@ -1,4 +1,5 @@
 'use client';
+import { Select } from '@/components/select';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { Require } from '@/components/session';
@@ -39,16 +40,16 @@ function Form({ initial, id }: { initial: Partial<Property>; id: string }) {
       <h1>{id === 'new' ? 'Đăng căn mới' : 'Sửa thông tin căn'}</h1>
       <label><span className="label">Tên căn</span><input className="field" name="title" required minLength={5} maxLength={120} defaultValue={initial.title} /></label>
       <label><span className="label">Mô tả</span><textarea className="field" name="description" rows={5} required minLength={20} maxLength={5000} defaultValue={initial.description} /></label>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label><span className="label">Loại</span><select className="field" name="type" defaultValue={initial.type}><option value="HOMESTAY">Homestay</option><option value="VILLA">Villa</option></select></label>
+      <div className="rise grid gap-3 sm:grid-cols-3">
+        <Select label="Loại" name="type" defaultValue={initial.type} options={[{ value: 'HOMESTAY', label: 'Homestay' }, { value: 'VILLA', label: 'Villa' }]} />
         <label><span className="label">Thành phố</span><input className="field" name="city" required minLength={2} defaultValue={initial.city} /></label>
         <label><span className="label">Địa chỉ</span><input className="field" name="address" required minLength={5} defaultValue={initial.address} /></label>
         {NUMBERS.map(([key, label, min, step]) => <label key={key}><span className="label">{label}</span><input className="field" type="number" name={key} min={min} step={step} required={key !== 'weekendPrice'} defaultValue={(initial[key] as number | null) ?? ''} /></label>)}
       </div>
-      <fieldset><legend className="label">Tiện ích</legend><div className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">{amenities.data?.map((a) => <label key={a.code} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="amenities" value={a.code} defaultChecked={initial.amenities?.some((x) => x.code === a.code)} />{a.name}</label>)}</div></fieldset>
-      <fieldset className="grid gap-2"><legend className="label">Ảnh, ảnh 360 độ, video (đường dẫn https)</legend>
+      <fieldset className="rise"><legend className="label">Tiện ích</legend><div className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">{amenities.data?.map((a) => <label key={a.code} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="amenities" value={a.code} defaultChecked={initial.amenities?.some((x) => x.code === a.code)} />{a.name}</label>)}</div></fieldset>
+      <fieldset className="rise grid gap-2"><legend className="label">Ảnh, ảnh 360 độ, video (đường dẫn https)</legend>
         {media.map((m, i) => <div key={i} className="flex flex-wrap gap-2">
-          <select aria-label="Loại" className="field w-32!" value={m.kind} onChange={(e) => change(i, { kind: e.target.value as Media['kind'] })}><option value="IMAGE">Ảnh</option><option value="PANORAMA">Ảnh 360°</option><option value="VIDEO">Video</option></select>
+          <Select className="w-32" label="Loại" hideLabel value={m.kind} onChange={(v) => change(i, { kind: v as Media['kind'] })} options={[{ value: 'IMAGE', label: 'Ảnh' }, { value: 'PANORAMA', label: 'Ảnh 360°' }, { value: 'VIDEO', label: 'Video' }]} />
           <input aria-label="Đường dẫn" className="field flex-1" required value={m.url} onChange={(e) => change(i, { url: e.target.value })} placeholder="https://" />
           <button type="button" className="btn-quiet" onClick={() => setMedia(media.filter((_, j) => j !== i))}>Bỏ</button></div>)}
         <button type="button" className="btn-quiet w-fit" onClick={() => setMedia([...media, { kind: 'IMAGE', url: '', caption: '' }])}>Thêm ảnh hoặc video</button>
