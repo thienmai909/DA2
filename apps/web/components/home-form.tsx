@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { flushSync } from 'react-dom';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '@/lib/api';
 import { digits, group } from '@/lib/text';
@@ -60,15 +61,21 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
     try { const p = { ...(await api<{ latitude: number; longitude: number }>('/home-form/point', { body: { text } })), text }; setPlace(p); setErrors((e) => ({ ...e, point: '' })); return p; }
     catch (e) { setPlace(null); setErrors((o) => ({ ...o, point: errorText(e).replace(/^Tọa độ: /, '') })); return null; }
   }
-  const focusError = () => requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+  /** Vẽ xong mọi dòng lỗi rồi mới tìm ô sai đầu tiên, nếu không trang có thể dừng ở một ô phía dưới */
+  function fail(list: (old: Values) => Values, text: string) {
+    flushSync(() => { setErrors(list); setError(text); });
+    const first = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: 'center' });
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const wrong: Values = Object.fromEntries([...TEXT, ...COUNTS, ...MONEY, 'depositPercent'].map((k) => [k, check(k, values[k] ?? '', limits[k])] as [string, string]).filter(([, v]) => v));
     if (hosts && !host) wrong.hostId = 'Chưa chọn chủ nhà';
     const point = await locate();
-    setErrors((o) => ({ point: o.point ?? '', ...wrong }));
-    if (Object.keys(wrong).length || !point) { setError('Còn ô chưa đúng, xem các dòng chữ đỏ.'); return focusError(); }
+    if (Object.keys(wrong).length || !point) return fail((o) => ({ point: o.point ?? '', ...wrong }), 'Còn ô chưa đúng, xem các dòng chữ đỏ.');
+    setErrors({});
     const body = {
       ...Object.fromEntries(TEXT.map((k) => [k, values[k]!.trim()])), type: values.type, latitude: point.latitude, longitude: point.longitude,
       ...Object.fromEntries([...COUNTS, ...MONEY, 'depositPercent'].map((k) => [k, values[k] ? Number(values[k]) : null])),
@@ -87,9 +94,7 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
       const list = err instanceof ApiError ? err.list : [errorText(err)];
       const at: Values = {}, rest: string[] = [];
       for (const m of list) { const key = KEYS.find((k) => limits[k] && m.startsWith(`${limits[k].label}: `)); if (key) at[key] = m.slice(limits[key]!.label.length + 2); else rest.push(m); }
-      setErrors(at);
-      setError(rest.join('. ') || 'Còn ô chưa đúng, xem các dòng chữ đỏ.');
-      focusError();
+      fail(() => at, rest.join('. ') || 'Còn ô chưa đúng, xem các dòng chữ đỏ.');
     }
     setBusy(false);
   }
@@ -114,7 +119,7 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
     <form ref={form} onSubmit={submit} noValidate className="grid gap-5">
       <Section title="Thông tin chính">
         <div className="grid gap-4 sm:grid-cols-2">
-          {hosts && <div className="sm:col-span-2"><Select label="Chủ nhà" value={host} onChange={(v) => { touch(); setHost(v); setErrors((e) => ({ ...e, hostId: '' })); }} options={[{ value: '', label: 'Chọn chủ nhà' }, ...hosts.filter((h) => h.active).map((h) => ({ value: h.id, label: `${h.fullName}, ${h.email}` }))]} />{errors.hostId ? note('hostId') : <p className="mt-1 text-sm text-mute">Chưa có tài khoản? <Link className="text-sea underline underline-offset-4" href="/admin/hosts">Thêm chủ nhà</Link></p>}</div>}
+          {hosts && <div className="sm:col-span-2"><Select label="Chủ nhà" wrong={errors.hostId ? 'hostId-ghi' : undefined} value={host} onChange={(v) => { touch(); setHost(v); setErrors((e) => ({ ...e, hostId: '' })); }} options={[{ value: '', label: 'Chọn chủ nhà' }, ...hosts.filter((h) => h.active).map((h) => ({ value: h.id, label: `${h.fullName}, ${h.email}` }))]} />{errors.hostId ? note('hostId') : <p className="mt-1 text-sm text-mute">Chưa có tài khoản? <Link className="text-sea underline underline-offset-4" href="/admin/hosts">Thêm chủ nhà</Link></p>}</div>}
           {text('title', '', initial ? undefined : 'Ví dụ: Villa Đồi Thông')}
           <Select label="Loại nhà" value={values.type} onChange={(v) => set('type', v)} options={[{ value: 'HOMESTAY', label: 'Homestay' }, { value: 'VILLA', label: 'Villa' }]} />
         </div>
@@ -135,10 +140,10 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
       </Section>
       <Section title="Ảnh và video" text="Ảnh đầu tiên là ảnh đại diện. Kéo ảnh để đổi thứ tự."><PhotoPicker shots={shots} change={(f) => { touch(); setShots(f); }} /></Section>
       {!!(done ?? initial)?.issues?.length && <Issues list={(done ?? initial)!.issues!} />}
-      <div className="form-bar sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-3 pl-5 shadow-high">
-        <div className="min-w-0 flex-1">{hosts && <label className="flex cursor-pointer items-center gap-2.5"><input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />Cho khách thấy ngay</label>}
-          {error ? <p role="alert" className="text-coral-ink">{error}</p> : done ? <p role="status" className="font-medium">Đã lưu thay đổi</p> : null}</div>
-        <div className="flex gap-2"><Link href={back} className="btn-quiet">{done ? 'Về danh sách' : 'Hủy'}</Link><button className="btn" disabled={busy || waiting}>{waiting ? 'Đang tải ảnh…' : busy ? 'Đang lưu…' : initial ? 'Lưu thay đổi' : hosts ? 'Thêm căn' : 'Gửi duyệt'}</button></div>
+      <div className="form-bar sticky bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl bg-card p-3 pl-5 shadow-high">
+        {hosts && <label className="flex min-w-0 cursor-pointer items-center gap-2.5 max-sm:flex-1"><input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />Cho khách thấy ngay</label>}
+        {error ? <p role="alert" className="min-w-0 text-coral-ink max-sm:-order-1 max-sm:basis-full sm:flex-1">{error}</p> : done ? <p role="status" className="min-w-0 font-medium max-sm:-order-1 max-sm:basis-full sm:flex-1">Đã lưu thay đổi</p> : null}
+        <div className="ml-auto flex gap-2"><Link href={back} className="btn-quiet">{done ? 'Về danh sách' : 'Hủy'}</Link><button className="btn" disabled={busy || waiting}>{waiting ? 'Đang tải ảnh…' : busy ? 'Đang lưu…' : initial ? 'Lưu thay đổi' : hosts ? 'Thêm căn' : 'Gửi duyệt'}</button></div>
       </div>
     </form>
   );

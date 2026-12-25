@@ -5,8 +5,8 @@ import { Popup } from './popup';
 export interface Option { value: string; label: string }
 
 /** Ô xổ xuống dùng chung thay cho <select>. Gửi kèm form qua name, dùng được bằng bàn phím và gõ chữ để nhảy tới mục. */
-export function Select({ label, hideLabel, name, options, value, defaultValue = '', onChange, className = '', field = 'field' }: {
-  label: string; hideLabel?: boolean; name?: string; options: Option[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; className?: string; field?: string;
+export function Select({ label, hideLabel, name, options, value, defaultValue = '', onChange, className = '', field = 'field', wrong }: {
+  label: string; hideLabel?: boolean; name?: string; options: Option[]; value?: string; defaultValue?: string; onChange?: (value: string) => void; className?: string; field?: string; /** id của dòng báo lỗi, chỉ có khi đang chọn sai */ wrong?: string;
 }) {
   const id = useId();
   const [own, setOwn] = useState(defaultValue);
@@ -50,7 +50,7 @@ export function Select({ label, hideLabel, name, options, value, defaultValue = 
   return (
     <div className={className}>
       <label htmlFor={id} className={hideLabel ? 'sr-only' : 'label'}>{label}</label>
-      <button ref={button} id={id} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined} aria-activedescendant={open ? `${id}-${at}` : undefined}
+      <button ref={button} id={id} type="button" role="combobox" aria-invalid={wrong ? true : undefined} aria-describedby={wrong} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? `${id}-list` : undefined} aria-activedescendant={open ? `${id}-${at}` : undefined}
         onClick={() => (open ? setOpen(false) : show())} onKeyDown={key} onBlur={() => setOpen(false)} className={`${field} flex items-center justify-between gap-2 text-left active:transform-none!`}>
         <span className="truncate">{shown?.label}</span>
         <svg viewBox="0 0 12 8" aria-hidden="true" className={`w-3 shrink-0 text-sea transition-transform duration-150 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m1.5 1.5 4.5 5 4.5-5" /></svg>
