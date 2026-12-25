@@ -14,10 +14,10 @@ import type { BookingStatus } from '../generated/prisma/enums.js';
 import { type Action, type Actor, allowedActions, refundFor, STEPS } from './state-machine.js';
 
 const include = {
-  property: { select: { id: true, title: true, city: true, address: true, hostId: true, host: { select: { fullName: true, phone: true } } } },
+  property: { select: { id: true, title: true, city: true, address: true, hostId: true, host: { select: { fullName: true, phone: true } }, media: { where: { kind: 'IMAGE' }, orderBy: { sort: 'asc' }, take: 1, select: { url: true } } } },
   guest: { select: { id: true, fullName: true, phone: true } },
-  events: { orderBy: { createdAt: 'asc' }, select: { from: true, to: true, reason: true, createdAt: true } },
-  payments: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, amount: true, status: true, createdAt: true } },
+  events: { orderBy: { createdAt: 'asc' }, select: { from: true, to: true, reason: true, createdAt: true, actorId: true } },
+  payments: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, amount: true, status: true, createdAt: true, settledAt: true, provider: true, gatewayRef: true } },
   review: { select: { id: true, rating: true, comment: true } },
 } satisfies Prisma.BookingInclude;
 type BookingRow = Prisma.BookingGetPayload<{ include: typeof include }>;
@@ -59,7 +59,7 @@ export class BookingsService {
 
   async list(user: CurrentUser, scope: 'mine' | 'host' | 'all') {
     const where = scope === 'all' ? {} : scope === 'host' ? { property: { hostId: user.id } } : { guestId: user.id };
-    const rows = await this.db.booking.findMany({ where, include, orderBy: { createdAt: 'desc' }, take: 100 });
+    const rows = await this.db.booking.findMany({ where, include, orderBy: { createdAt: 'desc' }, take: scope === 'all' ? 500 : 100 });
     return rows.map((b) => this.view(b, user));
   }
 
@@ -149,6 +149,17 @@ export class BookingsService {
     // Khách không thấy hoa hồng: tách mọi cột liên quan ra khỏi đơn trước khi trả về
     const { commissionBps, commissionAmount, keptAmount, earnedAt, settlementId, ...rest } = b;
     const commission = actor === 'GUEST' ? undefined : commissionView({ status: b.status, total: b.total, subtotal: b.subtotal, commissionBps, commissionAmount, keptAmount, earnedAt, settlementId });
-    return { ...rest, ...(commission && { commission }), checkIn: formatDate(b.checkIn), checkOut: formatDate(b.checkOut), viewer: actor, actions: allowedActions(b.status, actor) };
+    const actions = allowedActions(b.status, actor);
+    const { media, ...property } = b.property;
+    return {
+      ...rest, ...(commission && { commission }), checkIn: formatDate(b.checkIn), checkOut: formatDate(b.checkOut), viewer: actor, actions,
+      property: { ...property, cover: media[0]?.url ?? null },
+      // Ai làm bước đó, chỉ nêu vai trò
+      events: b.events.map(({ actorId, ...e }) => ({ ...e, by: actorId === null ? 'SYSTEM' : actorId === b.guestId ? 'GUEST' : actorId === b.property.hostId ? 'HOST' : 'ADMIN' })),
+      // Mã giao dịch và cổng thanh toán chỉ dành cho quản trị viên tra soát
+      payments: b.payments.map(({ provider, gatewayRef, ...p }) => (actor === 'ADMIN' ? { ...p, provider, gatewayRef } : p)),
+      // Số tiền được hoàn nếu hủy ngay bây giờ, để hỏi lại trước khi hủy
+      ...(actions.includes('cancel') && { cancelRefund: refundFor(b.status === 'PENDING_DEPOSIT' ? 0 : b.depositAmount, actor, daysBetween(today(), b.checkIn)) }),
+    };
   }
 }

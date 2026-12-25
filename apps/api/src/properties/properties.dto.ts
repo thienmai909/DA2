@@ -73,3 +73,4 @@ export class BlockDto {
   @IsString() endDate: string;
   @IsOptional() @IsString() @MaxLength(200) note?: string;
 }
+export class PointDto { @IsString() @MaxLength(2000) text: string; }

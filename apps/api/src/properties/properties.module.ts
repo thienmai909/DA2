@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { readPoint } from '../admin/columns.js';
 import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
-import { BlockDto, PropertyDto, StatusDto, UpdatePropertyDto } from './properties.dto.js';
+import { BlockDto, PointDto, PropertyDto, StatusDto, UpdatePropertyDto } from './properties.dto.js';
 import { PropertiesService } from './properties.service.js';
 
 const Id = () => Param('id', ParseUUIDPipe);
@@ -14,6 +15,13 @@ export class PropertiesController {
 
   @Roles('HOST', 'ADMIN') @Get('home-form')
   form() { return this.properties.form(); }
+  /** Đọc tọa độ dán từ Google Maps, dùng chung cách đọc với tệp Excel */
+  @Roles('HOST', 'ADMIN') @HttpCode(200) @Post('home-form/point')
+  point(@Body() { text }: PointDto) {
+    const point = readPoint(text);
+    if (typeof point === 'string') throw new BadRequestException(point);
+    return point;
+  }
 
   @Public() @Get('properties/:id')
   get(@Id() id: string, @User() user?: CurrentUser) { return this.properties.get(id, user); }

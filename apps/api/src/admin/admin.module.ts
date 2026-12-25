@@ -55,6 +55,8 @@ export class CommitDto {
 export class AdminController {
   constructor(private admin: AdminService, private properties: PropertiesService, private imports: ImportService) {}
 
+  @Get('overview') overview() { return this.admin.overview(); }
+
   @Get('properties') homes(@Query() query: HomesDto) { return this.admin.homes(query); }
   @Post('properties') async create(@User() user: CurrentUser, @Body() { hostId, publish, ...dto }: AdminPropertyDto) {
     if (!(await this.admin.hosts()).some((h) => h.id === hostId && h.active)) throw new BadRequestException('Chủ nhà không tồn tại hoặc đang bị khóa');

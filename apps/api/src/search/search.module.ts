@@ -7,7 +7,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { infer } from '../knowledge/engine.js';
 import { type Action, type ConditionGroup, OPERATORS, PROPERTY_FIELDS } from '../knowledge/types.js';
 import { validateRule } from '../knowledge/validate.js';
-import { CRITERIA, STAY_FACTS } from './criteria.js';
+import { CRITERIA, DERIVED_LABELS, STAY_FACTS } from './criteria.js';
 import { NeedsDto, SearchDto } from './search.dto.js';
 import { SearchService } from './search.service.js';
 
@@ -47,7 +47,10 @@ export class RulesController {
       const { all = [], any = [] } = r.conditions as unknown as ConditionGroup;
       return { ...r, missingFacts: [...new Set([...all, ...any].map((c) => c.fact).filter((f) => !known.has(f)))] };
     });
-    return { rules: withMissing, vocabulary: { inputFacts, fields: PROPERTY_FIELDS, operators: OPERATORS } };
+    // Tên tiếng Việt của sự kiện và giá trị, để trang quản trị đọc luật thành câu
+    const labels = { ...DERIVED_LABELS, ...Object.fromEntries(CRITERIA.map((c) => [c.key, c.label])) };
+    const values = Object.fromEntries([...CRITERIA.flatMap((c) => ('options' in c && Array.isArray(c.options) ? c.options.map((o) => [o.value, o.label]) : [])), ...(await this.db.amenity.findMany()).map((a) => [a.code, a.name])]) as Record<string, string>;
+    return { rules: withMissing, vocabulary: { inputFacts, fields: PROPERTY_FIELDS, operators: OPERATORS, labels, values } };
   }
 
   /** Chạy thử suy diễn mà không tìm kiếm, để admin xem luật nào được kích hoạt. */

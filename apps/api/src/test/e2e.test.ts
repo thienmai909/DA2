@@ -228,6 +228,23 @@ describe('đặt phòng', () => {
     assert.equal((await act(b.id, 'mark_refunded', host)).status, 403);
     assert.equal((await act(b.id, 'mark_refunded', admin)).body.status, 'REFUNDED');
   });
+  it('chi tiết đơn: mỗi vai trò chỉ thấy phần của mình', async () => {
+    const b = (await book(guest, small, 30, 32)).body;
+    assert.equal(b.cancelRefund, 0, 'chưa cọc thì không có gì để hoàn');
+    await pay(b.id, guest);
+    const [g, h, a] = await Promise.all([guest, host, admin].map(async (who) => (await call('GET', `/bookings/${b.id}`, undefined, who)).body));
+    assert.deepEqual([g.viewer, h.viewer, a.viewer], ['GUEST', 'HOST', 'ADMIN']);
+    assert.deepEqual([g.commission, 'provider' in g.payments[0], 'provider' in h.payments[0], a.payments[0].provider], [undefined, false, false, 'mock']);
+    assert.ok(h.commission && a.commission);
+    assert.deepEqual(g.events.map((e: { by: string }) => e.by), ['GUEST', 'SYSTEM']);
+    assert.ok(!JSON.stringify(g).includes('actorId'));
+    assert.deepEqual([g.cancelRefund, h.cancelRefund], [b.depositAmount, b.depositAmount]);
+    await db.booking.update({ where: { id: b.id }, data: { checkIn: addDays(today(), 4) } });
+    const soon = (await call('GET', `/bookings/${b.id}`, undefined, guest)).body.cancelRefund;
+    assert.equal(soon, Math.floor(b.depositAmount / 2));
+    const done = (await call('POST', `/bookings/${b.id}/actions`, { action: 'cancel', reason: 'Đổi lịch' }, guest)).body;
+    assert.deepEqual([done.refundAmount, done.events.at(-1).reason, done.events.at(-1).by, done.cancelRefund], [soon, 'Đổi lịch', 'GUEST', undefined], 'số hoàn thật phải đúng số đã báo trước');
+  });
   it('quá hạn cọc: trả lịch, tiền tới muộn được đưa vào hoàn', async () => {
     const b = (await book(guest, small, 50, 52)).body;
     const { body } = await call('POST', `/bookings/${b.id}/deposit`, {}, guest);
@@ -572,6 +589,15 @@ describe('quản trị dữ liệu căn', () => {
     assert.equal((await call('POST', '/admin/sample', { visible: true }, admin)).body.count, 1);
     assert.equal((await call('GET', `/properties/${added}`)).status, 200);
     assert.equal(await db.property.count({ where: { isSample: false, status: 'APPROVED' } }), real);
+  });
+  it('đọc tọa độ dán từ Google Maps, tổng quan đếm đúng', async () => {
+    assert.deepEqual((await call('POST', '/home-form/point', { text: 'https://www.google.com/maps/@11.94,108.45,17z' }, host)).body, { latitude: 11.94, longitude: 108.45 });
+    assert.equal((await call('POST', '/home-form/point', { text: 'Đà Lạt' }, host)).status, 400);
+    assert.equal((await call('POST', '/home-form/point', { text: '11, 108' }, guest)).status, 403);
+    const o = (await call('GET', '/admin/overview', undefined, admin)).body;
+    assert.deepEqual([o.pending, o.visible, o.refunds, o.extra, o.confirm, o.rules.warnings, o.rules.failed], [await db.property.count({ where: { status: 'PENDING' } }), await db.property.count({ where: { status: 'APPROVED' } }), await db.booking.count({ where: { status: 'REFUND_PENDING' } }), await db.payment.count({ where: { status: 'NEEDS_REFUND' } }), await db.booking.count({ where: { status: 'DEPOSIT_PAID' } }), 0, 0]);
+    assert.equal(o.unsettled, await db.booking.count({ where: { earnedAt: { not: null }, settlementId: null } }));
+    assert.equal((await call('GET', '/admin/overview', undefined, host)).status, 403);
   });
   it('tiện ích: thêm, sửa, chỉ xóa được khi không ai dùng', async () => {
     const a = await call('POST', '/admin/amenities', { name: 'Lò sưởi', group: 'Trong nhà' }, admin);

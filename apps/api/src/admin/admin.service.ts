@@ -121,6 +121,24 @@ export class AdminService {
     await this.db.$transaction(async (tx) => { await tx.amenity.delete({ where: { code } }); await audit(tx, adminId, 'amenity.delete', a.name, { note: `Mã ${code}` }); });
   }
 
+  /** Những việc quản trị viên cần xử lý, việc nào không có thì trả 0. */
+  async overview() {
+    const [homes, refunds, refundSum, extra, unsettled, unsettledSum, hosts, confirm, amenities, rules] = await Promise.all([
+      this.homes({}), this.db.booking.count({ where: { status: 'REFUND_PENDING' } }), this.db.booking.aggregate({ where: { status: 'REFUND_PENDING' }, _sum: { refundAmount: true } }),
+      this.db.payment.count({ where: { status: 'NEEDS_REFUND' } }), this.db.booking.count({ where: { earnedAt: { not: null }, settlementId: null } }),
+      this.db.booking.aggregate({ where: { earnedAt: { not: null }, settlementId: null }, _sum: { commissionAmount: true } }), this.db.user.count({ where: { role: 'HOST' } }),
+      this.db.booking.count({ where: { status: 'DEPOSIT_PAID' } }), this.db.amenity.findMany({ select: { code: true } }), this.db.rule.findMany({ where: { enabled: true } }),
+    ]);
+    const codes = amenities.map((a) => a.code);
+    const list = rules as unknown as Rule[];
+    return {
+      pending: homes.counts.PENDING, visible: homes.counts.APPROVED, homes: homes.counts.all, sample: homes.sample, hosts,
+      issues: (await this.homes({ issue: '1', status: 'APPROVED' })).total, refunds, refundAmount: refundSum._sum.refundAmount ?? 0, extra, confirm,
+      unsettled, commission: unsettledSum._sum.commissionAmount ?? 0,
+      rules: { on: list.length, warnings: lintRules(list, { facts: factDomains([], codes), amenities: codes }).length, failed: runScenarios(list.filter((x) => validateRule(x).length === 0)).filter((x) => !x.ok).length },
+    };
+  }
+
   /** Sức khỏe của hệ chuyên gia: soát luật, chạy tình huống chuẩn trên dữ liệu cố định, rồi chạy lại trên các căn đang hiển thị. */
   async health() {
     const [rows, amenities, homes] = await Promise.all([this.db.rule.findMany({ where: { enabled: true } }), this.db.amenity.findMany(), this.db.property.findMany({ where: { status: 'APPROVED' }, select: { ...rankFields, title: true } })]);
