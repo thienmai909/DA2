@@ -38,10 +38,7 @@ export function Moods({ catalogue }: { catalogue: Catalogue | null }) {
 
   function choose(i: number, focus?: boolean) {
     setAt(i);
-    const tab = list.current?.children[i] as HTMLElement | undefined;
-    if (focus) tab?.focus({ preventScroll: true });
-    // Chỉ cuộn hàng tâm trạng, không đụng tới trang
-    if (tab && list.current) list.current.scrollTo({ left: tab.offsetLeft - (list.current.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+    if (focus) (list.current?.children[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
   }
   function key(e: KeyboardEvent) {
     const n = MOODS.length, to = { ArrowDown: (at + 1) % n, ArrowRight: (at + 1) % n, ArrowUp: (at + n - 1) % n, ArrowLeft: (at + n - 1) % n, Home: 0, End: n - 1 }[e.key];
@@ -54,7 +51,7 @@ export function Moods({ catalogue }: { catalogue: Catalogue | null }) {
   return (
     <div className="moods mt-6">
       <div className="mood-side min-w-0">
-        <div ref={list} role="tablist" aria-label="Tâm trạng" onKeyDown={key} className="mood-list relative">
+        <div ref={list} role="tablist" aria-label="Tâm trạng" onKeyDown={key} className="mood-list">
           {MOODS.map((m, i) => (
             <button key={m.text} id={`tam-trang-${i}`} type="button" role="tab" aria-selected={i === at} aria-controls="tam-trang" tabIndex={i === at ? 0 : -1} onClick={() => choose(i)} className="mood">
               {i === at && <motion.span layoutId="tam-trang-dang-chon" className="mood-on" transition={{ type: 'spring', duration: 0.45, bounce: 0.14 }} />}

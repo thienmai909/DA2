@@ -130,7 +130,7 @@ function Stay({ trip, onChange, onDone }: { trip: Trip; onChange: (checkIn: stri
   const wide = useWide();
   return (
     <div className="p-4 max-sm:pt-0 max-md:sm:w-88 md:w-[42rem] md:px-6">
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">{quickStays().map((q) => <button key={q.text} type="button" aria-pressed={trip.checkIn === q.from && trip.checkOut === q.to} onClick={() => onChange(q.from, q.to)} className="min-h-11 shrink-0 rounded-full bg-foam px-4 font-medium hover:bg-pale aria-pressed:bg-act aria-pressed:text-on-act">{q.text}</button>)}</div>
+      <div className="mb-3 flex flex-wrap gap-2">{quickStays().map((q) => <button key={q.text} type="button" aria-pressed={trip.checkIn === q.from && trip.checkOut === q.to} onClick={() => onChange(q.from, q.to)} className="min-h-11 shrink-0 rounded-full bg-foam px-4 font-medium hover:bg-pale aria-pressed:bg-act aria-pressed:text-on-act">{q.text}</button>)}</div>
       <Calendar key={trip.checkOut} autoFocus months={wide ? 2 : 1} checkIn={trip.checkIn} checkOut={trip.checkOut} onChange={onChange} />
       <Foot clear="Xóa ngày" disabled={!trip.checkIn} onClear={() => onChange('', '')} onDone={onDone} />
     </div>
