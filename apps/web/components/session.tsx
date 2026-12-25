@@ -12,10 +12,10 @@ export const useSession = () => useContext(Context);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(() => { api<{ user: User | null }>('/auth/me').then((r) => setUser(r.user)).catch(() => setUser(null)); }, []);
-  return <Context value={{ user, setUser }}><Header />{children}</Context>;
+  return <Context value={{ user, setUser }}>{children}</Context>;
 }
 
-function Header() {
+export function Header() {
   const { user, setUser } = useSession();
   const router = useRouter();
   const path = usePathname();

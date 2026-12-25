@@ -1,51 +1,19 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, Suspense, useEffect, useState } from 'react';
+import { type FormEvent, Suspense, useState } from 'react';
 import { ErrorNote, Rating } from '@/components/ui';
-import { api, errorText } from '@/lib/api';
 import { addDays, money, todayIso, TYPE } from '@/lib/format';
-import type { Catalogue, Criterion, Option, SearchItem, SearchResult } from '@/lib/types';
-import { useLoad } from '@/lib/use-load';
-
-type Params = URLSearchParams;
-
-/** Ghép bộ lọc trên địa chỉ trang với danh mục tiêu chí thành yêu cầu gửi API. */
-function toRequest(p: Params, { criteria, places }: Catalogue) {
-  const place = places.find((x) => x.key === p.get('place'));
-  const chosen: Record<string, unknown> = {};
-  for (const c of criteria) {
-    const values = p.getAll(c.key).filter(Boolean);
-    if (!values.length) continue;
-    chosen[c.key] = c.kind === 'multi' ? values : c.kind === 'number' ? Number(values[0]) : values[0];
-  }
-  return {
-    criteria: chosen, checkIn: p.get('checkIn') || undefined, checkOut: p.get('checkOut') || undefined, sort: p.get('sort') || undefined, page: Number(p.get('page')) || undefined,
-    ...(place && { latitude: place.latitude, longitude: place.longitude }),
-  };
-}
+import type { Criterion, Option, SearchItem, SearchResult } from '@/lib/types';
+import { useSearch } from '@/lib/search';
 
 function Search() {
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.toString();
-  const { data: catalogue, error: catalogueError } = useLoad<Catalogue>('/search/criteria');
-  const [result, setResult] = useState<SearchResult | null>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(true);
-  const [checkIn, setCheckIn] = useState(params.get('checkIn') ?? '');
-
   // Bộ lọc nằm trên địa chỉ trang nên quay lại hay gửi liên kết vẫn giữ nguyên
-  useEffect(() => {
-    if (!catalogue) return;
-    let live = true;
-    setBusy(true);
-    api<SearchResult>('/search', { body: toRequest(new URLSearchParams(raw), catalogue) })
-      .then((r) => { if (live) { setResult(r); setError(''); } })
-      .catch((e) => { if (live) setError(errorText(e)); })
-      .finally(() => { if (live) setBusy(false); });
-    return () => { live = false; };
-  }, [raw, catalogue]);
+  const { catalogue, result, busy, error } = useSearch(raw);
+  const [checkIn, setCheckIn] = useState(params.get('checkIn') ?? '');
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -64,7 +32,7 @@ function Search() {
     return <div key={c.key} className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">{c.options?.map((o) => <label key={o.value} className="flex items-start gap-2"><input type="checkbox" name={c.key} value={o.value} defaultChecked={params.getAll(c.key).includes(o.value)} className="mt-1 accent-pine" />{o.label}</label>)}</div>;
   };
   const sections = [...new Set(catalogue?.criteria.map((c) => c.section))];
-  if (!catalogue) return catalogueError ? <ErrorNote text={catalogueError} /> : <p className="text-mute">Đang tải…</p>;
+  if (!catalogue) return error ? <ErrorNote text={error} /> : <p className="text-mute">Đang tải…</p>;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
