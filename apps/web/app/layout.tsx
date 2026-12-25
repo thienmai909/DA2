@@ -14,5 +14,5 @@ export const metadata: Metadata = { title: SITE.name, description: 'Tìm và đ�
 const BEFORE = `try{var s=localStorage,d=document.documentElement;s.getItem('uu-dai')==='${PROMO_KEY}'&&d.setAttribute('data-no-promo','');s.getItem('nen-dong')==='tat'&&d.setAttribute('data-still','');${THEME_SCRIPT}}catch(e){}`;
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="vi" className={`${font.variable} ${display.variable}`} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: BEFORE }} /></head><body><SessionProvider>{children}</SessionProvider></body></html>;
+  return <html lang="vi" className={`${font.variable} ${display.variable}`} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: BEFORE }} /></head><body suppressHydrationWarning><SessionProvider>{children}</SessionProvider></body></html>;
 }
