@@ -31,6 +31,9 @@ Mật khẩu chung là giá trị `SEED_PASSWORD` trong file `.env` trên máy b
 | `npm run dev` | Chạy CSDL, API (4000) và web (3000) |
 | `npm test` | Kiểm thử trên CSDL riêng `homestay_test` |
 | `npm run build` | Biên dịch cả hai ứng dụng |
+| `npm run db:backup` | Sao lưu dữ liệu và ảnh vào `backups` |
+| `npm run db:backups` | Liệt kê các bản sao lưu |
+| `npm run db:restore -- <tên bản>` | Đưa dữ liệu về một bản sao lưu |
 | `npm run db:stop` | Tắt CSDL của dự án |
 
 CSDL vẫn chạy nền sau khi tắt `npm run dev`, dùng `npm run db:stop` để tắt hẳn.
@@ -47,6 +50,8 @@ CSDL vẫn chạy nền sau khi tắt `npm run dev`, dùng `npm run db:stop` đ�
     apps/web                 Giao diện Next.js
 
 Muốn đổi tiêu chí lọc, sửa một file: `apps/api/src/search/criteria.ts`.
+
+Cách thêm căn nhà thật, nhập từ Excel, thêm tiện ích và luật: [docs/them-du-lieu.md](docs/them-du-lieu.md).
 
 Giải thích thiết kế nằm ở [docs/kien-truc.md](docs/kien-truc.md).
 
