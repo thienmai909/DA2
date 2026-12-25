@@ -19,8 +19,8 @@ export function Header() {
   const { user, setUser } = useSession();
   const router = useRouter();
   const path = usePathname();
-  const link = (href: string, text: string) => (
-    <Link href={href} aria-current={path === href ? 'page' : undefined} className="rounded px-2 py-1 text-sm hover:text-pine aria-[current=page]:font-semibold aria-[current=page]:text-pine">{text}</Link>
+  const link = (href: string, text: string, extra = '') => (
+    <Link href={href} aria-current={path === href ? 'page' : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-2 font-medium hover:underline aria-[current=page]:font-bold sm:px-3 ${extra}`}>{text}</Link>
   );
   async function logout() {
     await api('/auth/logout', { method: 'POST' });
@@ -28,15 +28,17 @@ export function Header() {
     router.push('/');
   }
   return (
-    <header className="border-b border-line bg-white">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-        <Link href="/" className="mr-auto text-lg font-bold text-pine">Nguyên Căn</Link>
-        {link('/', 'Tìm nhà')}
+    <header className={`shell ${path === '/' ? 'bg-turquoise' : 'bg-white'}`}>
+      <nav className="flex flex-wrap items-center justify-between py-3">
+        <Link href="/" className="font-display text-2xl font-extrabold sm:text-3xl">Nguyên Căn</Link>
+        <div className="-mx-2 flex max-w-[calc(100%+1rem)] items-center gap-x-1 overflow-x-auto [scrollbar-width:none] sm:-mx-3">
+        {link('/tim', 'Tìm nhà')}
         {user && link('/bookings', 'Đơn của tôi')}
         {user?.role === 'HOST' && link('/host', 'Nhà cho thuê')}
         {user?.role === 'ADMIN' && link('/admin', 'Quản trị')}
-        {user === null && <>{link('/login', 'Đăng nhập')}{link('/register', 'Đăng ký')}</>}
-        {user && <button onClick={logout} className="rounded px-2 py-1 text-sm text-mute hover:text-ink">Đăng xuất ({user.fullName})</button>}
+        {user === null && <>{link('/login', 'Đăng nhập')}{link('/register', 'Đăng ký', 'max-sm:hidden')}</>}
+        {user && <button onClick={logout} className="min-h-11 shrink-0 rounded-full px-2 font-medium hover:underline sm:px-3">Đăng xuất<span className="max-sm:hidden"> ({user.fullName})</span></button>}
+        </div>
       </nav>
     </header>
   );
@@ -47,7 +49,7 @@ export function Require({ role, children }: { role?: Role; children: ReactNode }
   const { user } = useSession();
   const path = usePathname();
   if (user === undefined) return <p className="text-mute">Đang tải…</p>;
-  if (!user) return <p>Bạn cần <Link className="text-pine underline" href={`/login?next=${encodeURIComponent(path)}`}>đăng nhập</Link> để xem trang này.</p>;
+  if (!user) return <p>Bạn cần <Link className="text-sea underline" href={`/login?next=${encodeURIComponent(path)}`}>đăng nhập</Link> để xem trang này.</p>;
   if (role && user.role !== role) return <p>Tài khoản của bạn không có quyền xem trang này.</p>;
   return children;
 }

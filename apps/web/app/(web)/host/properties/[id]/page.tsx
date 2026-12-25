@@ -35,7 +35,7 @@ function Form({ initial, id }: { initial: Partial<Property>; id: string }) {
     } catch (err) { setError(errorText(err)); setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="panel mx-auto grid max-w-3xl gap-5">
+    <form onSubmit={submit} className="panel mx-auto mt-4 grid w-full max-w-3xl gap-5">
       <h1>{id === 'new' ? 'Đăng căn mới' : 'Sửa thông tin căn'}</h1>
       <label><span className="label">Tên căn</span><input className="field" name="title" required minLength={5} maxLength={120} defaultValue={initial.title} /></label>
       <label><span className="label">Mô tả</span><textarea className="field" name="description" rows={5} required minLength={20} maxLength={5000} defaultValue={initial.description} /></label>
@@ -45,7 +45,7 @@ function Form({ initial, id }: { initial: Partial<Property>; id: string }) {
         <label><span className="label">Địa chỉ</span><input className="field" name="address" required minLength={5} defaultValue={initial.address} /></label>
         {NUMBERS.map(([key, label, min, step]) => <label key={key}><span className="label">{label}</span><input className="field" type="number" name={key} min={min} step={step} required={key !== 'weekendPrice'} defaultValue={(initial[key] as number | null) ?? ''} /></label>)}
       </div>
-      <fieldset><legend className="label">Tiện ích</legend><div className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">{amenities.data?.map((a) => <label key={a.code} className="flex gap-2"><input type="checkbox" name="amenities" value={a.code} className="accent-pine" defaultChecked={initial.amenities?.some((x) => x.code === a.code)} />{a.name}</label>)}</div></fieldset>
+      <fieldset><legend className="label">Tiện ích</legend><div className="grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">{amenities.data?.map((a) => <label key={a.code} className="flex min-h-11 items-center gap-2"><input type="checkbox" name="amenities" value={a.code} defaultChecked={initial.amenities?.some((x) => x.code === a.code)} />{a.name}</label>)}</div></fieldset>
       <fieldset className="grid gap-2"><legend className="label">Ảnh, ảnh 360 độ, video (đường dẫn https)</legend>
         {media.map((m, i) => <div key={i} className="flex flex-wrap gap-2">
           <select aria-label="Loại" className="field w-32!" value={m.kind} onChange={(e) => change(i, { kind: e.target.value as Media['kind'] })}><option value="IMAGE">Ảnh</option><option value="PANORAMA">Ảnh 360°</option><option value="VIDEO">Video</option></select>

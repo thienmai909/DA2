@@ -31,7 +31,7 @@ function Host() {
   const { data, error } = useLoad<Property[]>('/host/properties');
   const [open, setOpen] = useState('');
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-10 pt-4">
       <section className="grid gap-3">
         <div className="flex items-center justify-between"><h1>Nhà cho thuê</h1><Link className="btn" href="/host/properties/new">Đăng căn mới</Link></div>
         <ErrorNote text={error} />

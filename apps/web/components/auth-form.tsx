@@ -30,7 +30,7 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
     }
   }
   return (
-    <form onSubmit={submit} className="panel mx-auto grid max-w-md gap-4">
+    <form onSubmit={submit} className="panel mx-auto mt-6 grid w-full max-w-md gap-4">
       <h1>{register ? 'Đăng ký' : 'Đăng nhập'}</h1>
       {register && <label><span className="label">Họ tên</span><input className="field" name="fullName" required minLength={2} autoComplete="name" /></label>}
       <label><span className="label">Email</span><input className="field" name="email" type="email" required autoComplete="email" /></label>
@@ -41,7 +41,7 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
       </>}
       <ErrorNote text={error} />
       <button className="btn" disabled={busy}>{register ? 'Đăng ký' : 'Đăng nhập'}</button>
-      <p className="text-sm text-mute">{register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}<Link className="text-pine underline" href={`/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}`}>{register ? 'Đăng nhập' : 'Đăng ký'}</Link></p>
+      <p className="text-sm text-mute">{register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}<Link className="text-sea underline" href={`/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}`}>{register ? 'Đăng nhập' : 'Đăng ký'}</Link></p>
     </form>
   );
 }

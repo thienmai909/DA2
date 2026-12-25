@@ -1,29 +1,56 @@
 @import 'tailwindcss';
 
+/* Bảng màu xanh ngọc người dùng chọn. Chữ luôn dùng ink, sea hoặc coral-ink để đạt tương phản 4,5:1.
+   Màu san hô (go) chỉ dành cho bước chính của khách: tìm nhà, đặt phòng, đặt cọc. */
 @theme {
   --font-sans: var(--font-vn), system-ui, sans-serif;
-  --color-paper: #f4f6f3;
-  --color-ink: #1c2b27;
-  --color-mute: #5a6b65;
-  --color-line: #d5ddd8;
-  --color-pine: #1f5a4c;
-  --color-pine-soft: #e0ece7;
-  --color-clay: #b4532a;
-  --color-clay-soft: #f8e8df;
+  --font-display: var(--font-baloo), var(--font-vn), sans-serif;
+  --color-ink: #0b3b40;
+  --color-mute: #4a6b6e;
+  --color-line: #c3e4e3;
+  --color-foam: #e6f9f8;
+  --color-turquoise: #40e0d0;
+  --color-pale: #afeeee;
+  --color-aqua: #76eec6;
+  --color-cadet: #7ac5cd;
+  --color-sea: #00727a;
+  --color-sea-dark: #005a61;
+  --color-go: #ff7a59;
+  --color-go-dark: #ff8f73;
+  --color-coral-ink: #a8391b;
+  --color-coral-soft: #ffeae3;
 }
 
 @layer base {
-  body { @apply bg-paper text-ink; }
-  h1 { @apply text-2xl font-semibold text-balance; }
-  h2 { @apply text-lg font-semibold; }
+  body { @apply bg-white text-ink antialiased; font-variant-numeric: tabular-nums; }
+  h1, h2 { @apply font-display text-balance; }
+  h1 { @apply text-3xl leading-tight font-extrabold sm:text-4xl; }
+  h2 { @apply text-2xl leading-tight font-bold; }
+  a, button, select, summary { touch-action: manipulation; }
   button, select, summary { cursor: pointer; }
+  button { transition: transform 120ms ease-out, background-color 150ms ease, border-color 150ms ease; }
+  button:active:not(:disabled) { transform: scale(0.97); }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 2px; }
+  input[type='checkbox'] { @apply size-4 shrink-0 accent-sea; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 }
 @layer components {
-  .field { @apply w-full min-w-0 rounded-md border border-line bg-white px-3 py-2 text-sm; }
+  /* Khung trang: nội dung nằm giữa, phần nào cần tràn hai mép thì thêm class bleed */
+  .shell { display: grid; grid-template-columns: minmax(1rem, 1fr) minmax(0, 76rem) minmax(1rem, 1fr); align-content: start; }
+  .shell > * { grid-column: 2; }
+  .shell > .bleed { grid-column: 1 / -1; }
+  .field { @apply min-h-11 w-full min-w-0 rounded-xl border border-cadet bg-white px-3 py-2; }
+  .field[type='date'] { @apply max-sm:px-1.5; }
   .label { @apply mb-1 block text-sm font-medium; }
-  .btn { @apply inline-flex items-center justify-center rounded-md bg-pine px-4 py-2 text-sm font-medium text-white hover:bg-pine/90 disabled:opacity-50; }
-  .btn-quiet { @apply inline-flex items-center justify-center rounded-md border border-line bg-white px-3 py-2 text-sm font-medium hover:border-pine disabled:opacity-50; }
-  .panel { @apply rounded-lg border border-line bg-white p-4 sm:p-5; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-sea px-5 py-2 font-semibold text-white hover:bg-sea-dark disabled:opacity-50; }
+  .btn-go { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-go px-6 py-2 font-bold text-ink hover:bg-go-dark disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex min-h-11 items-center justify-center rounded-full border border-cadet bg-white px-4 py-2 font-medium hover:border-sea hover:bg-foam disabled:opacity-50 aria-pressed:border-sea aria-pressed:bg-pale; }
+  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-foam px-4 font-medium hover:bg-pale aria-pressed:bg-sea aria-pressed:text-white; }
+  .panel { @apply rounded-3xl border border-line bg-white p-5 sm:p-6; }
+  .wait { @apply animate-pulse rounded-3xl bg-foam; }
+  .sheet { margin: auto; width: min(600px, calc(100vw - 1.5rem)); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; color: inherit; opacity: 0; transform: translateY(12px); transition: opacity 200ms ease-out, transform 200ms ease-out, overlay 200ms allow-discrete, display 200ms allow-discrete; }
+  .sheet[open] { opacity: 1; transform: none; }
+  @starting-style { .sheet[open] { opacity: 0; transform: translateY(12px); } }
+  .sheet::backdrop { background: rgb(11 59 64 / 0.55); }
 }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important; } }

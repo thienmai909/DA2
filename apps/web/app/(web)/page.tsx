@@ -1,105 +1,67 @@
 'use client';
+import { motion, MotionConfig } from 'motion/react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, Suspense, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useState } from 'react';
+import { Photo } from '@/components/photo';
 import { ErrorNote, Rating } from '@/components/ui';
-import { addDays, money, todayIso, TYPE } from '@/lib/format';
-import type { Criterion, Option, SearchItem, SearchResult } from '@/lib/types';
+import { addDays, money, todayIso } from '@/lib/format';
+import { PHOTO } from '@/lib/photo';
 import { useSearch } from '@/lib/search';
 
-function Search() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const raw = params.toString();
-  // Bộ lọc nằm trên địa chỉ trang nên quay lại hay gửi liên kết vẫn giữ nguyên
-  const { catalogue, result, busy, error } = useSearch(raw);
-  const [checkIn, setCheckIn] = useState(params.get('checkIn') ?? '');
+const MOODS = [
+  { text: 'Quẩy tới sáng', sub: 'Karaoke, BBQ, cả hội 12 người', q: 'groupType=friends&purpose=party&guests=12', color: 'bg-sea text-white sm:col-span-2 sm:row-span-2', big: true, photo: PHOTO.party, cut: 'hidden sm:block inset-x-0 top-0 h-[58%] rounded-b-[50%_18%]' },
+  { text: 'Cả nhà cùng đi', sub: 'Có ông bà và các bé', q: 'groupType=family&guests=8&children=2&elderly=2', color: 'bg-pale sm:col-span-2', photo: PHOTO.lake, cut: 'inset-y-0 right-0 w-[32%] rounded-l-[30%_50%] sm:w-[45%]' },
+  { text: 'Hai đứa mình', sub: 'Nhỏ xinh, yên tĩnh', q: 'groupType=couple&purpose=relax&guests=2', color: 'bg-aqua', photo: PHOTO.beach, cut: '-top-8 -right-8 size-36 rounded-full' },
+  { text: 'Chạy deadline', sub: 'Wifi, bàn làm việc', q: 'purpose=work&guests=4', color: 'bg-cadet', photo: PHOTO.forest, cut: '-top-8 -right-8 size-36 rounded-full' },
+];
 
+export default function Page() {
+  const router = useRouter();
+  const { catalogue, result, error } = useSearch('sort=rating');
+  const [checkIn, setCheckIn] = useState('');
+  const rated = result?.items.filter((i) => i.ratingCount > 0).slice(0, 6);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const p = new URLSearchParams();
-    for (const [k, v] of new FormData(e.currentTarget)) if (v) p.append(k, String(v));
-    router.push(`/?${p}`, { scroll: false });
+    router.push(`/tim?${new URLSearchParams([...new FormData(e.currentTarget)].filter(([, v]) => v) as [string, string][])}`);
   }
-  const goto = (page: number) => { const p = new URLSearchParams(raw); p.set('page', String(page)); router.push(`/?${p}`); };
-  const value = (k: string) => params.get(k) ?? '';
-  const select = (name: string, label: string, options: Option[]) => (
-    <label key={name}><span className="label">{label}</span><select className="field" name={name} defaultValue={value(name)}><option value="">Không chọn</option>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-  );
-  const input = (c: Criterion) => {
-    if (c.kind === 'number') return <label key={c.key}><span className="label">{c.label}</span><input className="field" type="number" name={c.key} min={c.min} max={c.max} step={c.step} defaultValue={value(c.key)} /></label>;
-    if (c.kind === 'select') return select(c.key, c.label, c.options ?? []);
-    return <div key={c.key} className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">{c.options?.map((o) => <label key={o.value} className="flex items-start gap-2"><input type="checkbox" name={c.key} value={o.value} defaultChecked={params.getAll(c.key).includes(o.value)} className="mt-1 accent-pine" />{o.label}</label>)}</div>;
-  };
-  const sections = [...new Set(catalogue?.criteria.map((c) => c.section))];
-  if (!catalogue) return error ? <ErrorNote text={error} /> : <p className="text-mute">Đang tải…</p>;
-
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-      <form key={raw} onSubmit={submit} className="panel grid h-fit gap-5">
-        <h1>Tìm nhà nguyên căn</h1>
-        <div className="grid grid-cols-2 gap-3">
-          <label><span className="label">Nhận phòng</span><input className="field" type="date" name="checkIn" min={todayIso()} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} /></label>
-          <label><span className="label">Trả phòng</span><input className="field" type="date" name="checkOut" min={addDays(checkIn || todayIso(), 1)} defaultValue={value('checkOut')} required={!!checkIn} /></label>
+    <MotionConfig reducedMotion="user">
+      {/* Mảng xanh ngọc tràn hai mép, ô tìm kiếm nằm vắt qua mép dưới */}
+      <section className="bleed shell relative bg-turquoise sm:mb-10">
+        <div className="absolute inset-y-0 right-0 hidden w-[44%] overflow-hidden rounded-l-[45%_60%] lg:block"><Photo src={PHOTO.hero} sizes="44vw" first /></div>
+        <div className="relative pt-8 sm:pt-14">
+          <h1 className="max-w-[12ch] text-[clamp(2.9rem,7vw,5.8rem)] leading-[1.04]">Cuối tuần này bạn muốn gì?</h1>
+          <form onSubmit={submit} className="mt-8 mb-6 grid grid-cols-2 items-end gap-3 rounded-[28px] bg-white p-4 shadow-[0_18px_40px_-18px_rgb(11_59_64/.45)] sm:-mb-10 sm:mt-14 sm:p-5 lg:grid-cols-[1.4fr_1fr_1fr_.8fr_auto]">
+            <label className="col-span-2 lg:col-span-1"><span className="label">Nơi đến</span><select className="field" name="city"><option value="">Đi đâu cũng được</option>{catalogue?.criteria.find((c) => c.key === 'city')?.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+            <label><span className="label">Nhận phòng</span><input className="field" type="date" name="checkIn" min={todayIso()} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} /></label>
+            <label><span className="label">Trả phòng</span><input className="field" type="date" name="checkOut" min={addDays(checkIn || todayIso(), 1)} required={!!checkIn} /></label>
+            <label className="max-lg:col-span-1"><span className="label">Số khách</span><input className="field" type="number" inputMode="numeric" name="guests" min={1} max={60} placeholder="Ví dụ 8" /></label>
+            <button className="btn-go">Tìm nhà</button>
+          </form>
         </div>
-        {sections.map((section) => <fieldset key={section} className="grid grid-cols-2 gap-3"><legend className="mb-2 font-semibold">{section}</legend>{catalogue.criteria.filter((c) => c.section === section).map(input)}</fieldset>)}
-        {select('place', 'Tính khoảng cách từ', catalogue.places.map((p) => ({ value: p.key, label: p.label })))}
-        {select('sort', 'Sắp xếp', catalogue.sorts)}
-        <div className="flex gap-2"><button className="btn flex-1">Tìm nhà</button><Link href="/" className="btn-quiet" onClick={() => setCheckIn('')}>Xóa lọc</Link></div>
-      </form>
-
-      <section aria-busy={busy} className={`grid h-fit gap-4 ${busy && result ? 'opacity-60' : ''}`}>
-        <ErrorNote text={error} />
-        {!result && busy && <p className="text-mute">Đang tìm…</p>}
-        {result && !error && <>
-          <p aria-live="polite">{result.total ? `${result.total} căn phù hợp` : 'Không có căn nào khớp. Hãy bớt tiện ích bắt buộc, tăng ngân sách hoặc đổi ngày.'}</p>
-          {result.relaxed && <p className="rounded-md bg-clay-soft px-3 py-2 text-sm">Không căn nào đạt hết khuyến nghị cho nhóm của bạn. Dưới đây là các căn vẫn đúng bộ lọc bạn chọn, kèm điểm chưa đạt.</p>}
-          {result.inference.trace.length > 0 && <Trace result={result} />}
-          {result.items.map((item) => <Card key={item.id} item={item} query={raw} />)}
-          {result.total > result.pageSize && <div className="flex items-center justify-center gap-3">
-            <button className="btn-quiet" disabled={result.page <= 1} onClick={() => goto(result.page - 1)}>Trang trước</button>
-            <span className="text-sm">Trang {result.page}/{Math.ceil(result.total / result.pageSize)}</span>
-            <button className="btn-quiet" disabled={result.page * result.pageSize >= result.total} onClick={() => goto(result.page + 1)}>Trang sau</button>
-          </div>}
-        </>}
       </section>
-    </div>
-  );
-}
 
-function Trace({ result }: { result: SearchResult }) {
-  return (
-    <details className="panel">
-      <summary className="font-medium">Hệ thống đã suy luận thế nào ({result.inference.trace.length} luật được dùng)</summary>
-      <ol className="mt-3 grid gap-3 text-sm">
-        {result.inference.trace.map((t) => <li key={t.step} className="border-l-2 border-pine pl-3"><b>{t.rule}: {t.name}</b><br /><span className="text-mute">Vì {t.matched.join(' và ')}</span>{t.effects.length > 0 && <><br />Nên {t.effects.join('; ')}</>}</li>)}
-      </ol>
-    </details>
-  );
-}
-
-function Card({ item, query }: { item: SearchItem; query: string }) {
-  const from = new URLSearchParams(query);
-  const keep = new URLSearchParams([...from].filter(([k]) => ['checkIn', 'checkOut', 'guests'].includes(k)));
-  return (
-    <article className="panel grid gap-4 p-0! sm:grid-cols-[220px_1fr]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {item.cover ? <img src={item.cover} alt="" className="h-48 w-full rounded-t-lg object-cover sm:h-full sm:rounded-l-lg sm:rounded-tr-none" /> : <div className="hidden bg-pine-soft sm:block" />}
-      <div className="grid min-w-0 gap-2 p-4 sm:pl-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0"><h2><Link href={`/properties/${item.id}?${keep}`} className="hover:text-pine hover:underline">{item.title}</Link></h2>
-            <p className="text-sm text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${item.distanceKm.toLocaleString('vi-VN')} km`}</p></div>
-          {item.score !== null && <p className="shrink-0 rounded-md bg-pine px-2.5 py-1 text-center text-white"><b className="text-lg leading-none">{item.score}%</b><br /><span className="text-xs">phù hợp</span></p>}
+      <section className="mt-12 sm:mt-14">
+        <h2 className="text-3xl sm:text-4xl">Chọn theo tâm trạng</h2>
+        <div className="mt-5 grid auto-rows-[10.5rem] gap-3 sm:auto-rows-[13rem] sm:grid-cols-4">
+          {MOODS.map((m, i) => (
+            <motion.div key={m.text} className={`relative overflow-hidden rounded-[28px] ${m.color}`} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} whileTap={{ scale: 0.98 }} transition={{ type: 'spring', duration: 0.5, bounce: 0.2, delay: i * 0.06 }}>
+              <span className={`absolute overflow-hidden ${m.cut}`}><Photo src={m.photo} sizes={m.big ? '50vw' : '(min-width: 640px) 25vw, 45vw'} /></span>
+              <Link href={`/tim?${m.q}`} className="absolute inset-0 flex flex-col justify-end rounded-[28px] p-6 -outline-offset-4 hover:underline"><span className={`font-display leading-none font-extrabold ${m.big ? 'text-4xl sm:text-6xl' : 'text-3xl'}`}>{m.text}</span><span className="mt-2">{m.sub}</span></Link>
+            </motion.div>
+          ))}
         </div>
-        <p className="text-sm">{item.bedrooms} phòng ngủ, {item.beds} giường, tối đa {item.maxGuests} khách, {item.areaM2} m²</p>
-        <Rating avg={item.ratingAvg} count={item.ratingCount} />
-        {item.failed.length > 0 && <p className="text-sm text-clay">Chưa đạt: {item.failed.join(', ')}</p>}
-        {item.reasons.length > 0 && <ul className="text-sm">{item.reasons.slice(0, 3).map((r) => <li key={r.source + r.text}><span className="text-pine">✓</span> {r.text} <span className="text-mute">+{r.points}</span></li>)}</ul>}
-        {item.missing.length > 0 && <p className="text-sm text-mute">Chưa có: {item.missing.slice(0, 2).map((r) => r.text.replace(/^Có /, '').toLowerCase()).join('; ')}</p>}
-        <p className="mt-1"><b className="text-lg">{money(item.nightlyPrice)}</b> / đêm{item.total !== null && <span className="text-sm text-mute">, tổng {money(item.total)}</span>}</p>
-      </div>
-    </article>
+      </section>
+
+      <section className="mt-16">
+        <div className="flex items-baseline justify-between gap-4"><h2 className="text-3xl sm:text-4xl">Được khách khen nhiều</h2><Link href="/tim?sort=rating" className="shrink-0 py-2 font-semibold text-sea underline underline-offset-4">Xem tất cả</Link></div>
+        <ErrorNote text={error} />
+        <ul className="-mx-4 mt-5 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4">
+          {!result && !error && [1, 2, 3, 4].map((i) => <li key={i} className="wait h-96 w-72 shrink-0" />)}
+          {rated?.map((item) => <li key={item.id} className="relative w-72 shrink-0 snap-start"><span className="relative block h-72 overflow-hidden rounded-[28px]"><Photo src={item.cover} alt={`Ảnh ${item.title}`} sizes="288px" /></span><h3 className="mt-3 font-display text-xl font-bold"><Link href={`/properties/${item.id}`} className="hover:underline after:absolute after:inset-0">{item.title}</Link></h3><p className="text-mute">{item.city}</p><Rating avg={item.ratingAvg} count={item.ratingCount} /><p className="font-bold">{money(item.nightlyPrice)} <span className="font-normal">mỗi đêm</span></p></li>)}
+        </ul>
+      </section>
+    </MotionConfig>
   );
 }
-
-export default function Page() { return <Suspense><Search /></Suspense>; }

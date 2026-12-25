@@ -35,12 +35,12 @@ function RuleForm({ rule, done }: { rule: Rule; done: () => void }) {
         <label className="sm:col-span-3"><span className="label">Tên luật</span><input className="field" name="name" required defaultValue={rule.name} /></label>
         <label className="sm:col-span-2"><span className="label">Loại</span><select className="field" name="kind" defaultValue={rule.kind}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label><span className="label">Độ ưu tiên</span><input className="field" type="number" name="salience" min={0} max={1000} required defaultValue={rule.salience} /></label>
-        <label className="flex items-center gap-2 text-sm sm:pt-6"><input type="checkbox" name="enabled" className="accent-pine" defaultChecked={rule.enabled} />Đang bật</label>
+        <label className="flex items-center gap-2 text-sm sm:pt-6"><input type="checkbox" name="enabled" defaultChecked={rule.enabled} />Đang bật</label>
       </div>
       <label><span className="label">IF (điều kiện)</span><textarea className="field font-mono" name="conditions" rows={6} spellCheck={false} defaultValue={JSON.stringify(rule.conditions, null, 2)} /></label>
       <label><span className="label">THEN (hành động)</span><textarea className="field font-mono" name="actions" rows={8} spellCheck={false} defaultValue={JSON.stringify(rule.actions, null, 2)} /></label>
       <ErrorNote text={error} />
-      <div className="flex gap-2"><button className="btn">Lưu luật</button><button type="button" className="btn-quiet" onClick={done}>Đóng</button>{rule.id && <button type="button" className="btn-quiet ml-auto text-clay" onClick={remove}>Xóa</button>}</div>
+      <div className="flex gap-2"><button className="btn">Lưu luật</button><button type="button" className="btn-quiet" onClick={done}>Đóng</button>{rule.id && <button type="button" className="btn-quiet ml-auto text-coral-ink" onClick={remove}>Xóa</button>}</div>
     </form>
   );
 }
@@ -54,7 +54,7 @@ function Rules() {
       <details className="panel text-sm"><summary className="font-medium">Từ vựng dùng trong luật</summary><p className="mt-2"><b>Sự kiện đầu vào:</b> {data.vocabulary.inputFacts.join(', ')}</p><p><b>Thuộc tính căn:</b> {Object.keys(data.vocabulary.fields).join(', ')}</p><p><b>Phép so sánh:</b> {data.vocabulary.operators.join(', ')}</p></details>
       {open === 'new' ? <div className="panel"><RuleForm rule={BLANK} done={done} /></div> : <button className="btn w-fit" onClick={() => setOpen('new')}>Thêm luật</button>}
       {data.rules.map((r) => <article key={r.id} className={`panel py-3! ${r.enabled ? '' : 'opacity-60'}`}>
-        <div className="flex items-center justify-between gap-2"><p className="min-w-0"><b>{r.code}</b> {r.name}<span className="block text-sm text-mute">{KIND[r.kind]}, ưu tiên {r.salience}{!r.enabled && ', đang tắt'}</span>{r.missingFacts.length > 0 && <span className="block text-sm text-clay">Không có tiêu chí hay luật nào cung cấp: {r.missingFacts.join(', ')}</span>}</p><button className="btn-quiet" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>Sửa</button></div>
+        <div className="flex items-center justify-between gap-2"><p className="min-w-0"><b>{r.code}</b> {r.name}<span className="block text-sm text-mute">{KIND[r.kind]}, ưu tiên {r.salience}{!r.enabled && ', đang tắt'}</span>{r.missingFacts.length > 0 && <span className="block text-sm text-coral-ink">Không có tiêu chí hay luật nào cung cấp: {r.missingFacts.join(', ')}</span>}</p><button className="btn-quiet" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>Sửa</button></div>
         {open === r.id && <RuleForm rule={r} done={done} />}</article>)}
     </div>
   );
@@ -73,8 +73,8 @@ const TABS = { rules: 'Bộ luật', properties: 'Duyệt căn', bookings: 'Đơ
 function Admin() {
   const [tab, setTab] = useState<keyof typeof TABS>('rules');
   return (
-    <div className="grid gap-4"><h1>Quản trị</h1>
-      <div className="flex flex-wrap gap-2">{Object.entries(TABS).map(([k, v]) => <button key={k} className="btn-quiet aria-pressed:border-pine aria-pressed:bg-pine-soft" aria-pressed={tab === k} onClick={() => setTab(k as keyof typeof TABS)}>{v}</button>)}</div>
+    <div className="grid gap-4 pt-4"><h1>Quản trị</h1>
+      <div className="flex flex-wrap gap-2">{Object.entries(TABS).map(([k, v]) => <button key={k} className="btn-quiet" aria-pressed={tab === k} onClick={() => setTab(k as keyof typeof TABS)}>{v}</button>)}</div>
       {tab === 'rules' ? <Rules /> : tab === 'properties' ? <Properties /> : <BookingList path="/admin/bookings" showGuest empty="Chưa có đơn nào." />}
     </div>
   );

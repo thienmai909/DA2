@@ -22,7 +22,7 @@ function Mock() {
   }
   if (!data) return loadError ? <ErrorNote text={loadError} /> : <p className="text-mute">Đang tải…</p>;
   return (
-    <div className="panel mx-auto grid max-w-md gap-4">
+    <div className="panel mx-auto mt-6 grid w-full max-w-md gap-4">
       <h1>Cổng thanh toán giả lập</h1>
       <p>Trang này chỉ dùng để chạy thử, không có tiền thật được chuyển.</p>
       <p>Đơn {data.bookingCode}, tiền cọc <b>{money(data.amount)}</b></p>

@@ -44,6 +44,10 @@ try {
       await db.property.update({ where: { id: p.id }, data: { ratingAvg: rating, ratingCount: 1 } });
     }
   }
+  // CSDL nạp từ trước còn dùng hình vẽ cũ thì đổi sang ảnh minh họa mới
+  for (const { data, media } of properties) {
+    for (const [sort, { url, caption }] of media.entries()) await db.media.updateMany({ where: { sort, url: { startsWith: '/demo/house-' }, property: { title: data.title } }, data: { url, caption } });
+  }
   console.log(`CSDL có ${await db.property.count()} căn, ${await db.rule.count()} luật, ${await db.user.count()} tài khoản.`);
 } finally {
   await db.$disconnect();

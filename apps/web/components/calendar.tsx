@@ -42,7 +42,7 @@ export function Calendar({ busy, checkIn, checkOut, onChange }: { busy: Range[];
           const between = !!checkOut && d > checkIn && d < checkOut;
           return (
             <button key={d} type="button" disabled={d < today || (full && !canEnd(d))} aria-pressed={picked || between} aria-label={`${i + 1}/${m}/${y}${full ? ', đã kín' : ''}`} onClick={() => pick(d)}
-              className={`h-10 rounded ${picked ? 'bg-pine font-semibold text-white' : between ? 'bg-pine-soft' : full ? 'text-mute line-through' : 'hover:bg-pine-soft'} disabled:opacity-45`}>{i + 1}</button>
+              className={`h-11 rounded-xl ${picked ? 'bg-sea font-semibold text-white' : between ? 'bg-pale' : full ? 'text-mute line-through' : 'hover:bg-foam'} disabled:opacity-45`}>{i + 1}</button>
           );
         })}
       </div>
