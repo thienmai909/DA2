@@ -1,4 +1,5 @@
 // Nạp dữ liệu mẫu. Chạy lại nhiều lần không ghi đè dữ liệu đã có.
+import { commissionOf, DEFAULT_BPS } from '../common/commission.js';
 import { env } from '../common/env.js';
 import { addDays, today } from '../common/dates.js';
 import { PrismaService } from '../common/prisma.service.js';
@@ -43,6 +44,12 @@ try {
       });
       await db.property.update({ where: { id: p.id }, data: { ratingAvg: rating, ratingCount: 1 } });
     }
+  }
+  // Giá mẫu, quản trị viên sửa được
+  if ((await db.adPackage.count()) === 0) await db.adPackage.createMany({ data: [{ name: 'Nổi bật 7 ngày', days: 7, price: 199_000 }, { name: 'Nổi bật 14 ngày', days: 14, price: 349_000 }, { name: 'Nổi bật 30 ngày', days: 30, price: 599_000 }] });
+  // Đơn mẫu có hoa hồng để trang quản trị có số liệu xem thử
+  for (const b of await db.booking.findMany({ where: { code: { startsWith: 'HSDEMO' }, status: 'COMPLETED', earnedAt: null } })) {
+    await db.booking.update({ where: { id: b.id }, data: { commissionBps: DEFAULT_BPS, commissionAmount: commissionOf(b.subtotal, DEFAULT_BPS), keptAmount: b.depositAmount, earnedAt: b.checkOut } });
   }
   // CSDL nạp từ trước còn dùng hình vẽ cũ thì đổi sang ảnh minh họa mới
   for (const { data, media } of properties) {

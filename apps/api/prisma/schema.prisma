@@ -46,12 +46,21 @@ enum BookingStatus {
 enum PaymentKind {
   DEPOSIT
   REFUND
+  AD
+}
+
+enum AdStatus {
+  PENDING
+  ACTIVE
+  STOPPED
 }
 
 enum PaymentStatus {
   PENDING
   SUCCEEDED
   FAILED
+  /// Đã nhận tiền nhưng đơn đã được trả trước đó, phải hoàn lại
+  NEEDS_REFUND
 }
 
 enum RuleKind {
@@ -68,10 +77,89 @@ model User {
   phone        String?
   role         Role       @default(GUEST)
   active       Boolean    @default(true)
+  /// Tỷ lệ hoa hồng riêng, phần vạn (1000 là 10%). null thì dùng tỷ lệ chung
+  commissionBps Int?
   createdAt    DateTime   @default(now())
   properties   Property[]
   bookings     Booking[]
   reviews      Review[]
+  settlements  Settlement[]
+  adOrders     AdOrder[]
+  auditLogs    AuditLog[]
+}
+
+/// Cài đặt chung do quản trị viên sửa, hiện có commissionBps
+model Setting {
+  key       String   @id
+  value     Int
+  updatedAt DateTime @updatedAt
+}
+
+/// Một lần quản trị viên đối soát với chủ nhà. Không xóa: bấm nhầm thì đánh dấu voidedAt và trả các đơn về chưa đối soát
+model Settlement {
+  id        String    @id @default(uuid())
+  hostId    String
+  host      User      @relation(fields: [hostId], references: [id])
+  adminId   String
+  note      String    @default("")
+  payable   BigInt    @default(0)
+  voidedAt  DateTime?
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+
+  @@index([hostId, createdAt])
+}
+
+/// Gói quảng cáo do quản trị viên đặt giá
+model AdPackage {
+  id        String    @id @default(uuid())
+  name      String
+  days      Int
+  price     Int
+  active    Boolean   @default(true)
+  updatedAt DateTime  @updatedAt
+  orders    AdOrder[]
+}
+
+/// Một lần chủ nhà mua quảng cáo. Tên, số ngày và giá chốt lúc mua
+model AdOrder {
+  id           String    @id @default(uuid())
+  code         String    @unique
+  hostId       String
+  host         User      @relation(fields: [hostId], references: [id])
+  propertyId   String
+  property     Property  @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  packageId    String
+  package      AdPackage @relation(fields: [packageId], references: [id])
+  name         String
+  days         Int
+  price        Int
+  status       AdStatus  @default(PENDING)
+  /// Hạn mở cổng thanh toán
+  expiresAt    DateTime
+  /// Chỉ có sau khi tiền được xác nhận
+  startAt      DateTime?
+  endAt        DateTime?
+  refundAmount Int       @default(0)
+  createdAt    DateTime  @default(now())
+  payments     Payment[]
+
+  @@index([hostId, createdAt])
+  @@index([propertyId, endAt])
+  @@index([status, endAt])
+}
+
+/// Nhật ký thao tác của quản trị viên. CSDL chặn sửa và xóa
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  target    String
+  detail    Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model Amenity {
@@ -113,6 +201,7 @@ model Property {
   occupancies    Occupancy[]
   bookings       Booking[]
   reviews        Review[]
+  adOrders       AdOrder[]
 
   @@index([status, city])
   @@index([latitude, longitude])
@@ -171,6 +260,15 @@ model Booking {
   total         Int
   depositAmount Int
   refundAmount  Int            @default(0)
+  /// Tỷ lệ hoa hồng chốt lúc đặt, đổi tỷ lệ sau không ảnh hưởng đơn này
+  commissionBps    Int       @default(0)
+  /// Ba cột dưới chỉ có giá trị khi đơn đã phát sinh doanh thu, xem common/commission.ts
+  commissionAmount Int       @default(0)
+  /// Tiền cọc web đang giữ hộ sau khi trừ phần hoàn cho khách
+  keptAmount       Int       @default(0)
+  earnedAt         DateTime?
+  settlementId     String?
+  settlement       Settlement? @relation(fields: [settlementId], references: [id])
   status        BookingStatus  @default(PENDING_DEPOSIT)
   holdExpiresAt DateTime
   note          String         @default("")
@@ -184,6 +282,8 @@ model Booking {
   @@index([guestId, createdAt])
   @@index([propertyId, checkIn])
   @@index([status, holdExpiresAt])
+  @@index([earnedAt])
+  @@index([settlementId])
 }
 
 model BookingEvent {
@@ -202,17 +302,24 @@ model BookingEvent {
 
 model Payment {
   id          String        @id @default(uuid())
-  bookingId   String
-  booking     Booking       @relation(fields: [bookingId], references: [id])
+  bookingId   String?
+  booking     Booking?      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  adOrderId   String?
+  adOrder     AdOrder?      @relation(fields: [adOrderId], references: [id], onDelete: Restrict)
   kind        PaymentKind
   amount      Int
   status      PaymentStatus @default(PENDING)
   provider    String
+  /// Mã của mình gửi sang cổng
   providerRef String        @unique
+  /// Mã giao dịch phía cổng, dùng khi tra soát
+  gatewayRef  String?
   createdAt   DateTime      @default(now())
   settledAt   DateTime?
 
   @@index([bookingId])
+  @@index([adOrderId])
+  @@index([settledAt])
 }
 
 model Review {

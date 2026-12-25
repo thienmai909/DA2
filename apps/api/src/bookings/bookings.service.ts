@@ -2,6 +2,8 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { randomInt } from 'node:crypto';
 import type { CurrentUser } from '../auth/auth.guard.js';
+import { audit } from '../common/audit.js';
+import { commissionOf, commissionView, currentBps } from '../common/commission.js';
 import { daysBetween, formatDate, parseStay, today } from '../common/dates.js';
 import { isOverlap } from '../common/db-errors.js';
 import { env } from '../common/env.js';
@@ -41,6 +43,7 @@ export class BookingsService {
       const { id } = await this.db.booking.create({
         data: {
           code: newCode(), propertyId: property.id, guestId: user.id, checkIn: from, checkOut: to, guests: dto.guests, note: dto.note ?? '', ...price,
+          commissionBps: await currentBps(this.db, property.hostId),
           holdExpiresAt: new Date(Date.now() + env.holdMinutes * 60_000),
           // Ràng buộc EXCLUDE trên Occupancy quyết định ai đặt được khi nhiều người đặt cùng lúc
           occupancy: { create: { propertyId: property.id, startDate: from, endDate: to } },
@@ -84,8 +87,12 @@ export class BookingsService {
       }
       if (action === 'mark_refunded') {
         await tx.payment.create({ data: { bookingId: id, kind: 'REFUND', amount: b.refundAmount, status: 'SUCCEEDED', provider: 'manual', providerRef: `refund-${id}`, settledAt: new Date() } });
+        await audit(tx, user.id, 'booking.refunded', b.code, { amount: b.refundAmount });
       }
       if (!(await this.move(tx, id, b.status, to, user.id, reason, refundAmount))) throw new ConflictException('Đơn vừa được cập nhật, hãy tải lại trang');
+      // Khách hủy muộn: phần cọc không hoàn là doanh thu, web thu hoa hồng trên đúng phần đó
+      const kept = action === 'cancel' && b.status !== 'PENDING_DEPOSIT' ? b.depositAmount - (refundAmount ?? 0) : 0;
+      if (kept > 0) await tx.booking.update({ where: { id }, data: { keptAmount: kept, commissionAmount: commissionOf(kept, b.commissionBps), earnedAt: new Date() } });
     });
     return this.get(id, user);
   }
@@ -98,6 +105,10 @@ export class BookingsService {
     const { count } = await tx.booking.updateMany({ where: { id, status: from }, data: { status: to, ...(refundAmount !== undefined && { refundAmount }) } });
     if (!count) return false;
     await tx.bookingEvent.create({ data: { bookingId: id, from, to, actorId, reason } });
+    if (to === 'COMPLETED') {
+      const b = await tx.booking.findUniqueOrThrow({ where: { id }, select: { subtotal: true, depositAmount: true, commissionBps: true } });
+      await tx.booking.update({ where: { id }, data: { keptAmount: b.depositAmount, commissionAmount: commissionOf(b.subtotal, b.commissionBps), earnedAt: new Date() } });
+    }
     if (to === 'CANCELLED' || to === 'EXPIRED' || to === 'REFUND_PENDING') await tx.occupancy.deleteMany({ where: { bookingId: id } });
     return true;
   }
@@ -135,6 +146,9 @@ export class BookingsService {
 
   private view(b: BookingRow, user: CurrentUser) {
     const actor = this.actorOf(b, user);
-    return { ...b, checkIn: formatDate(b.checkIn), checkOut: formatDate(b.checkOut), viewer: actor, actions: allowedActions(b.status, actor) };
+    // Khách không thấy hoa hồng: tách mọi cột liên quan ra khỏi đơn trước khi trả về
+    const { commissionBps, commissionAmount, keptAmount, earnedAt, settlementId, ...rest } = b;
+    const commission = actor === 'GUEST' ? undefined : commissionView({ status: b.status, total: b.total, subtotal: b.subtotal, commissionBps, commissionAmount, keptAmount, earnedAt, settlementId });
+    return { ...rest, ...(commission && { commission }), checkIn: formatDate(b.checkIn), checkOut: formatDate(b.checkOut), viewer: actor, actions: allowedActions(b.status, actor) };
   }
 }

@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsNumber, IsObject, IsString, Max, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsString, Max, Min, ValidateIf } from 'class-validator';
 import { type Sort, SORTS } from './criteria.js';
 
 /** Được bỏ trống, nhưng không nhận null như @IsOptional. */
@@ -15,4 +15,6 @@ export class NeedsDto {
 export class SearchDto extends NeedsDto {
   @Optional() @IsIn(Object.keys(SORTS)) sort?: Sort;
   @Optional() @IsInt() @Min(1) @Max(1000) page?: number;
+  /** false: bỏ căn tài trợ, dùng cho các danh sách tự nhận là xếp hạng khách quan */
+  @Optional() @IsBoolean() ads?: boolean;
 }

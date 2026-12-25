@@ -11,6 +11,7 @@ import { PrismaService } from '../common/prisma.service.js';
 import { PaymentsService } from '../payments/payments.module.js';
 import { amenities } from '../seed/data.js';
 import { seedRules } from '../seed/rules.js';
+import { VnpayProvider } from '../payments/vnpay.js';
 import { configure } from '../setup.js';
 
 let app: INestApplication, db: PrismaService, base: string;
@@ -38,7 +39,7 @@ before(async () => {
   await app.listen(0, '127.0.0.1');
   base = (await app.getUrl()).replace('[::1]', '127.0.0.1');
   db = app.get(PrismaService);
-  await db.$executeRaw`TRUNCATE "User", "Amenity", "Rule", "Property", "Booking", "Payment", "Review", "Occupancy" CASCADE`;
+  await db.$executeRaw`TRUNCATE "User", "Amenity", "Rule", "Property", "Booking", "Payment", "Review", "Occupancy", "Setting", "Settlement", "AdPackage", "AdOrder", "AuditLog" CASCADE`;
   await db.amenity.createMany({ data: amenities });
   await db.rule.createMany({ data: seedRules.map((r) => ({ ...r, conditions: r.conditions as object, actions: r.actions as object[] })) });
   const passwordHash = await hashPassword(PASSWORD);
@@ -202,10 +203,17 @@ describe('đặt phòng', () => {
     const b = (await book(guest, small, 5, 6)).body;
     await pay(b.id, guest, false);
     assert.equal((await call('GET', `/bookings/${b.id}`, undefined, guest)).body.status, 'PENDING_DEPOSIT');
-    const urls = await Promise.all([1, 2, 3].map(() => call('POST', `/bookings/${b.id}/deposit`, {}, guest)));
-    assert.equal(new Set(urls.map((u) => u.body.url)).size, 1, 'bấm nhiều lần dùng chung một giao dịch');
-    await pay(b.id, guest);
+    // Mở cổng ở ba tab rồi trả tiền cả ba cùng lúc: chỉ một khoản được tính là cọc, hai khoản kia phải hoàn
+    const refs = (await Promise.all([1, 2, 3].map(() => call('POST', `/bookings/${b.id}/deposit`, {}, guest)))).map((r) => r.body.url.split('/').pop() as string);
+    assert.equal(new Set(refs).size, 3);
+    const done = await Promise.all(refs.map((ref) => call('POST', `/payments/mock/${ref}`, { success: true }, guest)));
+    assert.deepEqual(done.map((r) => r.body.outcome).sort(), ['needs_refund', 'needs_refund', 'paid']);
     assert.equal((await call('GET', `/bookings/${b.id}`, undefined, guest)).body.status, 'DEPOSIT_PAID');
+    const extra = (await call('GET', '/admin/payments', undefined, admin)).body.rows.filter((r: { needsRefund: boolean }) => r.needsRefund);
+    assert.equal(extra.length, 2);
+    const twice = await Promise.all([1, 2].map(() => call('POST', `/admin/payments/${extra[0].id}/refunded`, {}, admin)));
+    assert.deepEqual(twice.map((r) => r.status).sort(), [200, 409], 'không hoàn hai lần');
+    assert.equal((await call('POST', `/admin/payments/${extra[1].id}/refunded`, {}, host)).status, 403);
   });
   it('hủy sau khi cọc thì trả lịch và chờ hoàn tiền', async () => {
     const b = (await book(guest, small, 20, 22)).body;
@@ -228,5 +236,200 @@ describe('đặt phòng', () => {
     await app.get(PaymentsService).settle(ref, true, b.depositAmount);
     const late = (await call('GET', `/bookings/${b.id}`, undefined, guest)).body;
     assert.deepEqual([late.status, late.refundAmount], ['REFUND_PENDING', b.depositAmount]);
+  });
+});
+
+describe('hoa hồng', () => {
+  const report = async () => (await call('GET', '/admin/commission', undefined, admin)).body;
+  const hostRow = async () => (await report()).hosts.find((h: { email: string }) => h.email === 'host@test.vn');
+  const finish = async (id: string) => {
+    await pay(id, guest);
+    await act(id, 'confirm', host);
+    await db.booking.update({ where: { id }, data: { checkIn: addDays(today(), -1) } });
+    await act(id, 'check_in', host);
+    return (await act(id, 'complete', host)).body;
+  };
+
+  it('chỉ admin đặt được tỷ lệ, tỷ lệ sai bị từ chối', async () => {
+    assert.equal((await call('GET', '/admin/commission', undefined, host)).status, 403);
+    assert.equal((await call('PUT', '/admin/commission/rate', { percent: 5 }, host)).status, 403);
+    assert.equal((await call('GET', '/host/earnings', undefined, guest)).status, 403);
+    for (const percent of [-1, 51, 10.55, '10', null]) assert.equal((await call('PUT', '/admin/commission/rate', { percent }, admin)).status, 400, String(percent));
+    assert.equal((await call('GET', '/admin/commission?month=2026-13', undefined, admin)).status, 400);
+    assert.equal((await report()).defaultPercent, 10);
+  });
+
+  it('chốt tỷ lệ lúc đặt, ghi nhận khi hoàn thành, khách không thấy', async () => {
+    const { id: hostId, totals: before } = await hostRow();
+    await call('PUT', '/admin/commission/rate', { percent: 12.5 }, admin);
+    const created = (await book(guest, villa, 60, 62)).body;
+    assert.equal(JSON.stringify(created).toLowerCase().includes('commission'), false);
+    assert.equal(created.keptAmount, undefined);
+    // Đổi tỷ lệ sau khi đặt không ảnh hưởng đơn đã có
+    await call('PUT', `/admin/commission/hosts/${hostId}`, { percent: 20 }, admin);
+    const expected = Math.round(created.subtotal * 0.125);
+    const seen = (await call('GET', `/bookings/${created.id}`, undefined, host)).body.commission;
+    assert.deepEqual(seen, { percent: 12.5, amount: expected, net: created.total - expected, estimated: true, settled: false });
+    assert.equal((await hostRow()).totals.commission, before.commission, 'đơn chưa xong thì chưa tính');
+    const done = await finish(created.id);
+    assert.equal(done.commission.estimated, false);
+    const { totals } = await hostRow();
+    assert.equal(totals.commission - before.commission, expected);
+    assert.equal(totals.payable - before.payable, created.depositAmount - expected);
+    const next = (await book(guest, villa, 64, 65)).body;
+    assert.equal((await call('GET', `/bookings/${next.id}`, undefined, host)).body.commission.percent, 20, 'đơn mới dùng tỷ lệ riêng');
+    await call('PUT', `/admin/commission/hosts/${hostId}`, { percent: null }, admin);
+    assert.equal((await hostRow()).percent, 12.5);
+  });
+
+  it('hủy: hoàn đủ thì không thu, giữ lại cọc thì thu trên phần giữ lại', async () => {
+    const before = (await hostRow()).totals;
+    const full = (await book(guest, small, 70, 72)).body;
+    await pay(full.id, guest);
+    await act(full.id, 'cancel', guest);
+    assert.equal((await hostRow()).totals.bookings, before.bookings);
+    assert.equal((await call('GET', `/bookings/${full.id}`, undefined, host)).body.commission, undefined);
+    for (const [from, part] of [[4, 0.5], [1, 1]] as const) {
+      const was = (await hostRow()).totals;
+      const b = (await book(guest, small, 74, 76)).body;
+      await pay(b.id, guest);
+      await db.booking.update({ where: { id: b.id }, data: { checkIn: addDays(today(), from) } });
+      const c = (await act(b.id, 'cancel', guest)).body;
+      const kept = b.depositAmount - c.refundAmount;
+      assert.equal(c.refundAmount, b.depositAmount * (1 - part));
+      const now = (await hostRow()).totals;
+      assert.equal(now.revenue - was.revenue, kept);
+      assert.equal(now.commission - was.commission, Math.round(kept * 0.125));
+    }
+  });
+
+  it('đối soát đúng một lần, số tiền lệch thì từ chối, bỏ đánh dấu được', async () => {
+    const row = await hostRow();
+    const { month } = await report();
+    const send = (payable: number, c = admin) => call('POST', '/admin/commission/settlements', { hostId: row.id, month, payable }, c);
+    assert.ok(row.totals.unsettled > 1);
+    assert.equal((await send(row.totals.unsettledPayable, host)).status, 403);
+    assert.equal((await send(row.totals.unsettledPayable + 1)).status, 409);
+    const both = await Promise.all([1, 2, 3].map(() => send(row.totals.unsettledPayable)));
+    assert.deepEqual(both.map((r) => r.status).sort(), [201, 409, 409]);
+    const after = (await hostRow()).totals;
+    assert.deepEqual([after.unsettled, after.unsettledPayable, after.commission], [0, 0, row.totals.commission]);
+    const mine = (await call('GET', '/host/earnings', undefined, host)).body;
+    assert.deepEqual(mine.totals, after);
+    assert.equal((await call('GET', '/host/earnings', undefined, host2)).body.totals.bookings, 0, 'chủ nhà khác không thấy');
+    const id = both.find((r) => r.status === 201)!.body.id;
+    assert.equal((await call('DELETE', `/admin/commission/settlements/${id}`, undefined, admin)).status, 204);
+    assert.equal((await hostRow()).totals.unsettled, row.totals.unsettled);
+    assert.equal((await call('DELETE', `/admin/commission/settlements/${id}`, undefined, admin)).status, 404, 'đã hủy thì không hủy lại');
+    assert.ok((await db.settlement.findUniqueOrThrow({ where: { id } })).voidedAt, 'bản ghi cũ vẫn còn');
+    const actions = (await call('GET', '/admin/logs', undefined, admin)).body.map((l: { action: string }) => l.action);
+    for (const a of ['commission.default', 'commission.host', 'settlement.create', 'settlement.void']) assert.ok(actions.includes(a), a);
+    assert.equal((await call('GET', '/admin/logs', undefined, host)).status, 403);
+  });
+});
+
+describe('quảng cáo', () => {
+  let pack: string;
+  const buy = (c = host, propertyId = villa, packageId = pack) => call('POST', '/host/ads', { propertyId, packageId }, c);
+  const open = async (id: string, c = host) => (await call('POST', `/host/ads/${id}/pay`, {}, c)).body.url.split('/').pop() as string;
+
+  it('chỉ admin đặt giá gói, chỉ chủ căn mua được', async () => {
+    const dto = { name: 'Nổi bật 10 ngày', days: 10, price: 200_000, active: true };
+    assert.equal((await call('POST', '/admin/ad-packages', dto, host)).status, 403);
+    for (const bad of [{ price: 0 }, { price: 199_999.5 }, { days: 0 }, { price: -5 }]) assert.equal((await call('POST', '/admin/ad-packages', { ...dto, ...bad }, admin)).status, 400);
+    pack = (await call('POST', '/admin/ad-packages', dto, admin)).body.id;
+    assert.equal((await buy(host2)).status, 404);
+    assert.equal((await buy(guest)).status, 403);
+    assert.equal((await call('POST', '/host/ads', { propertyId: villa, packageId: pack, price: 1 }, host)).status, 400, 'không nhận giá từ trình duyệt');
+  });
+
+  it('chỉ chạy sau khi trả tiền, giữ giá lúc mua, gắn nhãn mà không đổi điểm', async () => {
+    const criteria = { groupType: 'friends', guests: 2 };
+    const search = async (extra = {}) => (await call('POST', '/search', { criteria, ...extra }, admin)).body.items as { id: string; score: number; sponsored: boolean }[];
+    const before = await search();
+    const last = before.at(-1)!;
+    const ad = (await buy(host, last.id)).body;
+    await call('PUT', `/admin/ad-packages/${pack}`, { name: 'Nổi bật 10 ngày', days: 10, price: 500_000, active: true }, admin);
+    const ref = await open(ad.id);
+    assert.equal((await search()).some((i) => i.sponsored), false, 'chưa trả tiền thì chưa hiện');
+    assert.equal((await call('GET', `/payments/mock/${ref}`, undefined, host2)).status, 404);
+    assert.equal((await call('GET', `/payments/mock/${ref}`, undefined, host)).body.amount, 200_000);
+    await call('POST', `/payments/mock/${ref}`, { success: true }, host);
+    const after = await search();
+    assert.deepEqual([after[0]!.id, after[0]!.sponsored, after[0]!.score], [last.id, true, last.score]);
+    assert.equal(after.length, before.length);
+    assert.deepEqual((await search({ ads: false })).map((i) => i.id), before.map((i) => i.id));
+    assert.equal((await call('POST', `/host/ads/${ad.id}/pay`, {}, host)).status, 409);
+    assert.equal((await call('GET', '/host/ads', undefined, host2)).body.length, 0);
+  });
+
+  it('hai gói cùng căn nối tiếp nhau, dừng thì hoàn theo ngày còn lại và chỉ một lần', async () => {
+    const ids = [(await buy()).body.id, (await buy()).body.id] as string[];
+    const refs = await Promise.all(ids.map((id) => open(id)));
+    await Promise.all(refs.map((ref) => call('POST', `/payments/mock/${ref}`, { success: true }, host)));
+    const [a, b] = await db.adOrder.findMany({ where: { id: { in: ids } }, orderBy: { startAt: 'asc' } });
+    assert.equal(a!.endAt!.getTime(), b!.startAt!.getTime());
+    assert.equal((await call('POST', `/admin/ads/${a!.id}/stop`, {}, host)).status, 403);
+    const stops = await Promise.all([1, 2].map(() => call('POST', `/admin/ads/${a!.id}/stop`, {}, admin)));
+    assert.deepEqual(stops.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(stops.find((r) => r.status === 200)!.body.refundAmount, 450_000, 'đang chạy ngày đầu: còn 9 ngày trọn');
+    assert.equal((await call('POST', `/admin/ads/${b!.id}/stop`, {}, admin)).body.refundAmount, 500_000, 'chưa chạy: hoàn đủ');
+  });
+
+  it('CSDL chặn sửa xóa sổ giao dịch và nhật ký', async () => {
+    const p = await db.payment.findFirstOrThrow({ where: { status: 'SUCCEEDED', kind: 'AD' } });
+    await assert.rejects(db.payment.update({ where: { id: p.id }, data: { amount: 1 } }));
+    await assert.rejects(db.payment.update({ where: { id: p.id }, data: { status: 'FAILED' } }));
+    await assert.rejects(db.payment.delete({ where: { id: p.id } }));
+    await assert.rejects(db.auditLog.deleteMany({}));
+    await assert.rejects(db.auditLog.updateMany({ data: { action: 'x' } }));
+  });
+
+  it('VNPay: chữ ký giả, sai tiền, sai mã và thông báo trùng', async () => {
+    const service = app.get(PaymentsService) as unknown as { provider: unknown };
+    const mock = service.provider;
+    const vnpay = new VnpayProvider({ tmnCode: 'TESTCODE', secret: 'khoa-chi-dung-trong-kiem-thu', url: 'https://cong.test/pay', returnUrl: 'https://web.test/payment/result' });
+    service.provider = vnpay;
+    try {
+      const ad = (await buy()).body;
+      const url = new URL((await call('POST', `/host/ads/${ad.id}/pay`, {}, host)).body.url);
+      const { vnp_SecureHash: sent, ...asked } = Object.fromEntries(url.searchParams);
+      assert.equal(vnpay.sign(asked), sent);
+      assert.equal(asked.vnp_Amount, '50000000');
+      assert.match(asked.vnp_TxnRef!, /^[0-9a-f]{32}$/);
+      const result = { vnp_TmnCode: 'TESTCODE', vnp_Amount: '50000000', vnp_TxnRef: asked.vnp_TxnRef!, vnp_OrderInfo: asked.vnp_OrderInfo!, vnp_ResponseCode: '00', vnp_TransactionStatus: '00', vnp_TransactionNo: '14226112', vnp_BankCode: 'NCB' };
+      const ipn = async (data: Record<string, string>, hash = vnpay.sign(data)) => (await call('GET', `/payments/vnpay/ipn?${new URLSearchParams({ ...data, vnp_SecureHash: hash })}`)).body.RspCode;
+      const status = async () => (await db.adOrder.findUniqueOrThrow({ where: { id: ad.id } })).status;
+      assert.equal(await ipn(result, 'a'.repeat(128)), '97');
+      assert.equal(await ipn(result, ''), '97');
+      assert.equal(await ipn({ ...result, vnp_Amount: '100' }, vnpay.sign(result)), '97', 'sửa số tiền sau khi ký');
+      assert.equal(await ipn({ ...result, vnp_TmnCode: 'KHACWEB1' }), '97');
+      assert.equal(await ipn({ ...result, vnp_Amount: '100' }), '04');
+      assert.equal(await ipn({ ...result, vnp_TxnRef: 'khongco' }), '01');
+      assert.equal(await status(), 'PENDING');
+      const many = await Promise.all(Array.from({ length: 5 }, () => ipn(result)));
+      assert.deepEqual(many.sort(), ['00', '02', '02', '02', '02']);
+      assert.equal(await status(), 'ACTIVE');
+      assert.equal(await db.payment.count({ where: { adOrderId: ad.id, status: 'SUCCEEDED' } }), 1);
+      assert.equal((await call('GET', `/payments/vnpay/return?${new URLSearchParams({ ...result, vnp_SecureHash: 'b'.repeat(128) })}`)).status, 400);
+      const back = (await call('GET', `/payments/vnpay/return?${new URLSearchParams({ ...result, vnp_SecureHash: vnpay.sign(result) })}`)).body;
+      assert.deepEqual([back.status, back.adOrderId], ['SUCCEEDED', ad.id]);
+      assert.equal((await call('POST', `/payments/mock/${asked.vnp_TxnRef}`, { success: true }, host)).status, 404, 'cổng giả lập không đụng được giao dịch VNPay');
+      const only = (await buy()).body;
+      const ref = new URL((await call('POST', `/host/ads/${only.id}/pay`, {}, host)).body.url).searchParams.get('vnp_TxnRef')!;
+      assert.equal(await ipn({ ...result, vnp_TxnRef: ref, vnp_TransactionStatus: '02' }), '00');
+      assert.equal((await db.adOrder.findUniqueOrThrow({ where: { id: only.id } })).status, 'PENDING', 'giao dịch lỗi thì không chạy quảng cáo');
+    } finally {
+      service.provider = mock;
+    }
+    assert.equal((await call('GET', '/payments/vnpay/ipn')).status, 404, 'không bật VNPay thì không có đường vào');
+  });
+
+  it('sổ tháng khớp với từng giao dịch', async () => {
+    const { totals } = (await call('GET', '/admin/payments', undefined, admin)).body;
+    const all = await db.payment.findMany({ where: { status: { in: ['SUCCEEDED', 'NEEDS_REFUND'] } } });
+    const of = (k: string) => all.filter((p) => p.kind === k).reduce((n, p) => n + p.amount, 0);
+    assert.deepEqual(totals, { deposits: of('DEPOSIT'), ads: of('AD'), refunds: of('REFUND'), net: of('DEPOSIT') + of('AD') - of('REFUND') });
+    assert.equal((await call('GET', '/admin/payments', undefined, host)).status, 403);
   });
 });

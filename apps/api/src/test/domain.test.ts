@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { allowedActions, refundFor } from '../bookings/state-machine.js';
+import { monthRange } from '../commission/commission.module.js';
+import { commissionOf, toBps } from '../common/commission.js';
 import { formatDate, parseDate, parseStay, today } from '../common/dates.js';
 import { quote } from '../common/pricing.js';
 import { boundingBox, distanceKm } from '../search/geo.js';
@@ -44,4 +46,16 @@ it('mật khẩu', async () => {
   const h = await hashPassword('mật khẩu dài');
   assert.ok(await verifyPassword('mật khẩu dài', h));
   assert.ok(!(await verifyPassword('sai', h)));
+});
+it('hoa hồng: làm tròn tới đồng, tỷ lệ lẻ không sai số', () => {
+  assert.equal(commissionOf(5_000_000, 1000), 500_000);
+  assert.equal(commissionOf(3_333_333, toBps(12.5)), 416_667);
+  assert.equal(toBps(0.3), 30);
+  assert.equal(commissionOf(2_000_000_000, 5000), 1_000_000_000);
+});
+it('tháng báo cáo tính theo giờ Việt Nam', () => {
+  const r = monthRange('2026-12');
+  assert.equal(r.gte.toISOString(), '2026-11-30T17:00:00.000Z');
+  assert.equal(r.lt.toISOString(), '2026-12-31T17:00:00.000Z');
+  assert.throws(() => monthRange('2026-13'));
 });

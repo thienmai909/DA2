@@ -13,6 +13,7 @@ import { prefilter } from './prefilter.js';
 import type { NeedsDto, SearchDto } from './search.dto.js';
 
 const PAGE_SIZE = 12;
+const MAX_ADS = 2;
 
 @Injectable()
 export class SearchService {
@@ -52,6 +53,14 @@ export class SearchService {
       facts.includesWeekend = Array.from({ length: stay.nights }, (_, i) => addDays(stay.from, i)).some(isWeekendNight);
     }
     return { facts, chosen, stay, center };
+  }
+
+  /** Tối đa hai căn đang quảng cáo trong số các căn đã khớp yêu cầu. Nhiều hơn hai thì mỗi giờ xoay lượt một lần. */
+  private async sponsored(ids: string[]) {
+    const now = new Date();
+    const rows = await this.db.adOrder.findMany({ where: { propertyId: { in: ids }, status: 'ACTIVE', startAt: { lte: now }, endAt: { gt: now } }, distinct: ['propertyId'], orderBy: { propertyId: 'asc' }, select: { propertyId: true } });
+    const from = rows.length > MAX_ADS ? (Math.floor(now.getTime() / 3_600_000) * MAX_ADS) % rows.length : 0;
+    return new Set([...rows.slice(from), ...rows.slice(0, from)].slice(0, MAX_ADS).map((r) => r.propertyId));
   }
 
   /** explain: kèm mã luật, điểm và vết suy diễn. Chỉ dành cho quản trị viên; khách chỉ nhận lý do bằng lời. */
@@ -105,6 +114,9 @@ export class SearchService {
       return byScore(a, b);
     });
 
+    const ads = dto.ads === false ? new Set<string>() : await this.sponsored(ranked.filter((c) => c.failed.length === 0).map((c) => c.row.id));
+    // Căn tài trợ được đưa lên đầu và gắn nhãn, điểm phù hợp giữ nguyên
+    const shown = [...ranked.filter((c) => ads.has(c.row.id)), ...ranked.filter((c) => !ads.has(c.row.id))];
     const say = <T extends { text: string }>(r: T): T | { text: string } => (explain ? r : { text: r.text });
     return {
       total: ranked.length,
@@ -112,9 +124,9 @@ export class SearchService {
       pageSize: PAGE_SIZE,
       relaxed,
       ...(explain && { inference: { facts: inference.facts, trace: inference.trace, hard: [...chosen, ...inference.hard], soft: inference.soft } }),
-      items: ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ row, nightlyPrice, total, distance, score, reasons, missing, failed }) => {
+      items: shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ row, nightlyPrice, total, distance, score, reasons, missing, failed }) => {
         const { description: _, media, ...view } = toView(row);
-        return { ...view, cover: media.find((m) => m.kind === 'IMAGE')?.url ?? null, nightlyPrice, total, distanceKm: distance, score, reasons: reasons.map(say), missing: missing.map(say), failed: failed.map((f) => f.because) };
+        return { ...view, sponsored: ads.has(row.id), cover: media.find((m) => m.kind === 'IMAGE')?.url ?? null, nightlyPrice, total, distanceKm: distance, score, reasons: reasons.map(say), missing: missing.map(say), failed: failed.map((f) => f.because) };
       }),
     };
   }
