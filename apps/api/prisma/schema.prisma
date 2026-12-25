@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  GUEST
+  HOST
+  ADMIN
+}
+
+enum PropertyType {
+  HOMESTAY
+  VILLA
+}
+
+enum PropertyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+enum MediaKind {
+  IMAGE
+  PANORAMA
+  VIDEO
+}
+
+enum BookingStatus {
+  PENDING_DEPOSIT
+  DEPOSIT_PAID
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum PaymentKind {
+  DEPOSIT
+  REFUND
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum RuleKind {
+  INFER
+  HARD
+  SOFT
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  role         Role       @default(GUEST)
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  properties   Property[]
+  bookings     Booking[]
+  reviews      Review[]
+}
+
+model Amenity {
+  code       String            @id
+  name       String
+  group      String
+  properties PropertyAmenity[]
+}
+
+model Property {
+  id             String            @id @default(uuid())
+  hostId         String
+  host           User              @relation(fields: [hostId], references: [id])
+  title          String
+  description    String
+  type           PropertyType
+  status         PropertyStatus    @default(PENDING)
+  address        String
+  city           String
+  latitude       Float
+  longitude      Float
+  bedrooms       Int
+  beds           Int
+  bathrooms      Int
+  maxGuests      Int
+  areaM2         Int
+  /// Giá VND mỗi đêm cho cả căn
+  basePrice      Int
+  /// Giá đêm thứ Sáu và thứ Bảy, bỏ trống thì dùng basePrice
+  weekendPrice   Int?
+  cleaningFee    Int               @default(0)
+  depositPercent Int               @default(30)
+  ratingAvg      Float             @default(0)
+  ratingCount    Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  amenities      PropertyAmenity[]
+  media          Media[]
+  occupancies    Occupancy[]
+  bookings       Booking[]
+  reviews        Review[]
+
+  @@index([status, city])
+  @@index([latitude, longitude])
+  @@index([hostId])
+}
+
+model PropertyAmenity {
+  propertyId  String
+  amenityCode String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity     Amenity  @relation(fields: [amenityCode], references: [code])
+
+  @@id([propertyId, amenityCode])
+  @@index([amenityCode])
+}
+
+model Media {
+  id         String    @id @default(uuid())
+  propertyId String
+  property   Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  kind       MediaKind
+  url        String
+  caption    String    @default("")
+  sort       Int       @default(0)
+
+  @@index([propertyId])
+}
+
+/// Khoảng ngày một căn không còn trống, do đơn đặt hoặc do chủ nhà khóa lịch.
+/// Migration đặt ràng buộc EXCLUDE trên bảng này nên hai khoảng của cùng một căn không thể giao nhau.
+model Occupancy {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  bookingId  String?  @unique
+  booking    Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  startDate  DateTime @db.Date
+  /// Ngày trả phòng, không tính là đêm đã chiếm
+  endDate    DateTime @db.Date
+  note       String   @default("")
+}
+
+model Booking {
+  id            String         @id @default(uuid())
+  code          String         @unique
+  propertyId    String
+  property      Property       @relation(fields: [propertyId], references: [id])
+  guestId       String
+  guest         User           @relation(fields: [guestId], references: [id])
+  checkIn       DateTime       @db.Date
+  checkOut      DateTime       @db.Date
+  guests        Int
+  nights        Int
+  subtotal      Int
+  cleaningFee   Int
+  total         Int
+  depositAmount Int
+  refundAmount  Int            @default(0)
+  status        BookingStatus  @default(PENDING_DEPOSIT)
+  holdExpiresAt DateTime
+  note          String         @default("")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  occupancy     Occupancy?
+  events        BookingEvent[]
+  payments      Payment[]
+  review        Review?
+
+  @@index([guestId, createdAt])
+  @@index([propertyId, checkIn])
+  @@index([status, holdExpiresAt])
+}
+
+model BookingEvent {
+  id        String         @id @default(uuid())
+  bookingId String
+  booking   Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  from      BookingStatus?
+  to        BookingStatus
+  /// null khi hệ thống tự chuyển
+  actorId   String?
+  reason    String         @default("")
+  createdAt DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  bookingId   String
+  booking     Booking       @relation(fields: [bookingId], references: [id])
+  kind        PaymentKind
+  amount      Int
+  status      PaymentStatus @default(PENDING)
+  provider    String
+  providerRef String        @unique
+  createdAt   DateTime      @default(now())
+  settledAt   DateTime?
+
+  @@index([bookingId])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  bookingId  String   @unique
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+  guestId    String
+  guest      User     @relation(fields: [guestId], references: [id])
+  rating     Int
+  comment    String
+  hostReply  String?
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId, createdAt])
+}
+
+/// Một luật IF-THEN của hệ cơ sở tri thức
+model Rule {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  kind        RuleKind
+  /// Độ ưu tiên, số lớn chạy trước
+  salience    Int      @default(0)
+  conditions  Json
+  actions     Json
+  enabled     Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}

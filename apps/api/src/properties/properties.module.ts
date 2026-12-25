@@ -1,0 +1,50 @@
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
+import { BlockDto, PropertyDto, StatusDto, UpdatePropertyDto } from './properties.dto.js';
+import { PropertiesService } from './properties.service.js';
+
+const Id = () => Param('id', ParseUUIDPipe);
+
+@Controller()
+export class PropertiesController {
+  constructor(private properties: PropertiesService) {}
+
+  @Public() @Get('amenities')
+  amenities() { return this.properties.amenities(); }
+
+  @Public() @Get('properties/:id')
+  get(@Id() id: string, @User() user?: CurrentUser) { return this.properties.get(id, user); }
+
+  @Public() @Get('properties/:id/calendar')
+  calendar(@Id() id: string, @Query('from') from?: string, @Query('to') to?: string) { return this.properties.calendar(id, from, to); }
+
+  @Public() @Get('properties/:id/quote')
+  quote(@Id() id: string, @Query('checkIn') checkIn = '', @Query('checkOut') checkOut = '') { return this.properties.quote(id, checkIn, checkOut); }
+
+  @Roles('HOST') @Get('host/properties')
+  mine(@User() user: CurrentUser) { return this.properties.mine(user.id); }
+
+  @Roles('HOST') @Post('properties')
+  create(@User() user: CurrentUser, @Body() dto: PropertyDto) { return this.properties.create(user.id, dto); }
+
+  @Roles('HOST', 'ADMIN') @Patch('properties/:id')
+  update(@Id() id: string, @User() user: CurrentUser, @Body() dto: UpdatePropertyDto) { return this.properties.update(id, user, dto); }
+
+  @Roles('HOST', 'ADMIN') @Get('properties/:id/blocks')
+  blocks(@Id() id: string, @User() user: CurrentUser) { return this.properties.blocks(id, user); }
+
+  @Roles('HOST', 'ADMIN') @Post('properties/:id/blocks')
+  block(@Id() id: string, @User() user: CurrentUser, @Body() dto: BlockDto) { return this.properties.block(id, user, dto); }
+
+  @Roles('HOST', 'ADMIN') @Delete('properties/:id/blocks/:blockId') @HttpCode(204)
+  unblock(@Id() id: string, @Param('blockId', ParseUUIDPipe) blockId: string, @User() user: CurrentUser) { return this.properties.unblock(id, blockId, user); }
+
+  @Roles('ADMIN') @Get('admin/properties')
+  forAdmin() { return this.properties.forAdmin(); }
+
+  @Roles('ADMIN') @Patch('admin/properties/:id/status')
+  setStatus(@Id() id: string, @Body() dto: StatusDto) { return this.properties.setStatus(id, dto.status); }
+}
+
+@Module({ controllers: [PropertiesController], providers: [PropertiesService] })
+export class PropertiesModule {}

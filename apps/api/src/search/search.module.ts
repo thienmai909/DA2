@@ -1,0 +1,75 @@
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, Module, NotFoundException, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { IsArray, IsBoolean, IsIn, IsInt, IsObject, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { Public, Roles } from '../auth/auth.guard.js';
+import { isDuplicate } from '../common/db-errors.js';
+import { PrismaService } from '../common/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { infer } from '../knowledge/engine.js';
+import { INPUT_FACTS, OPERATORS, PROPERTY_FIELDS } from '../knowledge/types.js';
+import { validateRule } from '../knowledge/validate.js';
+import { NeedsDto, SearchDto } from './search.dto.js';
+import { SearchService } from './search.service.js';
+
+export class RuleDto {
+  @Matches(/^[A-Z][A-Z0-9_]{1,19}$/, { message: 'Mã luật gồm chữ in hoa, số, gạch dưới, từ 2 tới 20 ký tự' }) code: string;
+  @IsString() @Length(3, 120) name: string;
+  @IsIn(['INFER', 'HARD', 'SOFT']) kind: 'INFER' | 'HARD' | 'SOFT';
+  @IsInt() @Min(0) @Max(1000) salience: number;
+  @IsObject() conditions: Record<string, unknown>;
+  @IsArray() actions: unknown[];
+  @IsBoolean() enabled: boolean;
+}
+
+@Controller()
+export class SearchController {
+  constructor(private service: SearchService) {}
+
+  @Public() @Post('search') @HttpCode(200)
+  search(@Body() dto: SearchDto) { return this.service.search(dto); }
+}
+
+@Roles('ADMIN')
+@Controller('admin/rules')
+export class RulesController {
+  constructor(private db: PrismaService, private search: SearchService) {}
+
+  @Get()
+  async list() {
+    const rules = await this.db.rule.findMany({ orderBy: [{ salience: 'desc' }, { code: 'asc' }] });
+    return { rules, vocabulary: { inputFacts: INPUT_FACTS, fields: PROPERTY_FIELDS, operators: OPERATORS } };
+  }
+
+  /** Chạy thử suy diễn mà không tìm kiếm, để admin xem luật nào được kích hoạt. */
+  @Post('simulate') @HttpCode(200)
+  async simulate(@Body() dto: NeedsDto) { return infer(await this.search.activeRules(), this.search.prepare(dto).facts); }
+
+  @Post()
+  create(@Body() dto: RuleDto) { return this.save(() => this.db.rule.create({ data: this.check(dto) })); }
+
+  @Put(':id')
+  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RuleDto) {
+    if (!(await this.db.rule.count({ where: { id } }))) throw new NotFoundException('Không tìm thấy luật');
+    return this.save(() => this.db.rule.update({ where: { id }, data: this.check(dto) }));
+  }
+
+  @Delete(':id') @HttpCode(204)
+  async remove(@Param('id', ParseUUIDPipe) id: string) { await this.db.rule.deleteMany({ where: { id } }); }
+
+  private check(dto: RuleDto) {
+    const errors = validateRule(dto);
+    if (errors.length) throw new BadRequestException(errors);
+    return { ...dto, conditions: dto.conditions as Prisma.InputJsonObject, actions: dto.actions as Prisma.InputJsonArray };
+  }
+
+  private async save<T>(run: () => Promise<T>) {
+    try {
+      return await run();
+    } catch (e) {
+      if (isDuplicate(e)) throw new ConflictException('Mã luật đã tồn tại');
+      throw e;
+    }
+  }
+}
+
+@Module({ controllers: [SearchController, RulesController], providers: [SearchService] })
+export class SearchModule {}

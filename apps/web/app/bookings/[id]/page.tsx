@@ -1,0 +1,59 @@
+'use client';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { type FormEvent, useState } from 'react';
+import { Require } from '@/components/session';
+import { ErrorNote, StatusTag } from '@/components/ui';
+import { api, errorText } from '@/lib/api';
+import { ACTION, date, dateTime, money, STATUS } from '@/lib/format';
+import type { Booking, BookingAction } from '@/lib/types';
+import { useLoad } from '@/lib/use-load';
+
+function Detail() {
+  const { id } = useParams<{ id: string }>();
+  const { data: b, error: loadError, setData, reload } = useLoad<Booking>(`/bookings/${id}`);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!b) return loadError ? <ErrorNote text={loadError} /> : <p className="text-mute">Đang tải…</p>;
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try { await work(); } catch (e) { setError(errorText(e)); reload(); }
+    setBusy(false);
+  }
+  const act = (action: BookingAction) => {
+    if (action === 'cancel' && !confirm('Hủy đơn này? Tiền cọc được hoàn theo chính sách hủy và không thể hoàn tác.')) return;
+    void run(async () => setData(await api<Booking>(`/bookings/${id}/actions`, { body: { action } })));
+  };
+  const pay = () => run(async () => { window.location.assign((await api<{ url: string }>(`/bookings/${id}/deposit`, { body: {} })).url); });
+  function review(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    void run(async () => { await api(`/bookings/${id}/review`, { body: { rating: Number(f.get('rating')), comment: f.get('comment') } }); reload(); });
+  }
+  const isGuest = b.viewer === 'GUEST';
+  const contact = isGuest ? b.property.host : b.guest;
+  const rows: [string, string][] = [
+    ['Nhận phòng', date(b.checkIn)], ['Trả phòng', date(b.checkOut)], ['Số khách', String(b.guests)], [isGuest ? 'Chủ nhà' : 'Khách', contact.fullName + (contact.phone ? `, ${contact.phone}` : '')],
+    [`Tiền phòng ${b.nights} đêm`, money(b.subtotal)], ['Phí dọn dẹp', money(b.cleaningFee)], ['Tổng', money(b.total)], ['Tiền cọc', money(b.depositAmount)],
+    ...(b.refundAmount ? [['Số tiền hoàn', money(b.refundAmount)] as [string, string]] : []), ...(b.note ? [['Lời nhắn', b.note] as [string, string]] : []),
+  ];
+  return (
+    <div className="mx-auto grid max-w-3xl gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><h1>Đơn {b.code}</h1><Link className="text-pine underline" href={`/properties/${b.property.id}`}>{b.property.title}</Link></div><StatusTag status={b.status} /></div>
+      {b.status === 'PENDING_DEPOSIT' && isGuest && <div className="panel grid gap-3"><p>Đặt cọc {money(b.depositAmount)} trước {dateTime(b.holdExpiresAt)} để giữ chỗ. Quá hạn đơn sẽ tự hủy.</p><button className="btn w-fit" disabled={busy} onClick={pay}>Đặt cọc</button></div>}
+      <dl className="panel grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-mute">{k}</dt><dd className="text-right break-words">{v}</dd></div>)}</dl>
+      <ErrorNote text={error} />
+      {b.actions.length > 0 && <div className="flex flex-wrap gap-2">{b.actions.map((a) => <button key={a} className={a === 'cancel' ? 'btn-quiet text-clay' : 'btn'} disabled={busy} onClick={() => act(a)}>{ACTION[a]}</button>)}</div>}
+      {b.actions.includes('cancel') && isGuest && <p className="text-sm text-mute">Hủy trước ngày nhận phòng từ 7 ngày: hoàn đủ cọc. Từ 3 tới 6 ngày: hoàn một nửa. Dưới 3 ngày: không hoàn.</p>}
+      {b.review ? <section className="panel"><h2>Đánh giá của khách</h2><p className="text-clay">{'★'.repeat(b.review.rating)}</p><p>{b.review.comment}</p></section>
+        : b.status === 'COMPLETED' && isGuest && <form onSubmit={review} className="panel grid gap-3"><h2>Đánh giá kỳ nghỉ</h2>
+          <label><span className="label">Số sao</span><select className="field" name="rating" defaultValue="5">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} sao</option>)}</select></label>
+          <label><span className="label">Nhận xét</span><textarea className="field" name="comment" rows={3} required minLength={10} maxLength={2000} /></label>
+          <button className="btn w-fit" disabled={busy}>Gửi đánh giá</button></form>}
+      <section><h2 className="mb-2">Lịch sử đơn</h2><ol className="grid gap-2 text-sm">{b.events.map((e) => <li key={e.createdAt + e.to} className="border-l-2 border-pine pl-3"><b>{STATUS[e.to]}</b> <span className="text-mute">{dateTime(e.createdAt)}</span>{e.reason && <><br />{e.reason}</>}</li>)}</ol></section>
+    </div>
+  );
+}
+export default function Page() { return <Require><Detail /></Require>; }

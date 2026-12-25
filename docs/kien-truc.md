@@ -1,0 +1,53 @@
+# Thiết kế
+
+## Hệ cơ sở tri thức
+
+Luật nằm trong bảng `Rule`, admin sửa được trên web và có hiệu lực ngay ở lần tìm kiếm kế tiếp. Có ba loại:
+
+| Loại | Vế THEN | Tác dụng |
+| --- | --- | --- |
+| `INFER` | `assert` | Thêm sự kiện mới, ví dụ có trẻ em và người lớn tuổi thì là nhóm nhiều thế hệ |
+| `HARD` | `require` | Loại căn không đạt |
+| `SOFT` | `prefer` | Cộng điểm theo trọng số |
+
+Quy trình một lần tìm kiếm:
+
+1. Biểu mẫu tìm kiếm trở thành các sự kiện ban đầu.
+2. Bộ suy diễn tiến lặp chu trình so khớp, chọn luật, thực thi cho tới khi không còn luật nào khớp. Khi nhiều luật cùng khớp, chọn theo độ ưu tiên, rồi luật cụ thể hơn, rồi theo mã.
+3. CSDL loại những căn sai lựa chọn của khách hoặc đã kín lịch.
+4. Luật cứng loại tiếp. Nếu loại hết, hệ thống nới các luật suy ra và nói rõ căn chưa đạt điểm nào. Lựa chọn khách tự bấm không bao giờ bị nới.
+5. Điểm = tổng (trọng số × mức thỏa mãn) / tổng trọng số × 100. Luật có `tolerance` cho điểm một phần khi gần đạt.
+
+Mỗi luật chạy tối đa một lần và sự kiện đã có không bị ghi đè, nên bộ suy diễn luôn dừng và lựa chọn của khách luôn thắng kết luận của luật.
+
+Bộ suy diễn được viết riêng thay vì dùng `json-rules-engine`, để kiểm soát được thứ tự luật, ghi lại vết suy luận và trình bày được thuật toán khi bảo vệ.
+
+## Chống đặt trùng
+
+Đơn đặt và lịch chủ nhà khóa cùng nằm trong bảng `Occupancy`. PostgreSQL có ràng buộc `EXCLUDE` không cho hai khoảng ngày của một căn giao nhau, nên hai người bấm đặt cùng lúc thì chỉ một người thành công. Ngày trả phòng không tính là đêm đã chiếm.
+
+## Trạng thái đơn
+
+    PENDING_DEPOSIT -> DEPOSIT_PAID -> CONFIRMED -> CHECKED_IN -> COMPLETED
+          |                 |              |
+          |                 +---- hủy -----+--> REFUND_PENDING -> REFUNDED
+          +-> EXPIRED (quá hạn cọc)        +--> CANCELLED (không phải hoàn tiền)
+          +-> CANCELLED
+
+- Đơn giữ chỗ 15 phút (`DEPOSIT_HOLD_MINUTES`).
+- Khách hủy trước từ 7 ngày hoàn đủ cọc, từ 3 tới 6 ngày hoàn một nửa, dưới 3 ngày không hoàn. Chủ nhà hoặc admin hủy thì hoàn đủ. Mức này nằm ở `refundFor` trong `state-machine.ts`.
+- Tiền cọc tới sau khi đơn đã hết hạn thì đơn chuyển sang chờ hoàn tiền.
+- Đánh dấu đã hoàn tiền là thao tác ghi sổ của admin, hệ thống không tự chuyển tiền.
+
+## Đăng nhập
+
+Mật khẩu băm bằng scrypt. Phiên đăng nhập là JWT 12 giờ trong cookie `httpOnly`. Mọi API đều cần đăng nhập trừ khi gắn `@Public()`, và quyền được đọc lại từ CSDL ở mỗi yêu cầu.
+
+## Giới hạn hiện tại
+
+- Thanh toán là cổng giả lập, API từ chối khởi động với cổng này khi `NODE_ENV=production`. Thêm VNPay bằng một lớp `PaymentProvider` mới và một webhook kiểm tra chữ ký.
+- Ảnh và video nhập bằng đường dẫn https, chưa có tải file lên.
+- Khoảng cách là đường chim bay. Chọn điểm trung tâm từ danh sách, chưa có bản đồ.
+- Chấm điểm chạy trong bộ nhớ sau khi CSDL lọc, hợp với quy mô vài nghìn căn.
+- Chưa có xác minh email, quên mật khẩu và gửi thông báo.
+- `npm audit` báo 4 cảnh báo mức cao ở `effect` và `mysql2`. Cả hai đi theo công cụ dòng lệnh Prisma 7, API không gọi tới chúng khi chạy. Bản sửa cần chuyển sang Prisma 8, là thay đổi lớn.

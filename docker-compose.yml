@@ -1,0 +1,12 @@
+# Dùng thay cho PostgreSQL cài sẵn: docker compose up -d (chạy sau khi đã có file .env)
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: homestay
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: homestay
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes: ["dbdata:/var/lib/postgresql"]
+volumes:
+  dbdata:

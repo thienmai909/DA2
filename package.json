@@ -1,0 +1,19 @@
+{
+  "name": "homestay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Đồ án 2: ứng dụng tìm kiếm homestay/villa nguyên căn, bộ lọc nâng cao dùng hệ cơ sở tri thức",
+  "engines": { "node": "^22.18.0 || ^24.11.0 || >=26.0.0" },
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "db:start": "node scripts/db.mjs start",
+    "db:stop": "node scripts/db.mjs stop",
+    "db:status": "node scripts/db.mjs status",
+    "db:migrate": "npm run db:migrate -w api",
+    "db:seed": "npm run db:seed -w api",
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm test -w api"
+  }
+}
