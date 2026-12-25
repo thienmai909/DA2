@@ -7,7 +7,8 @@ import { quote } from '../common/pricing.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { BlockDto, PropertyDto, UpdatePropertyDto } from './properties.dto.js';
-import { canonicalCity } from './quality.js';
+import { LIMITS } from './properties.dto.js';
+import { canonicalCity, CITIES, issuesOf, measure } from './quality.js';
 
 export const propertyInclude = {
   amenities: { include: { amenity: true } },
@@ -38,15 +39,18 @@ export class PropertiesService {
   async get(id: string, user?: CurrentUser) {
     const p = await this.db.property.findUnique({ where: { id }, include: propertyInclude });
     if (!p || (p.status !== 'APPROVED' && user?.role !== 'ADMIN' && user?.id !== p.hostId)) throw new NotFoundException('Không tìm thấy căn này');
-    return toView(p);
+    // Chủ nhà và quản trị viên thấy thêm những điểm nên xem lại
+    return { ...toView(p), ...((user?.role === 'ADMIN' || user?.id === p.hostId) && { issues: issuesOf(measure(p)) }) };
+  }
+
+  /** Mọi thứ biểu mẫu nhập căn cần: giới hạn từng ô, tiện ích, gợi ý tên thành phố. */
+  async form() {
+    const [amenities, used] = await Promise.all([this.amenities(), this.db.property.findMany({ distinct: ['city'], select: { city: true } })]);
+    return { limits: LIMITS, amenities, cities: [...new Set([...used.map((p) => p.city), ...CITIES])].sort((a, b) => a.localeCompare(b, 'vi')) };
   }
 
   async mine(hostId: string) {
     return (await this.db.property.findMany({ where: { hostId }, include: propertyInclude, orderBy: { createdAt: 'desc' } })).map(toView);
-  }
-
-  async forAdmin() {
-    return (await this.db.property.findMany({ include: propertyInclude, orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], take: 200 })).map(toView);
   }
 
   /** Thành phố viết theo một cách duy nhất, để bộ lọc không tách một nơi thành hai. */
@@ -54,30 +58,37 @@ export class PropertiesService {
     return canonicalCity(name, (await this.db.property.findMany({ distinct: ['city'], select: { city: true } })).map((p) => p.city));
   }
 
-  async create(hostId: string, { amenities, media, ...data }: PropertyDto, status: 'PENDING' | 'APPROVED' = 'PENDING') {
+  /** by: mã quản trị viên khi quản trị viên thêm hộ chủ nhà, để ghi nhật ký. */
+  async create(hostId: string, { amenities, media, ...data }: PropertyDto, { status = 'PENDING', by }: { status?: 'PENDING' | 'APPROVED'; by?: string } = {}) {
     await this.checkAmenities(amenities);
     data.city = await this.city(data.city);
-    const p = await this.db.property.create({
-      data: { ...data, status, hostId, amenities: { create: amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: media.map((m, sort) => ({ ...m, sort })) } },
-      include: propertyInclude,
+    return this.db.$transaction(async (tx) => {
+      const p = await tx.property.create({
+        data: { ...data, status, hostId, amenities: { create: amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: media.map((m, sort) => ({ ...m, sort })) } },
+        include: propertyInclude,
+      });
+      if (by) await audit(tx, by, 'property.create', p.title, { to: status });
+      return { ...toView(p), issues: issuesOf(measure(p)) };
     });
-    return toView(p);
   }
 
   async update(id: string, user: CurrentUser, { amenities, media, ...data }: UpdatePropertyDto) {
-    await this.owned(id, user);
+    const { hostId } = await this.owned(id, user);
     if (amenities) await this.checkAmenities(amenities);
     if (data.city) data.city = await this.city(data.city);
-    const p = await this.db.property.update({
-      where: { id },
-      data: {
-        ...data,
-        ...(amenities && { amenities: { deleteMany: {}, create: amenities.map((amenityCode) => ({ amenityCode })) } }),
-        ...(media && { media: { deleteMany: {}, create: media.map((m, sort) => ({ ...m, sort })) } }),
-      },
-      include: propertyInclude,
+    return this.db.$transaction(async (tx) => {
+      const p = await tx.property.update({
+        where: { id },
+        data: {
+          ...data,
+          ...(amenities && { amenities: { deleteMany: {}, create: amenities.map((amenityCode) => ({ amenityCode })) } }),
+          ...(media && { media: { deleteMany: {}, create: media.map((m, sort) => ({ ...m, sort })) } }),
+        },
+        include: propertyInclude,
+      });
+      if (hostId !== user.id) await audit(tx, user.id, 'property.update', p.title, {});
+      return { ...toView(p), issues: issuesOf(measure(p)) };
     });
-    return toView(p);
   }
 
   setStatus(adminId: string, id: string, status: 'APPROVED' | 'REJECTED' | 'HIDDEN') {
@@ -136,6 +147,7 @@ export class PropertiesService {
     const p = await this.db.property.findUnique({ where: { id }, select: { hostId: true } });
     if (!p) throw new NotFoundException('Không tìm thấy căn này');
     if (p.hostId !== user.id && user.role !== 'ADMIN') throw new ForbiddenException('Đây không phải căn của bạn');
+    return p;
   }
 
   private async checkAmenities(codes: string[]) {

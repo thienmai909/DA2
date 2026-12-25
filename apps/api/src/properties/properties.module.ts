@@ -12,6 +12,9 @@ export class PropertiesController {
   @Public() @Get('amenities')
   amenities() { return this.properties.amenities(); }
 
+  @Roles('HOST', 'ADMIN') @Get('home-form')
+  form() { return this.properties.form(); }
+
   @Public() @Get('properties/:id')
   get(@Id() id: string, @User() user?: CurrentUser) { return this.properties.get(id, user); }
 
@@ -38,9 +41,6 @@ export class PropertiesController {
 
   @Roles('HOST', 'ADMIN') @Delete('properties/:id/blocks/:blockId') @HttpCode(204)
   unblock(@Id() id: string, @Param('blockId', ParseUUIDPipe) blockId: string, @User() user: CurrentUser) { return this.properties.unblock(id, blockId, user); }
-
-  @Roles('ADMIN') @Get('admin/properties')
-  forAdmin() { return this.properties.forAdmin(); }
 
   @Roles('ADMIN') @Patch('admin/properties/:id/status')
   setStatus(@Id() id: string, @User() user: CurrentUser, @Body() dto: StatusDto) { return this.properties.setStatus(user.id, id, dto.status); }

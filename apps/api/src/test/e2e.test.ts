@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import sharp from 'sharp';
+import { COLUMNS, type Key } from '../admin/columns.js';
 import { AppModule } from '../app.module.js';
 import { hashPassword } from '../auth/password.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { addDays, formatDate, today } from '../common/dates.js';
 import { PrismaService } from '../common/prisma.service.js';
+import { readXlsx, writeXlsx } from '../common/sheet.js';
 import { PaymentsService } from '../payments/payments.module.js';
 import { amenities } from '../seed/data.js';
 import { seedRules } from '../seed/rules.js';
@@ -431,5 +434,169 @@ describe('quảng cáo', () => {
     const of = (k: string) => all.filter((p) => p.kind === k).reduce((n, p) => n + p.amount, 0);
     assert.deepEqual(totals, { deposits: of('DEPOSIT'), ads: of('AD'), refunds: of('REFUND'), net: of('DEPOSIT') + of('AD') - of('REFUND') });
     assert.equal((await call('GET', '/admin/payments', undefined, host)).status, 403);
+  });
+});
+
+describe('quản trị dữ liệu căn', () => {
+  const home = { title: 'Nhà Thêm Từ Quản Trị', description: 'Mô tả đủ dài để không bị coi là ngắn, gồm ba phòng ngủ và sân vườn rộng.', type: 'HOMESTAY', address: 'Số 9 đường thử', city: 'da lat', latitude: 11.95, longitude: 108.45, bedrooms: 3, beds: 4, bathrooms: 2, maxGuests: 6, areaM2: 120, basePrice: 1_200_000, cleaningFee: 0, depositPercent: 30, amenities: ['wifi'], media: [] };
+  const send = async (path: string, name: string, bytes: Uint8Array, fields: Record<string, string> = {}, cookie = admin) => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    form.set('file', new Blob([bytes as Uint8Array<ArrayBuffer>]), name);
+    const res = await fetch(`${base}/api${path}`, { method: 'POST', headers: { cookie }, body: form });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: res.status, body: (await res.json()) as any };
+  };
+  const get = async (path: string, cookie = admin) => { const res = await fetch(`${base}/api${path}`, { headers: { cookie } }); return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('content-type') }; };
+  const sheet = (rows: (string | number | null)[][]) => writeXlsx([{ name: 'Căn nhà', widths: [], rows: [COLUMNS.map((c) => c.label), ...rows] }]);
+  const row = (v: Partial<Record<Key, string | number>>) => COLUMNS.map((c) => v[c.key] ?? null);
+  const good = { title: 'Villa Nhập Từ Excel', type: 'Villa', hostEmail: 'host@test.vn', city: 'Vung Tau', address: '5 Thùy Vân', point: '10.34, 107.09', bedrooms: 5, beds: 8, bathrooms: 4, maxGuests: 16, areaM2: 300, basePrice: '4.500.000', amenities: 'Bể bơi, Hàng rào, cổng riêng', description: 'Căn villa sát biển, có hồ bơi riêng, bếp rộng và sân nướng cho cả đoàn.', images: 'https://example.com/1.jpg\nhttps://example.com/2.jpg' };
+  let added: string;
+
+  it('chỉ quản trị viên vào được', async () => {
+    for (const path of ['/admin/properties', '/admin/hosts', '/admin/amenities', '/admin/rules/health', '/admin/import/template', '/admin/import/export']) for (const who of [guest, host]) assert.equal((await get(path, who)).status, 403, path);
+    assert.equal((await send('/admin/import/preview', 'a.xlsx', sheet([row(good)]), {}, host)).status, 403);
+    assert.equal((await send('/uploads', 'a.jpg', Uint8Array.from([0xff, 0xd8]), {}, guest)).status, 403);
+  });
+  it('thêm căn hộ chủ nhà, thành phố được viết lại cho đúng, có nhật ký', async () => {
+    const hosts = (await call('GET', '/admin/hosts', undefined, admin)).body;
+    const hostId = hosts.find((h: { email: string }) => h.email === 'host2@test.vn').id;
+    assert.equal((await call('POST', '/admin/properties', { ...home, hostId: '00000000-0000-4000-8000-000000000000', publish: true }, admin)).status, 400);
+    const r = await call('POST', '/admin/properties', { ...home, hostId, publish: true }, admin);
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    added = r.body.id;
+    assert.deepEqual([r.body.city, r.body.status, r.body.hostId, r.body.issues], ['Đà Lạt', 'APPROVED', hostId, ['Chưa có ảnh']]);
+    assert.equal(await db.auditLog.count({ where: { action: 'property.create', target: home.title } }), 1);
+    const bad = await call('POST', '/admin/properties', { ...home, hostId, publish: true, bedrooms: 0, basePrice: 1000 }, admin);
+    assert.equal(bad.status, 400);
+    assert.deepEqual(bad.body.message, ['Phòng ngủ: cần số nguyên từ 1 đến 30', 'Giá ngày thường: cần số nguyên từ 50.000 đến 30.000.000']);
+  });
+  it('tìm không dấu, lọc, đếm theo trạng thái', async () => {
+    const list = async (q: string) => (await call('GET', `/admin/properties?${q}`, undefined, admin)).body;
+    assert.deepEqual((await list('q=nha%20them%20host2')).items.map((i: { id: string }) => i.id), [added]);
+    const all = await list('');
+    assert.equal(all.counts.all, all.total);
+    assert.equal(all.counts.all, all.counts.PENDING + all.counts.APPROVED + all.counts.REJECTED + all.counts.HIDDEN);
+    assert.ok((await list('issue=1')).items.every((i: { issues: string[] }) => i.issues.length > 0));
+    assert.equal((await list('status=REJECTED')).total, all.counts.REJECTED);
+    assert.equal((await call('GET', '/admin/properties?sort=xyz', undefined, admin)).status, 400);
+  });
+  it('tải ảnh: mã hóa lại, thu nhỏ, bỏ vị trí chụp; từ chối tệp không phải ảnh', async () => {
+    const photo = await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#40e0d0' } }).withExif({ IFD3: { GPSLatitude: '11/1 56/1 0/1' } }).jpeg().toBuffer();
+    assert.ok((await sharp(photo).metadata()).exif, 'ảnh gốc phải có thông tin ẩn');
+    const r = await send('/uploads', 'anh.jpg', photo, {}, host);
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    assert.deepEqual([r.body.width, r.body.height, r.body.note], [2000, 1000, '']);
+    const back = await get(r.body.url.replace('/api', ''), guest);
+    assert.equal(back.type, 'image/webp');
+    assert.equal((await sharp(Buffer.from(back.bytes)).metadata()).exif, undefined);
+    assert.match((await send('/uploads', 'anh.jpg', await sharp({ create: { width: 1200, height: 900, channels: 3, background: 'red' } }).png().toBuffer(), { kind: 'PANORAMA' })).body.note, /gấp đôi/);
+    for (const [name, bytes, want] of [['a.jpg', Buffer.from('<svg onload="alert(1)"/>'), /không phải ảnh/], ['a.jpg', Buffer.from([0xff, 0xd8, 0xff, 0, 0]), /Không đọc được/], ['a.heic', Buffer.from('\0\0\0\x18ftypheic'), /HEIC/]] as const) {
+      const bad = await send('/uploads', name, bytes);
+      assert.equal(bad.status, 400);
+      assert.match(bad.body.message, want);
+    }
+    assert.equal((await send('/uploads', 'to.jpg', Buffer.alloc(21 * 1024 * 1024, 0xff))).status, 413);
+    assert.equal((await call('PATCH', `/properties/${added}`, { media: [{ kind: 'IMAGE', url: r.body.url }] }, host2)).status, 200);
+    assert.equal((await call('PATCH', `/properties/${added}`, { media: [{ kind: 'IMAGE', url: '/api/uploads/../../.env' }] }, host2)).status, 400);
+  });
+  it('tệp mẫu đọc lại được và đủ cột', async () => {
+    const t = await get('/admin/import/template');
+    assert.match(t.type!, /spreadsheetml/);
+    assert.deepEqual(readXlsx(t.bytes)[0], COLUMNS.map((c) => c.label));
+    assert.match((await send('/admin/import/preview', 'mau.xlsx', t.bytes)).body.message, /chưa có dòng dữ liệu/);
+  });
+  it('nhập từ Excel: xem trước báo lỗi từng dòng, nhập, nhập lại không bị trùng', async () => {
+    const file = sheet([row(good), row({ ...good, title: 'Căn Lỗi', bedrooms: 0, hostEmail: 'khongco@test.vn', amenities: 'Sân golf', point: '107.09, 10.34' }), row({ ...good }), row({ title: 'Thiếu nhiều cột' })]);
+    const before = await db.property.count();
+    const p = (await send('/admin/import/preview', 'can.xlsx', file)).body;
+    assert.deepEqual(p.totals, { create: 1, update: 0, same: 0, skip: 1, error: 2 });
+    assert.deepEqual(p.rows.map((r: { line: number; action: string }) => [r.line, r.action]), [[2, 'create'], [3, 'error'], [4, 'skip'], [5, 'error']]);
+    const wrong = p.rows[1].problems.join(' ');
+    for (const w of [/Phòng ngủ: cần số nguyên từ 1/, /khongco@test\.vn/, /Sân golf/, /đảo/]) assert.match(wrong, w);
+    assert.match(p.rows[3].problems[0], /Còn thiếu: Loại nhà, Email chủ nhà/);
+    assert.equal(await db.property.count(), before, 'xem trước không được ghi gì');
+    const digest = p.digest;
+    assert.equal((await send('/admin/import/commit', 'can.xlsx', file, { digest, skipErrors: 'false', publish: 'true' })).status, 400);
+    assert.equal((await send('/admin/import/commit', 'can.xlsx', file, { digest: '0'.repeat(64), skipErrors: 'true', publish: 'true' })).status, 409);
+    assert.equal(await db.property.count(), before);
+    const done = await send('/admin/import/commit', 'căn nhà.xlsx', file, { digest, skipErrors: 'true', publish: 'true' });
+    assert.deepEqual([done.status, done.body], [200, { created: 1, updated: 0, skipped: 1, failed: 2 }]);
+    const made = await db.property.findFirstOrThrow({ where: { title: good.title }, include: { amenities: true, media: { orderBy: { sort: 'asc' } } } });
+    assert.deepEqual([made.city, made.basePrice, made.weekendPrice, made.cleaningFee, made.depositPercent, made.status, made.isSample], ['Vũng Tàu', 4_500_000, null, 0, 30, 'APPROVED', false]);
+    assert.deepEqual([made.amenities.map((a) => a.amenityCode).sort(), made.media.map((m) => m.url)], [['fence', 'pool'], ['https://example.com/1.jpg', 'https://example.com/2.jpg']]);
+    assert.equal(await db.auditLog.count({ where: { action: 'property.import', target: 'căn nhà.xlsx' } }), 1);
+    assert.deepEqual((await send('/admin/import/preview', 'can.xlsx', file)).body.totals, { create: 0, update: 0, same: 0, skip: 2, error: 2 });
+    assert.ok((await call('POST', '/search', { criteria: { city: 'Vũng Tàu', amenities: ['pool'] } })).body.items.some((i: { id: string }) => i.id === made.id), 'căn vừa nhập phải tìm thấy ngay');
+  });
+  it('xuất ra, sửa rồi nhập lại chỉ đổi đúng chỗ đã sửa', async () => {
+    const rows = readXlsx((await get('/admin/import/export')).bytes);
+    const col = (k: Key) => COLUMNS.findIndex((c) => c.key === k);
+    const same = (await send('/admin/import/preview', 'x.xlsx', writeXlsx([{ name: 'a', widths: [], rows }]))).body;
+    assert.equal(same.totals.same, rows.length - 1, 'tệp vừa xuất, chưa sửa, không được báo thay đổi: ' + JSON.stringify(same.rows.filter((r: { action: string }) => r.action !== 'same')));
+    const mine = rows.find((r) => r[col('title')] === good.title)!;
+    const edit = COLUMNS.map((c) => (c.key === 'id' ? mine[col('id')]! : c.key === 'weekendPrice' ? '5.500.000' : c.key === 'amenities' ? 'Bể bơi, BBQ' : null));
+    const file = sheet([edit]);
+    const p = (await send('/admin/import/preview', 'x.xlsx', file)).body;
+    assert.deepEqual(p.rows[0].changes.map((c: { label: string }) => c.label), ['Giá cuối tuần', 'Tiện ích']);
+    // Có người sửa căn này sau khi xem trước thì phải dừng
+    await db.property.update({ where: { id: mine[col('id')]! }, data: { areaM2: 301 } });
+    assert.equal((await send('/admin/import/commit', 'x.xlsx', file, { digest: p.digest, skipErrors: 'false', publish: 'false' })).status, 409);
+    const again = (await send('/admin/import/preview', 'x.xlsx', file)).body;
+    assert.deepEqual((await send('/admin/import/commit', 'x.xlsx', file, { digest: again.digest, skipErrors: 'false', publish: 'false' })).body, { created: 0, updated: 1, skipped: 0, failed: 0 });
+    const now = await db.property.findUniqueOrThrow({ where: { id: mine[col('id')]! }, include: { amenities: true, media: true } });
+    assert.deepEqual([now.weekendPrice, now.basePrice, now.title, now.status, now.media.length, now.amenities.map((a) => a.amenityCode).sort()], [5_500_000, 4_500_000, good.title, 'APPROVED', 2, ['bbq', 'pool']]);
+    assert.match((await send('/admin/import/preview', 'x.xlsx', sheet([row({ id: mine[col('id')]!, hostEmail: 'host2@test.vn' })]))).body.rows[0].problems[0], /Không đổi được chủ nhà/);
+  });
+  it('nhập 2000 dòng trong vài giây, quá thì từ chối', async () => {
+    const many = (n: number) => sheet(Array.from({ length: n }, (_, i) => row({ ...good, title: `Căn Số ${i}`, city: 'Quy Nhơn' })));
+    assert.match((await send('/admin/import/preview', 'x.xlsx', many(2001))).body.message, /tối đa 2.000 dòng/);
+    const file = many(2000), start = Date.now();
+    const p = (await send('/admin/import/preview', 'x.xlsx', file)).body;
+    assert.equal(p.totals.create, 2000);
+    assert.equal((await send('/admin/import/commit', 'x.xlsx', file, { digest: p.digest, skipErrors: 'false', publish: 'true' })).body.created, 2000);
+    const imported = Date.now() - start;
+    const t = Date.now();
+    const found = (await call('POST', '/search', { criteria: { groupType: 'family', guests: 8, children: 2 } })).body;
+    const searched = Date.now() - t;
+    assert.ok(found.total >= 2000);
+    console.log(`    nhập 2000 căn ${imported} ms, tìm trên ${found.total} căn ${searched} ms`);
+    assert.ok(imported < 20_000 && searched < 2000);
+    await db.property.deleteMany({ where: { city: 'Quy Nhơn' } });
+  });
+  it('ẩn và hiện lại căn mẫu, không đụng căn thật', async () => {
+    await db.property.update({ where: { id: added }, data: { isSample: true } });
+    const real = await db.property.count({ where: { isSample: false, status: 'APPROVED' } });
+    assert.equal((await call('POST', '/admin/sample', { visible: false }, admin)).body.count, 1);
+    assert.equal((await call('GET', `/properties/${added}`)).status, 404);
+    assert.equal((await call('POST', '/admin/sample', { visible: true }, admin)).body.count, 1);
+    assert.equal((await call('GET', `/properties/${added}`)).status, 200);
+    assert.equal(await db.property.count({ where: { isSample: false, status: 'APPROVED' } }), real);
+  });
+  it('tiện ích: thêm, sửa, chỉ xóa được khi không ai dùng', async () => {
+    const a = await call('POST', '/admin/amenities', { name: 'Lò sưởi', group: 'Trong nhà' }, admin);
+    assert.deepEqual([a.status, a.body.code], [201, 'lo_suoi']);
+    assert.equal((await call('POST', '/admin/amenities', { name: 'lo  suoi', group: 'Khác nhé' }, admin)).status, 409);
+    assert.equal((await call('PATCH', '/admin/amenities/lo_suoi', { name: 'Lò sưởi củi', group: 'Trong nhà' }, admin)).body.name, 'Lò sưởi củi');
+    assert.equal((await call('DELETE', '/admin/amenities/lo_suoi', undefined, admin)).status, 204);
+    const used = await call('DELETE', '/admin/amenities/kitchen', undefined, admin);
+    assert.equal(used.status, 400);
+    assert.match(used.body.message, /căn và luật R36/);
+  });
+  it('thêm chủ nhà, đăng nhập được bằng tài khoản đó', async () => {
+    const dto = { email: 'ChuNhaMoi@Test.vn', fullName: 'Chủ Nhà Mới', password: 'matkhau-tam' };
+    assert.equal((await call('POST', '/admin/hosts', dto, admin)).status, 201);
+    assert.equal((await call('POST', '/admin/hosts', dto, admin)).status, 409);
+    assert.equal((await call('POST', '/auth/login', { email: 'chunhamoi@test.vn', password: 'matkhau-tam' })).body.user.role, 'HOST');
+  });
+  it('hệ chuyên gia tự kiểm tra: bộ luật gốc sạch, luật lỗi bị chỉ ra', async () => {
+    const h = (await call('GET', '/admin/rules/health', undefined, admin)).body;
+    assert.deepEqual(h.warnings, []);
+    assert.ok(h.scenarios.length >= 9 && h.scenarios.every((s: { ok: boolean }) => s.ok));
+    assert.ok(h.scenarios[0].real.total > 0);
+    await db.rule.create({ data: { code: 'R99', name: 'Luật hỏng', kind: 'SOFT', salience: 1, conditions: { all: [{ fact: 'khongCo', op: 'eq', value: 1 }] }, actions: [{ type: 'prefer', field: 'amenities', op: 'includes', value: 'san_golf', weight: 5, because: 'x' }] } });
+    const bad = (await call('GET', '/admin/rules/health', undefined, admin)).body.warnings.filter((w: { rule: string }) => w.rule === 'R99');
+    assert.equal(bad.length, 2, JSON.stringify(bad));
+    await db.rule.delete({ where: { code: 'R99' } });
   });
 });

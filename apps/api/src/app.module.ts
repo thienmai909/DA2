@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { Public } from './auth/auth.guard.js';
+import { AdminModule } from './admin/admin.module.js';
 import { AdsModule } from './ads/ads.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
@@ -25,7 +26,7 @@ export class HealthController {
 }
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ limit: 300, ttl: 60_000 }]), ScheduleModule.forRoot(), CoreModule, AuthModule, PropertiesModule, SearchModule, BookingsModule, PaymentsModule, ReviewsModule, CommissionModule, AdsModule],
+  imports: [ThrottlerModule.forRoot([{ limit: 300, ttl: 60_000 }]), ScheduleModule.forRoot(), CoreModule, AuthModule, PropertiesModule, SearchModule, BookingsModule, PaymentsModule, ReviewsModule, CommissionModule, AdsModule, AdminModule],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

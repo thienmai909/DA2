@@ -15,10 +15,26 @@ import type { NeedsDto, SearchDto } from './search.dto.js';
 
 const PAGE_SIZE = 12;
 const MAX_ADS = 2;
-const rankFields = {
+export const rankFields = {
   id: true, type: true, city: true, latitude: true, longitude: true, bedrooms: true, beds: true, bathrooms: true, maxGuests: true, areaM2: true,
   basePrice: true, weekendPrice: true, cleaningFee: true, depositPercent: true, ratingAvg: true, ratingCount: true, amenities: { select: { amenityCode: true } },
 } satisfies Prisma.PropertySelect;
+
+type RankRow = Prisma.PropertyGetPayload<{ select: typeof rankFields }>;
+
+/** Căn nhà dưới góc nhìn của hệ luật. Không có ngày ở thì dùng giá ngày thường. */
+export function candidateOf(row: Omit<RankRow, 'id'>, { nightlyPrice = row.basePrice, guests, distance }: { nightlyPrice?: number; guests?: number; distance?: number } = {}): Candidate {
+  return {
+    type: row.type, city: row.city, bedrooms: row.bedrooms, beds: row.beds, bathrooms: row.bathrooms, maxGuests: row.maxGuests, areaM2: row.areaM2,
+    amenities: row.amenities.map((a) => a.amenityCode),
+    nightlyPrice,
+    ...(guests !== undefined && { pricePerGuest: Math.round(nightlyPrice / guests) }),
+    ...(distance !== undefined && { distanceKm: distance }),
+    // Căn chưa có đánh giá thì để trống, không tính là 0 sao
+    ...(row.ratingCount > 0 && { ratingAvg: row.ratingAvg }),
+    ratingCount: row.ratingCount,
+  };
+}
 
 @Injectable()
 export class SearchService {
@@ -93,16 +109,7 @@ export class SearchService {
       const price = stay ? quote(row, stay.from, stay.nights) : null;
       const nightlyPrice = price?.nightlyPrice ?? row.basePrice;
       const distance = center ? Math.round(distanceKm(center, row) * 10) / 10 : undefined;
-      const candidate: Candidate = {
-        type: row.type, city: row.city, bedrooms: row.bedrooms, beds: row.beds, bathrooms: row.bathrooms, maxGuests: row.maxGuests, areaM2: row.areaM2,
-        amenities: row.amenities.map((a) => a.amenityCode),
-        nightlyPrice,
-        ...(typeof facts.guests === 'number' && { pricePerGuest: Math.round(nightlyPrice / facts.guests) }),
-        ...(distance !== undefined && { distanceKm: distance }),
-        // Căn chưa có đánh giá thì để trống, không tính là 0 sao
-        ...(row.ratingCount > 0 && { ratingAvg: row.ratingAvg }),
-        ratingCount: row.ratingCount,
-      };
+      const candidate = candidateOf(row, { nightlyPrice, guests: typeof facts.guests === 'number' ? facts.guests : undefined, distance });
       return { id: row.id, candidate, nightlyPrice, ratingAvg: row.ratingAvg, total: price?.total ?? null, distance: distance ?? null };
     });
 
