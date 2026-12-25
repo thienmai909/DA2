@@ -54,7 +54,7 @@ export function QuickFilters({ f, open }: { f: Filters; open: () => void }) {
     if (c.kind !== 'number') return c.options?.find((o) => o.value === v)?.label ?? v;
     return `${c.label.replace(/ \(.*/, '')}: ${/Price/.test(k) ? money(Number(v)) : v}`;
   };
-  const line = 'grid grid-cols-[9.5rem_1fr] items-center gap-x-3';
+  const line = 'grid grid-cols-[9.5rem_minmax(0,1fr)] items-center gap-x-3';
   return (
     <div className="mt-4">
       {!all.length && !f.error && <div aria-hidden="true" className="hidden gap-2.5 sm:grid">{[34, 30, 22, 38].map((w) => <span key={w} className="wait h-11 rounded-full!" style={{ width: `${w}rem` }} />)}</div>}

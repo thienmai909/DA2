@@ -40,7 +40,7 @@ export function Commission() {
         {data.hosts.map((h) => { const done = [...new Set(h.lines.map((l) => l.settlementId).filter((x) => x !== null))]; return (
           <article key={h.id} className="panel grid gap-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><h2 className="text-xl!">{h.fullName}</h2><p className="text-sm text-mute">{h.email}</p>
+              <div className="max-w-full min-w-0"><h2 className="text-xl!">{h.fullName}</h2><p className="text-sm text-mute">{h.email}</p>
                 <p className="mt-2">{h.totals.bookings ? `${h.totals.bookings} đơn, doanh thu ${money(h.totals.revenue)}, hoa hồng ${money(h.totals.commission)}` : 'Chưa có doanh thu trong tháng'}</p>
                 {h.totals.unsettled > 0 && <p className="font-semibold">{owed(h.totals.unsettledPayable)}</p>}</div>
               <Rate label="Tỷ lệ riêng (%)" value={h.customPercent} placeholder={`Chung ${percent(data.defaultPercent)}`} save={(p) => run(api(`/admin/commission/hosts/${h.id}`, { method: 'PUT', body: { percent: p } }))} />
@@ -75,8 +75,9 @@ export function LedgerView() {
   );
 }
 
-const text = (v: unknown): string => (v === null ? 'không có' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.values(v as object).map(text).join(' / ') : typeof v === 'boolean' ? (v ? 'bật' : 'tắt') : typeof v === 'number' ? new Intl.NumberFormat('vi-VN').format(v) : String(v));
-const FIELD: Record<string, string> = { changed: 'Đã đổi', from: 'Trước', to: 'Sau', month: 'Tháng', payable: 'Số tiền', bookings: 'Đơn', note: 'Ghi chú', refundAmount: 'Tiền hoàn', amount: 'Số tiền' };
+const WORD: Record<string, string> = { APPROVED: 'đang hiển thị', PENDING: 'chờ duyệt', HIDDEN: 'đã ẩn', REJECTED: 'bị từ chối' };
+const text = (v: unknown): string => (v === null ? 'không có' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.values(v as object).map(text).join(' / ') : typeof v === 'boolean' ? (v ? 'bật' : 'tắt') : typeof v === 'number' ? new Intl.NumberFormat('vi-VN').format(v) : (WORD[String(v)] ?? String(v)));
+const FIELD: Record<string, string> = { changed: 'Đã đổi', from: 'Trước', to: 'Sau', month: 'Tháng', payable: 'Số tiền', bookings: 'Đơn', note: 'Ghi chú', refundAmount: 'Tiền hoàn', amount: 'Số tiền', created: 'Thêm mới', updated: 'Đã sửa', skipped: 'Bỏ qua', failed: 'Lỗi', homes: 'Số căn' };
 export function Logs() {
   const { data, error } = useLoad<LogEntry[]>('/admin/logs');
   return (

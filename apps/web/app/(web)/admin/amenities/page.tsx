@@ -19,7 +19,7 @@ function Form({ item, groups, done, close }: { item?: AmenityRow; groups: string
   }
   return (
     <form onSubmit={save} className="grid gap-3">
-      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <label><span className="label">Tên tiện ích</span><input className="field" autoFocus required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
         <div><label className="label" htmlFor="nhom">Nhóm</label><Suggest id="nhom" required minLength={2} maxLength={40} value={group} options={groups} onChange={setGroup} /></div>
         <div className="flex gap-2"><button className="btn">{item ? 'Lưu' : 'Thêm'}</button><button type="button" className="btn-quiet" onClick={close}>Hủy</button></div>

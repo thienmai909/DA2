@@ -43,8 +43,8 @@ function Homes() {
     <>
       <AdminHead title="Căn nhà" text="Thêm, sửa, duyệt và ẩn căn. Ẩn không làm mất dữ liệu."><Link className="btn-quiet" href="/admin/import">Nhập từ Excel</Link><Link className="btn" href="/admin/homes/new">Thêm căn</Link></AdminHead>
       <div role="group" aria-label="Trạng thái" className="mb-4 flex flex-wrap gap-2">{TABS.filter(([value]) => !value || get('status') === value || !data || data.counts[value]).map(([value, label]) => <button key={label} type="button" className="chip gap-2" aria-pressed={get('status') === value} onClick={() => set({ status: value })}>{label}{data && <span className="text-sm opacity-80">{data.counts[value || 'all']}</span>}</button>)}</div>
-      <div className="mb-4 grid grid-cols-2 items-end gap-3 xl:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
-        <label className="max-xl:col-span-2"><span className="label">Tìm căn</span><input type="search" className="field" value={text} placeholder="Tên căn, địa chỉ, chủ nhà" onChange={(e) => { const q = e.target.value; setText(q); clearTimeout(timer.current); timer.current = setTimeout(() => set({ q: q.trim() }), 300); }} /></label>
+      <div className="mb-4 grid grid-cols-1 items-end gap-3 min-[380px]:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <label className="min-[380px]:max-xl:col-span-2"><span className="label">Tìm căn</span><input type="search" className="field" value={text} placeholder="Tên căn, địa chỉ, chủ nhà" onChange={(e) => { const q = e.target.value; setText(q); clearTimeout(timer.current); timer.current = setTimeout(() => set({ q: q.trim() }), 300); }} /></label>
         <Select label="Nơi đến" value={get('city')} onChange={(v) => set({ city: v })} options={[{ value: '', label: 'Mọi nơi' }, ...(data?.cities ?? []).map((c) => ({ value: c, label: c }))]} />
         <Select label="Nguồn dữ liệu" value={get('sample')} onChange={(v) => set({ sample: v })} options={[{ value: '', label: 'Cả thật và mẫu' }, { value: '0', label: 'Căn thật' }, { value: '1', label: 'Căn mẫu' }]} />
         <Select label="Sắp xếp" value={get('sort') || 'new'} onChange={(v) => set({ sort: v === 'new' ? '' : v })} options={SORTS} />
@@ -58,7 +58,7 @@ function Homes() {
             <tr key={h.id} aria-busy={busy === h.id}>
               <td><span className="flex min-w-0 items-center gap-3"><span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-foam">{h.cover && <Photo src={h.cover} sizes="56px" />}</span>
                 <span className="min-w-0"><Link href={`/admin/homes/${h.id}`} className="font-semibold underline decoration-cadet underline-offset-4 hover:text-sea">{h.title}</Link>{h.isSample && <span className="ml-2 rounded-full bg-foam px-2 py-0.5 text-xs whitespace-nowrap text-mute">Mẫu</span>}
-                  <span className="block text-sm text-mute">{TYPE[h.type]} tại {h.city}, {h.bedrooms} phòng ngủ, {h.maxGuests} khách</span>{h.issues.length > 0 && <span className="block text-sm text-coral-ink">{h.issues[0]}{h.issues.length > 1 && `, và ${h.issues.length - 1} điểm khác`}</span>}</span></span></td>
+                  <span className="block text-sm text-mute">{TYPE[h.type]} tại {h.city}, {h.bedrooms} phòng ngủ, {h.maxGuests}&nbsp;khách</span>{h.issues.length > 0 && <span className="block text-sm text-coral-ink">{h.issues[0]}{h.issues.length > 1 && `, và ${h.issues.length - 1} điểm khác`}</span>}</span></span></td>
               <td data-label="Chủ nhà"><span>{h.hostName}</span></td>
               <td data-label="Giá một đêm" className="num">{money(h.basePrice)}</td>
               <td data-label="Trạng thái"><HomeTag status={h.status} /></td>

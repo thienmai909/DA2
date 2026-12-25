@@ -119,7 +119,7 @@ export function BookingDetail() {
   const path = steps(b);
   return (
     <div className="grid gap-5">
-      <header className="panel flex items-center gap-4 p-3! sm:gap-6 sm:p-4!">
+      <header className="panel flex items-start gap-4 p-3! sm:items-center sm:gap-6 sm:p-4!">
         <Link href={`/properties/${b.property.id}`} className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-foam sm:size-32" tabIndex={-1} aria-hidden="true"><Photo src={b.property.cover} sizes="128px" first /></Link>
         <div className="min-w-0"><h1 className="text-2xl! sm:text-4xl!"><Link href={`/properties/${b.property.id}`} className="hover:text-sea">{b.property.title}</Link></h1><p className="mt-1 text-mute">{place(b.property)}</p><div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><Code code={b.code} /><span className="text-sm text-mute max-sm:hidden">Đặt lúc {dateTime(b.createdAt)}</span></div></div>
       </header>
@@ -136,7 +136,7 @@ export function BookingDetail() {
         <div className="grid gap-5">
           <Box title="Chuyến đi">
             <div className="grid gap-3 sm:grid-cols-2">{([['Nhận phòng', b.checkIn], ['Trả phòng', b.checkOut]] as const).map(([name, iso]) => <div key={name} className="rounded-2xl bg-foam px-4 py-3"><p className="text-sm text-mute">{name}</p><p className="font-display text-2xl font-bold">{date(iso)}</p><p className="first-letter:uppercase">{day(iso)}</p></div>)}</div>
-            <p>{b.nights} đêm, {b.guests} khách{b.viewer !== 'GUEST' && `. Khách đặt lúc ${dateTime(b.createdAt)}`}</p>
+            <p>{b.nights} đêm, {b.guests}&nbsp;khách{b.viewer !== 'GUEST' && `. Khách đặt lúc ${dateTime(b.createdAt)}`}</p>
             {b.note && <div className="border-l-4 border-turquoise pl-4"><p className="text-sm text-mute">Lời nhắn của khách</p><p className="break-words">{b.note}</p></div>}
           </Box>
           <Box title="Chi tiết tiền">

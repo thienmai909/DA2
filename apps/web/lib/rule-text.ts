@@ -4,7 +4,7 @@ const FIELD: Record<string, string> = { type: 'loại nhà', city: 'thành phố
 const EXTRA: Record<string, string> = { hot: 'nóng', cold: 'lạnh', HOMESTAY: 'Homestay', VILLA: 'Villa' };
 /** Tên gọn hơn nhãn trên biểu mẫu, để ghép vào câu */
 const FACT: Record<string, string> = { groupType: 'nhóm đi cùng', guests: 'số khách', children: 'số trẻ em', elderly: 'số người lớn tuổi', maxPrice: 'giá cao nhất khách chọn', minPrice: 'giá thấp nhất khách chọn' };
-const low = (s: string) => (s ? s[0]!.toLowerCase() + s.slice(1) : s);
+export const low = (s: string) => (s ? s[0]!.toLowerCase() + s.slice(1) : s);
 
 /** Đọc một luật thành câu tiếng Việt, để người không biết lập trình cũng kiểm tra được. */
 export function explain(rule: Pick<Rule, 'conditions' | 'actions'>, { labels, values }: RuleVocabulary): { when: string; then: string[] } {

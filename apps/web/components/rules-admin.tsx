@@ -3,16 +3,98 @@ import Link from 'next/link';
 import { type FormEvent, useRef, useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import { ask } from '@/lib/ask';
-import { explain } from '@/lib/rule-text';
-import type { Rule, RuleHealth, RuleVocabulary, SearchResult } from '@/lib/types';
+import { explain, low } from '@/lib/rule-text';
+import type { Catalogue, Rule, RuleHealth, RuleVocabulary, SearchResult } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 import { AdminHead } from './admin-shell';
+import { Count } from './count';
 import { Select } from './select';
 import { Empty, ErrorNote, Loading } from './ui';
 
 const KIND = { INFER: 'Suy diễn', HARD: 'Bắt buộc', SOFT: 'Cộng điểm' };
 const KIND_HELP = { INFER: 'Rút ra điều mới từ thông tin khách nhập', HARD: 'Loại căn không đạt', SOFT: 'Đẩy căn hợp hơn lên trước' };
 const BLANK: Rule = { id: '', code: '', name: '', kind: 'SOFT', salience: 40, enabled: true, missingFacts: [], conditions: { all: [{ fact: 'purpose', op: 'eq', value: 'relax' }] }, actions: [{ type: 'prefer', field: 'amenities', op: 'includes', value: 'garden', weight: 10, because: 'Có sân vườn để thư giãn' }] };
+
+type Editor = { rule?: Rule; rules: Rule[]; words: RuleVocabulary; done: () => void; close: () => void };
+type Condition = NonNullable<Rule['conditions']['all']>[number];
+
+/** Luật dạng "khách như thế này thì cộng điểm cho căn có tiện ích kia". Dạng này sửa bằng biểu mẫu, không cần viết mã. */
+function simple(rule: Rule) {
+  const { all = [], any = [] } = rule.conditions;
+  const [a] = rule.actions;
+  if (rule.kind !== 'SOFT' || all.length !== 1 || any.length || rule.actions.length !== 1 || a?.type !== 'prefer' || a.field !== 'amenities' || a.op !== 'includes' || typeof a.value !== 'string') return null;
+  return { when: all[0]!, amenity: a.value, points: String(a.weight ?? 10), because: a.because ?? '' };
+}
+function Remove({ rule, done, fail }: { rule: Rule; done: () => void; fail: (text: string) => void }) {
+  async function remove() {
+    if (!(await ask(`Xóa luật ${rule.code}? Nếu chỉ muốn tạm ngừng, hãy bỏ chọn "Đang bật" rồi lưu.`, 'Xóa luật'))) return;
+    try { await api(`/admin/rules/${rule.id}`, { method: 'DELETE' }); done(); } catch (err) { fail(errorText(err)); }
+  }
+  return <button type="button" className="btn-quiet text-coral-ink" onClick={remove}>Xóa</button>;
+}
+const keyOf = (c: Condition) => [c.fact, c.op, String(c.value)].join('|');
+const up = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
+
+function EasyForm({ rule, rules, words, done, close, more }: Editor & { more: (draft: Rule) => void }) {
+  const was = rule && simple(rule);
+  const catalogue = useLoad<Catalogue>('/search/criteria');
+  const [when, setWhen] = useState(was ? keyOf(was.when) : '');
+  const [amenity, setAmenity] = useState(was ? was.amenity : '');
+  const [points, setPoints] = useState(was ? was.points : '10');
+  const [because, setBecause] = useState(was ? was.because : '');
+  const [enabled, setEnabled] = useState(rule?.enabled ?? true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!catalogue.data) return catalogue.error ? <ErrorNote text={catalogue.error} /> : <Loading rows={2} />;
+
+  const options = (key: string) => catalogue.data!.criteria.find((c) => c.key === key)?.options ?? [];
+  // Ý mà luật suy diễn tự rút ra, ví dụ "có trẻ em", "nhóm đông"
+  const known = [...new Set(rules.flatMap((r) => r.actions.filter((a) => a.type === 'assert' && a.value === true).map((a) => a.fact!)))];
+  const whens: { label: string; when: Condition }[] = [
+    ...['groupType', 'purpose'].flatMap((fact) => options(fact).map((o) => ({ label: `${words.labels[fact]}: ${low(o.label)}`, when: { fact, op: 'eq', value: o.value } }))),
+    ...known.map((fact) => ({ label: up(words.labels[fact] ?? fact), when: { fact, op: 'eq', value: true } })),
+  ];
+  if (was && !whens.some((w) => keyOf(w.when) === keyOf(was.when))) whens.unshift({ label: up(explain({ conditions: { all: [was.when] }, actions: [] }, words).when), when: was.when });
+  const picked = whens.find((w) => keyOf(w.when) === when);
+  const thing = words.values[amenity];
+  const reason = because.trim() || (thing ? `Có ${low(thing)}` : '');
+  const next = Math.max(49, ...rules.map((r) => Number(/^R(\d+)$/.exec(r.code)?.[1] ?? 0))) + 1;
+  const draft = picked && thing ? {
+    ...(rule ?? BLANK), code: rule?.code ?? `R${next}`, name: rule?.name ?? `${thing} khi ${explain({ conditions: { all: [picked.when] }, actions: [] }, words).when}`.slice(0, 120), enabled,
+    conditions: { all: [picked.when] }, actions: [{ ...rule?.actions[0], type: 'prefer', field: 'amenities', op: 'includes', value: amenity, weight: Number(points), because: reason }],
+  } as Rule : null;
+  const twin = draft && rules.find((r) => { const x = r.id !== rule?.id && simple(r); return x && keyOf(x.when) === when && x.amenity === amenity; });
+  const read = draft && explain(draft, words);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!draft) return setError(picked ? 'Hãy chọn tiện ích được cộng điểm.' : 'Hãy chọn khi nào dùng luật này.');
+    if (twin) return setError(`Luật ${twin.code} đã làm việc này. Hãy sửa luật đó thay vì thêm luật trùng.`);
+    setBusy(true); setError('');
+    const { code, name, kind, salience, conditions, actions } = draft;
+    try { await api(rule ? `/admin/rules/${rule.id}` : '/admin/rules', { method: rule ? 'PUT' : 'POST', body: { code, name, kind, salience, enabled, conditions, actions } }); done(); } catch (err) { setError(errorText(err)); setBusy(false); }
+  }
+  return (
+    <form onSubmit={save} className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+        <Select label="Khi khách" value={when} onChange={(v) => { setWhen(v); setError(''); }} options={[{ value: '', label: 'Chọn một ý' }, ...whens.map((w) => ({ value: keyOf(w.when), label: w.label }))]} />
+        <Select label="Ưu tiên căn có" value={amenity} onChange={(v) => { setAmenity(v); setError(''); }} options={[{ value: '', label: 'Chọn tiện ích' }, ...options('amenities')]} />
+        <Count label="Số điểm cộng" min={1} max={100} value={points} onChange={setPoints} />
+      </div>
+      <label><span className="label">Lý do hiện cho khách</span><input className="field" maxLength={120} value={because} placeholder={thing ? `Có ${low(thing)}` : 'Ví dụ: Có bếp để tự nấu ăn'} onChange={(e) => setBecause(e.target.value)} /></label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Đang bật</label>
+      <p className="rounded-2xl bg-foam px-4 py-3" aria-live="polite">{read ? <><b>{draft.code}.</b> Nếu {read.when} thì {read.then.join('; ')}. Khách thấy: “{reason}”.</> : <span className="text-mute">Chọn đủ hai ô trên, câu luật sẽ hiện ở đây. Các luật có sẵn cộng từ 10 đến 20 điểm.</span>}</p>
+      <ErrorNote text={error} />
+      <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu luật'}</button><button type="button" className="btn-quiet" onClick={close}>Đóng</button><span className="flex flex-wrap gap-2 sm:ml-auto"><button type="button" className="btn-quiet" onClick={() => more(draft ?? rule ?? BLANK)}>Viết luật nâng cao</button>{rule && <Remove rule={rule} done={done} fail={setError} />}</span></div>
+    </form>
+  );
+}
+
+function RuleEditor(props: Editor) {
+  const { rule, words, done, close } = props;
+  const [draft, setDraft] = useState<Rule | null>(rule && !simple(rule) ? rule : null);
+  return draft ? <RuleForm rule={draft} words={words} done={done} close={close} /> : <EasyForm {...props} more={setDraft} />;
+}
 
 function RuleForm({ rule, words, done, close }: { rule: Rule; words: RuleVocabulary; done: () => void; close: () => void }) {
   const [error, setError] = useState('');
@@ -23,10 +105,6 @@ function RuleForm({ rule, words, done, close }: { rule: Rule; words: RuleVocabul
     try { conditions = JSON.parse(String(f.get('conditions'))); actions = JSON.parse(String(f.get('actions'))); } catch { return setError('Phần Nếu hoặc Thì viết chưa đúng dạng. Kiểm tra dấu phẩy, dấu nháy và ngoặc.'); }
     const body = { code: f.get('code'), name: f.get('name'), kind: f.get('kind'), salience: Number(f.get('salience')), enabled: f.get('enabled') === 'on', conditions, actions };
     try { await api(rule.id ? `/admin/rules/${rule.id}` : '/admin/rules', { method: rule.id ? 'PUT' : 'POST', body }); done(); } catch (err) { setError(errorText(err)); }
-  }
-  async function remove() {
-    if (!(await ask(`Xóa luật ${rule.code}? Nếu chỉ muốn tạm ngừng, hãy bỏ chọn "Đang bật" rồi lưu.`, 'Xóa luật'))) return;
-    try { await api(`/admin/rules/${rule.id}`, { method: 'DELETE' }); done(); } catch (err) { setError(errorText(err)); }
   }
   return (
     <form onSubmit={save} className="grid gap-4">
@@ -43,7 +121,7 @@ function RuleForm({ rule, words, done, close }: { rule: Rule; words: RuleVocabul
       </div>
       <details className="text-sm"><summary className="py-1 font-medium text-sea">Các từ dùng được trong luật</summary><div className="mt-2 grid gap-2 rounded-2xl bg-foam p-4"><p><b>Thông tin khách:</b> {Object.entries(words.labels).map(([k, v]) => `${k} (${v.toLowerCase()})`).join(', ')}</p><p><b>Thuộc tính căn:</b> {Object.keys(words.fields).join(', ')}</p><p><b>Phép so sánh:</b> {words.operators.join(', ')}</p></div></details>
       <ErrorNote text={error} />
-      <div className="flex flex-wrap gap-2"><button className="btn">Lưu luật</button><button type="button" className="btn-quiet" onClick={close}>Đóng</button>{rule.id && <button type="button" className="btn-quiet ml-auto text-coral-ink" onClick={remove}>Xóa</button>}</div>
+      <div className="flex flex-wrap gap-2"><button className="btn">Lưu luật</button><button type="button" className="btn-quiet" onClick={close}>Đóng</button>{rule.id && <span className="ml-auto"><Remove rule={rule} done={done} fail={setError} /></span>}</div>
     </form>
   );
 }
@@ -64,7 +142,7 @@ function Try({ rules, words }: { rules: Rule[]; words: RuleVocabulary }) {
   const number = (name: string, label: string, value: string, min: number) => <label><span className="label">{label}</span><input className="field" type="number" name={name} min={min} max={60} defaultValue={value} /></label>;
   return (
     <section className="panel grid gap-4"><div><h2 className="text-xl!">Thử một nhu cầu</h2><p className="text-mute">Nhập như khách, xem luật nào được dùng và căn nào đứng đầu.</p></div>
-      <form onSubmit={run} className="grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-[1.2fr_1.2fr_1fr_1fr_1fr_auto]">
+      <form onSubmit={run} className="grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <Select label="Đi cùng" name="groupType" defaultValue="family" options={[['', 'Chưa chọn'], ['family', 'Gia đình'], ['friends', 'Bạn bè'], ['couple', 'Cặp đôi'], ['company', 'Công ty']].map(([value, label]) => ({ value: value!, label: label! }))} />
         <Select label="Mục đích" name="purpose" options={[['', 'Chưa chọn'], ['relax', 'Nghỉ dưỡng'], ['party', 'Tiệc tùng'], ['work', 'Làm việc'], ['explore', 'Khám phá']].map(([value, label]) => ({ value: value!, label: label! }))} />
         {number('guests', 'Số khách', '6', 1)}{number('children', 'Trẻ em', '2', 0)}{number('elderly', 'Người lớn tuổi', '0', 0)}
@@ -116,7 +194,7 @@ export function RulesAdmin() {
         {health.data ? <Health data={health.data} show={show} /> : !health.error && <Loading rows={3} />}
         {data && <Try rules={data.rules} words={data.vocabulary} />}
         <section ref={list}><div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl!">Bộ luật</h2><p className="text-mute">Thay đổi có hiệu lực ngay cho lần tìm tiếp theo.</p></div>{open !== 'new' && <button type="button" className="btn" onClick={() => setOpen('new')}>Thêm luật</button>}</div>
-          {open === 'new' && data && <div className="panel mb-4"><RuleForm rule={BLANK} words={data.vocabulary} done={done} close={() => setOpen('')} /></div>}
+          {open === 'new' && data && <div className="panel mb-4"><RuleEditor rules={data.rules} words={data.vocabulary} done={done} close={() => setOpen('')} /></div>}
           <div role="group" aria-label="Loại luật" className="mb-3 flex flex-wrap gap-2">{([['', 'Tất cả'], ...Object.entries(KIND)] as [Rule['kind'] | '', string][]).map(([k, label]) => <button key={label} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{label}{data && <span className="ml-2 text-sm opacity-80">{k ? data.rules.filter((r) => r.kind === k).length : data.rules.length}</span>}</button>)}</div>
           {!data ? !error && <Loading /> : !rules?.length ? <Empty text="Chưa có luật nào thuộc loại này." /> : <ul className="rounded-[20px] bg-card shadow-low">{rules.map((r) => { const { when, then } = explain(r, data.vocabulary); return (
             <li key={r.id} id={`luat-${r.code}`} className="border-line px-4 py-4 not-first:border-t sm:px-5">
@@ -124,7 +202,7 @@ export function RulesAdmin() {
                 <p className="mt-1 max-w-[75ch]"><span className="text-mute">Nếu</span> {when} <span className="text-mute">thì</span> {then.join('; ')}.</p>
                 {r.missingFacts.length > 0 && <p className="mt-1 text-sm text-coral-ink">Không có tiêu chí hay luật nào cung cấp: {r.missingFacts.join(', ')}</p>}</div>
                 <button type="button" className="btn-quiet min-h-10! shrink-0" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'Đóng' : 'Sửa'}</button></div>
-              {open === r.id && <div className="mt-4 border-t border-line pt-4"><RuleForm rule={r} words={data.vocabulary} done={done} close={() => setOpen('')} /></div>}
+              {open === r.id && <div className="mt-4 border-t border-line pt-4"><RuleEditor rule={r} rules={data.rules} words={data.vocabulary} done={done} close={() => setOpen('')} /></div>}
             </li>); })}</ul>}
         </section>
       </div>

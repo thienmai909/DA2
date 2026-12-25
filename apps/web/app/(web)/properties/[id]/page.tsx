@@ -93,7 +93,7 @@ function Detail() {
         {p.status !== 'APPROVED' && <p className="rounded-2xl bg-coral-soft px-4 py-3 text-coral-ink">Căn này chưa hiển thị với khách.</p>}
         <Gallery media={p.media} title={p.title} />
         <Box title="Giới thiệu">
-          <ul className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5"><Fact icon="guests" value={`${p.maxGuests} khách`} label="tối đa" wide /><Fact icon="room" value={String(p.bedrooms)} label="phòng ngủ" /><Fact icon="bed" value={String(p.beds)} label="giường" /><Fact icon="bath" value={String(p.bathrooms)} label="phòng tắm" /><Fact icon="area" value={p.areaM2.toLocaleString('vi-VN')} label="mét vuông" /></ul>
+          <ul className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5"><Fact icon="guests" value={String(p.maxGuests)} label="khách tối đa" wide /><Fact icon="room" value={String(p.bedrooms)} label="phòng ngủ" /><Fact icon="bed" value={String(p.beds)} label="giường" /><Fact icon="bath" value={String(p.bathrooms)} label="phòng tắm" /><Fact icon="area" value={p.areaM2.toLocaleString('vi-VN')} label="mét vuông" /></ul>
           <p className="max-w-[70ch] whitespace-pre-line">{p.description}</p>
           <p className="mt-4 flex items-center gap-3 border-t border-line pt-4"><span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-act font-bold text-on-act">{p.host.fullName.trim().split(' ').at(-1)?.[0]?.toUpperCase()}</span><span><span className="block text-sm text-mute">Chủ nhà</span><b>{p.host.fullName}</b></span></p>
         </Box>
@@ -113,7 +113,7 @@ function Detail() {
         <ErrorNote text={calendar.error} />
         <Count label="Số khách" max={p.maxGuests} value={guests} onChange={setGuests} />
         {!picking && <label><span className="label">Lời nhắn cho chủ nhà (không bắt buộc)</span><textarea className="field" rows={2} maxLength={500} value={note} placeholder="Giờ đến, có trẻ nhỏ, cần thêm chăn…" onChange={(e) => setNote(e.target.value)} /></label>}
-        {quote && (quote.available ? <dl className="grid grid-cols-[1fr_auto] gap-y-1"><dt>Tiền phòng {quote.nights} đêm</dt><dd className="text-right">{money(quote.subtotal)}</dd>{quote.cleaningFee > 0 && <><dt>Phí dọn dẹp</dt><dd className="text-right">{money(quote.cleaningFee)}</dd></>}<dt className="mt-1 border-t border-line pt-2 text-lg font-bold">Tổng tiền</dt><dd className="mt-1 border-t border-line pt-2 text-right text-lg font-bold">{money(quote.total)}</dd><dt>Đặt cọc hôm nay</dt><dd className="text-right">{money(quote.depositAmount)}</dd></dl> : <ErrorNote text="Căn này đã kín trong khoảng ngày bạn chọn. Hãy đổi ngày khác." />)}
+        {quote && (quote.available ? <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1"><dt>Tiền phòng {quote.nights} đêm</dt><dd className="text-right">{money(quote.subtotal)}</dd>{quote.cleaningFee > 0 && <><dt>Phí dọn dẹp</dt><dd className="text-right">{money(quote.cleaningFee)}</dd></>}<dt className="mt-1 border-t border-line pt-2 text-lg font-bold">Tổng tiền</dt><dd className="mt-1 border-t border-line pt-2 text-right text-lg font-bold">{money(quote.total)}</dd><dt>Đặt cọc hôm nay</dt><dd className="text-right">{money(quote.depositAmount)}</dd></dl> : <ErrorNote text="Căn này đã kín trong khoảng ngày bạn chọn. Hãy đổi ngày khác." />)}
         <ErrorNote text={error} />
         {action(checkIn && checkOut ? 'Đặt phòng' : 'Chọn ngày để đặt')}
       </aside>

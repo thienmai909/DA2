@@ -121,7 +121,7 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
         <div><label className="label" htmlFor="description">{limits.description?.label}</label><textarea {...aria('description', true)} rows={6} className="field" value={values.description ?? ''} onChange={(e) => set('description', e.target.value)} />{note('description', `${(values.description ?? '').trim().length} ký tự. Nên nói căn nhà hợp với ai, có gì đặc biệt, cách đi lại.`)}</div>
       </Section>
       <Section title="Vị trí">
-        <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div><label className="label" htmlFor="city">{limits.city?.label}</label><Suggest {...aria('city')} value={values.city ?? ''} options={setup.data.cities} onChange={(v) => set('city', v)} />{note('city')}</div>
           {text('address')}
           <div className="sm:col-span-2"><label className="label" htmlFor="point">Tọa độ</label><input {...aria('point', true)} className="field" value={values.point ?? ''} placeholder="11.9320, 108.4300" onChange={(e) => set('point', e.target.value)} onBlur={() => { if (values.point) void locate(); }} />

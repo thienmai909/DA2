@@ -63,7 +63,7 @@ function Card({ item, raw, first }: { item: SearchItem; raw: string; first: bool
       <div className="px-2 pt-3 pb-3">
       <h2 className={item.score !== null ? 'pr-18' : ''}><Link href={`/properties/${item.id}?${keep}`} className="transition-colors group-hover:text-sea after:absolute after:inset-0">{item.title}</Link></h2>
       <p className="text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${item.distanceKm.toLocaleString('vi-VN')} km`}</p>
-      <p>{item.bedrooms} phòng ngủ, tối đa {item.maxGuests} khách, {item.areaM2} m²</p>
+      <p>{item.bedrooms}&nbsp;phòng&nbsp;ngủ, tối&nbsp;đa&nbsp;{item.maxGuests}&nbsp;khách, {item.areaM2.toLocaleString('vi-VN')}&nbsp;m²</p>
       <Rating avg={item.ratingAvg} count={item.ratingCount} />
       {item.reasons.length > 0 && <ul className="mt-2 text-sm">{item.reasons.slice(0, 3).map((r) => <li key={r.text} className="flex gap-1.5"><span aria-hidden="true" className="font-bold text-sea">✓</span><span>{r.text}{r.points !== undefined && <span className="text-mute">{"\u00a0"}+{r.points}</span>}</span></li>)}</ul>}
       {item.failed.length > 0 && <p className="mt-1 text-sm text-coral-ink">Chưa đạt: {item.failed.join(', ')}</p>}

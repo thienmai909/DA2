@@ -75,7 +75,7 @@ export function Moods({ catalogue }: { catalogue: Catalogue | null }) {
                 <span className="flex items-end justify-between gap-6">
                   <span className="min-w-0">
                     <b className="block font-display text-3xl leading-tight sm:text-4xl">{home.title}</b>
-                    <span className="mt-1 block text-lg">{home.city}, <b>{money(home.nightlyPrice)}</b> mỗi đêm</span>
+                    <span className="mt-1 block text-lg">{home.city}, <span className="whitespace-nowrap"><b>{money(home.nightlyPrice)}</b> mỗi đêm</span></span>
                     <span className="mt-2.5 grid gap-1">{why(home.reasons).map((r) => <span key={r} className="flex items-baseline gap-2.5"><svg viewBox="0 0 16 12" aria-hidden="true" className="w-4 shrink-0 text-turquoise" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m2 6 4 4 8-8" /></svg>{r}</span>)}</span>
                   </span>
                   <span className="flex min-h-11 shrink-0 items-center rounded-full bg-white px-5 font-semibold text-night transition-colors group-hover:bg-turquoise max-lg:hidden">Xem căn này</span>

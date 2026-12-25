@@ -40,7 +40,7 @@ export function HostAds({ homes }: { homes: Property[] }) {
   return (
     <section className="grid gap-3">
       <div><h2 className="rise">Quảng cáo</h2><p className="max-w-[65ch] text-mute">Căn được đưa lên đầu kết quả tìm kiếm khi khớp yêu cầu của khách, kèm nhãn Tài trợ. Quảng cáo chạy ngay sau khi thanh toán được xác nhận.</p></div>
-      {packages.data && packages.data.length > 0 && open.length > 0 && <form onSubmit={buy} className="panel grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+      {packages.data && packages.data.length > 0 && open.length > 0 && <form onSubmit={buy} className="panel grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <Select label="Căn muốn quảng cáo" name="propertyId" defaultValue={open[0]!.id} options={open.map((h) => ({ value: h.id, label: h.title }))} />
         <Select label="Gói" name="packageId" defaultValue={packages.data[0]!.id} options={packages.data.map((p) => ({ value: p.id, label: `${p.name}, ${money(p.price)}` }))} />
         <button className="btn" disabled={busy}>Mua và thanh toán</button>
@@ -63,7 +63,7 @@ function PackageForm({ pack, done }: { pack?: AdPackage; done: () => void }) {
     } catch (err) { setError(errorText(err)); }
   }
   return (
-    <form onSubmit={save} className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto_auto]">
+    <form onSubmit={save} className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
       <label><span className="label">Tên gói</span><input className="field" name="name" required minLength={3} maxLength={60} defaultValue={pack?.name} /></label>
       <label><span className="label">Số ngày</span><input className="field" type="number" name="days" required min={1} max={365} defaultValue={pack?.days} /></label>
       <label><span className="label">Giá (₫)</span><input className="field" type="number" name="price" required min={10000} step={1000} defaultValue={pack?.price} /></label>

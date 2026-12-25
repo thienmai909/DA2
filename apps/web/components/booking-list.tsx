@@ -19,7 +19,7 @@ export function BookingList({ path, area = '', empty, showGuest, children }: { p
       <li key={b.id} className="rise"><Link href={`${area}/bookings/${b.id}`} className="lift flex items-center gap-4 rounded-3xl bg-card p-3 pr-4 sm:pr-6">
         <span className="relative size-18 shrink-0 overflow-hidden rounded-2xl bg-foam sm:size-20"><Photo src={b.property.cover} sizes="80px" /></span>
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <span className="min-w-0"><b className="block font-display text-xl leading-tight">{b.property.title}</b><span className="block">{span(b.checkIn, b.checkOut)}</span><span className="block text-sm text-mute">{showGuest && `${b.guest.fullName}, `}{b.guests} khách, mã {b.code}</span></span>
+          <span className="min-w-0"><b className="block font-display text-xl leading-tight">{b.property.title}</b><span className="block">{span(b.checkIn, b.checkOut)}</span><span className="block text-sm text-mute">{showGuest && `${b.guest.fullName}, `}{b.guests}&nbsp;khách, mã {b.code}</span></span>
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1"><b className="whitespace-nowrap">{money(b.total)}</b><StatusTag status={b.status} guest={!area} /></span>
         </span>
       </Link></li>
@@ -49,7 +49,7 @@ export function BookingTable({ start }: { start?: string }) {
       <label className="mb-4 block max-w-md"><span className="label">Tìm đơn</span><input type="search" className="field" value={text} placeholder="Mã đơn, tên khách, căn nhà, chủ nhà" onChange={(e) => set({ text: e.target.value })} /></label>
       {!rows.length ? <Empty text="Không có đơn nào khớp với lựa chọn này." /> : <table className="data"><thead><tr><th>Đơn</th><th>Căn nhà</th><th>Ngày ở</th><th className="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
         <tbody>{rows.slice((page - 1) * SIZE, page * SIZE).map((b) => (
-          <tr key={b.id}><td><span><Link className="font-semibold underline decoration-cadet underline-offset-4 hover:text-sea" href={`/admin/bookings/${b.id}`}>{b.code}</Link><span className="block text-sm text-mute">{b.guest.fullName}, {b.guests} khách</span></span></td>
+          <tr key={b.id}><td><span><Link className="font-semibold underline decoration-cadet underline-offset-4 hover:text-sea" href={`/admin/bookings/${b.id}`}>{b.code}</Link><span className="block text-sm text-mute">{b.guest.fullName}, {b.guests}&nbsp;khách</span></span></td>
             <td data-label="Căn nhà"><span className="max-md:text-right">{b.property.title}<span className="block text-sm text-mute">{b.property.host.fullName}</span></span></td><td data-label="Ngày ở" className="md:whitespace-nowrap"><span className="max-md:text-right">{date(b.checkIn)}<span className="block text-sm text-mute">{b.nights} đêm</span></span></td>
             <td data-label="Tổng tiền" className="num">{money(b.total)}</td><td data-label="Trạng thái"><StatusTag status={b.status} /></td></tr>))}</tbody></table>}
       <Pages page={page} total={rows.length} size={SIZE} go={(p) => { set({ page: p }); scrollTo(0, 0); }} />
