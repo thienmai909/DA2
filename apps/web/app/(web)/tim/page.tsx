@@ -24,7 +24,7 @@ function Search() {
       <section className="pt-8" aria-busy={f.busy}>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <h1 aria-live="polite">{f.error ? 'Chưa tìm được' : result ? `${result.total} căn cho hội bạn` : 'Đang tìm…'}</h1>
-          {f.catalogue && <div className="flex items-center gap-2"><span aria-hidden="true" className="shrink-0 text-sm">Sắp xếp</span><Select className="w-52" label="Sắp xếp" hideLabel value={f.get('sort')} onChange={(v) => f.set('sort', v)} options={[{ value: '', label: 'Mặc định' }, ...f.catalogue.sorts]} /></div>}
+          {f.catalogue && <div className="flex items-center gap-2"><span aria-hidden="true" className="shrink-0 text-sm">Sắp xếp</span><Select className="w-52" field="chip w-full" label="Sắp xếp" hideLabel value={f.get('sort')} onChange={(v) => f.set('sort', v)} options={[{ value: '', label: 'Mặc định' }, ...f.catalogue.sorts]} /></div>}
         </div>
         <div className="mt-4 grid gap-3">
           <ErrorNote text={f.error} />

@@ -56,7 +56,7 @@ export function Select({ label, hideLabel, name, options, value, defaultValue = 
         <svg viewBox="0 0 12 8" aria-hidden="true" className={`w-3 shrink-0 text-sea transition-transform duration-150 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m1.5 1.5 4.5 5 4.5-5" /></svg>
       </button>
       {name && <input type="hidden" name={name} value={now} />}
-      {open && <Popup anchor={button} onClose={() => setOpen(false)}>
+      {open && <Popup anchor={button} fit onClose={() => setOpen(false)}>
         {/* Giữ tiêu điểm ở nút khi bấm vào danh sách */}
         <ul id={`${id}-list`} role="listbox" aria-label={label} onMouseDown={(e) => e.preventDefault()} className="max-h-72 overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin] [scrollbar-color:var(--color-cadet)_transparent]">
           {options.map((o, i) => (

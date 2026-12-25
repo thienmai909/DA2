@@ -2,8 +2,8 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { FormEvent, RefObject } from 'react';
 import { useSearch } from '@/lib/search';
+import { TRIP_KEYS } from '@/lib/trip';
 import type { Catalogue, Criterion } from '@/lib/types';
-import { DateRange } from './date-range';
 import { Select } from './select';
 
 /** Bộ lọc nằm trên địa chỉ trang, nên quay lại hay gửi liên kết vẫn giữ nguyên. */
@@ -43,9 +43,12 @@ function Field({ c, f }: { c: Criterion; f: Filters }) {
 }
 
 function Form({ f, catalogue, close }: { f: Filters; catalogue: Catalogue; close: () => void }) {
+  // Nơi đến, ngày ở và số khách nằm trên thanh chuyến đi, hộp này giữ nguyên chúng
+  const criteria = catalogue.criteria.filter((c) => !(TRIP_KEYS as string[]).includes(c.key));
+  const trip = () => new URLSearchParams([...new URLSearchParams(f.raw)].filter(([k]) => (TRIP_KEYS as string[]).includes(k) || k === 'sort'));
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const p = new URLSearchParams();
+    const p = trip();
     for (const [k, v] of new FormData(e.currentTarget)) if (v) p.append(k, String(v));
     f.replace(p);
     close();
@@ -53,13 +56,9 @@ function Form({ f, catalogue, close }: { f: Filters; catalogue: Catalogue; close
   return (
     <form onSubmit={submit} className="grid gap-7 p-5 sm:p-7">
       <div className="flex items-center justify-between"><h2>Bộ lọc</h2><button type="button" className="btn-quiet" onClick={close}>Đóng</button></div>
-      <div className="grid grid-cols-2 gap-4">
-        <DateRange names={['checkIn', 'checkOut']} from={f.get('checkIn')} to={f.get('checkOut')} />
-      </div>
-      {[...new Set(catalogue.criteria.map((c) => c.section))].map((s) => <fieldset key={s} className="grid grid-cols-2 gap-4"><legend className="mb-3 font-display text-xl font-bold">{s}</legend>{catalogue.criteria.filter((c) => c.section === s).map((c) => <Field key={c.key} c={c} f={f} />)}</fieldset>)}
+      {[...new Set(criteria.map((c) => c.section))].map((s) => <fieldset key={s} className="grid grid-cols-2 gap-4"><legend className="mb-3 font-display text-xl font-bold">{s}</legend>{criteria.filter((c) => c.section === s).map((c) => <Field key={c.key} c={c} f={f} />)}</fieldset>)}
       <Select label="Tính khoảng cách từ" name="place" defaultValue={f.get('place')} options={[{ value: '', label: 'Không chọn' }, ...catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />
-      {f.get('sort') && <input type="hidden" name="sort" value={f.get('sort')} />}
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 border-t border-line bg-card p-4 sm:-mx-7 sm:-mb-7"><button className="btn-go flex-1">Xem kết quả</button><button type="button" className="btn-quiet" onClick={() => { f.replace(new URLSearchParams()); close(); }}>Xóa hết</button></div>
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 border-t border-line bg-card p-4 sm:-mx-7 sm:-mb-7"><button className="btn-go flex-1">Xem kết quả</button><button type="button" className="btn-quiet" onClick={() => { f.replace(trip()); close(); }}>Xóa hết</button></div>
     </form>
   );
 }

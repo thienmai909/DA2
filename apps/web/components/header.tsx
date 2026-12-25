@@ -2,13 +2,15 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { CITIES, PROMOS, PROMO_KEY } from '@/lib/site';
+import { useCatalogue } from '@/lib/search';
+import { PROMOS, PROMO_KEY } from '@/lib/site';
+import { setTrip, tripUrl, useTrip } from '@/lib/trip';
 import { Logo } from './logo';
-import { Select } from './select';
 import { ThemeToggle } from './theme';
 import { useSession } from './session';
+import { SearchIcon, TripFields } from './trip-fields';
 
 const ROLE = { GUEST: 'Khách', HOST: 'Chủ nhà', ADMIN: 'Quản trị viên' };
 
@@ -43,20 +45,17 @@ function Promo() {
   );
 }
 
-/** Ô tìm nhanh, hiện ở màn hình rộng */
-function QuickSearch({ wide }: { wide: boolean }) {
+/** Ô tìm nhanh, hiện ở màn hình rộng. Nhớ chuyến đi đang tìm khi khách đi qua các trang. */
+function QuickSearch() {
   const router = useRouter();
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    router.push(`/tim?${new URLSearchParams([...new FormData(e.currentTarget)].filter(([, v]) => v) as [string, string][])}`);
-  }
+  const trip = useTrip();
+  const { catalogue } = useCatalogue();
   return (
-    <motion.form key="tim-nhanh" onSubmit={submit} role="search" aria-label="Tìm nhanh" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className={`hidden h-11 shrink-0 items-center rounded-full bg-foam pr-1 pl-4 text-sm shadow-[inset_0_1px_3px_rgb(0_74_82/0.2)] ${wide ? 'xl:flex' : 'lg:flex'}`}>
-      <Select label="Nơi đến" hideLabel name="city" field="h-11 w-40 font-medium rounded-full" options={[{ value: '', label: 'Đi đâu cũng được' }, ...CITIES.map((c) => ({ value: c, label: c }))]} />
-      <span className="mx-2 h-5 w-px bg-cadet" />
-      <input name="guests" type="number" min={1} max={60} inputMode="numeric" aria-label="Số khách" placeholder="Mấy người?" className="h-full w-24 bg-transparent placeholder:text-mute" />
-      <button aria-label="Tìm nhà" className="grid size-9 place-items-center rounded-full bg-go text-night hover:bg-go-dark"><svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button>
-    </motion.form>
+    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="hidden shrink-0 xl:block">
+      <TripFields trip={trip} set={setTrip} catalogue={catalogue} look="mini" flow onSubmit={() => router.push(tripUrl(trip))}>
+        <button aria-label="Tìm nhà" className="ml-1 grid size-9 place-items-center rounded-full bg-go text-night hover:bg-go-dark"><SearchIcon /></button>
+      </TripFields>
+    </motion.div>
   );
 }
 
@@ -111,9 +110,9 @@ export function Header() {
         <nav aria-label="Chính" className={`mt-2 flex h-14 items-center justify-between gap-3 rounded-full bg-card whitespace-nowrap pr-1.5 pl-4 transition-shadow duration-200 sm:pl-5 ${away ? 'shadow-high' : 'shadow-low'}`}>
           <Link href="/" className="shrink-0 rounded-full"><Logo className="max-sm:text-[1.35rem]" /></Link>
           <ul className="mr-auto hidden items-center md:flex lg:ml-3">
-            {main.map(([text, href]) => <li key={href} className={href.includes('?') ? (quick ? 'hidden' : 'max-lg:hidden') : ''}><Link href={href} aria-current={on(href) ? 'page' : undefined} className="relative flex min-h-11 items-center px-3 font-medium hover:text-sea xl:px-3.5 aria-[current=page]:font-bold">{on(href) && <motion.span layoutId="muc-dang-mo" className="absolute inset-x-0 inset-y-1 rounded-full bg-pale" />}<span className="relative">{text}</span></Link></li>)}
+            {main.map(([text, href]) => <li key={href} className={href.includes('?') ? (quick ? 'max-lg:hidden xl:hidden' : 'max-lg:hidden') : ''}><Link href={href} aria-current={on(href) ? 'page' : undefined} className="relative flex min-h-11 items-center px-3 font-medium hover:text-sea xl:px-3.5 aria-[current=page]:font-bold">{on(href) && <motion.span layoutId="muc-dang-mo" className="absolute inset-x-0 inset-y-1 rounded-full bg-pale" />}<span className="relative">{text}</span></Link></li>)}
           </ul>
-          <AnimatePresence initial={false}>{quick && <QuickSearch wide={!!user} />}</AnimatePresence>
+          <AnimatePresence initial={false}>{quick && <QuickSearch key="tim-nhanh" />}</AnimatePresence>
           <ThemeToggle />
           <div ref={menu} className="-ml-2 relative flex shrink-0 items-center gap-1.5">
             {user === null && <><Link href="/login" aria-current={path === '/login' ? 'page' : undefined} className="flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-foam max-sm:hidden aria-[current=page]:font-bold">Đăng nhập</Link><Link href="/register" className="btn max-md:hidden">Đăng ký</Link></>}

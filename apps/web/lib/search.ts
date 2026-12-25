@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { api, errorText } from './api';
 import type { Catalogue, SearchResult } from './types';
-import { useLoad } from './use-load';
 
 /** Ghép bộ lọc trên địa chỉ trang với danh mục tiêu chí thành yêu cầu gửi API. */
 export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
@@ -20,17 +19,45 @@ export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
   };
 }
 
+/** Nhớ trong lúc còn mở tab, để bấm quay lại thì trang có đủ nội dung ngay và trình duyệt trả về đúng chỗ đang xem. Luôn hỏi lại API để có số mới. */
+let known: Catalogue | null = null;
+const results = new Map<string, SearchResult>();
+/** Gọi khi đăng nhập hoặc đăng xuất: quản trị viên nhận kết quả có thêm vết suy diễn, không để lẫn sang tài khoản khác. */
+export const forgetSearches = () => results.clear();
+
+export function useCatalogue() {
+  const [catalogue, setCatalogue] = useState(known);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    api<Catalogue>('/search/criteria').then((c) => { known = c; if (live) { setCatalogue(c); setError(''); } }).catch((e) => { if (live && !known) setError(errorText(e)); });
+    return () => { live = false; };
+  }, []);
+  return { catalogue, error };
+}
+
+export async function runSearch(raw: string, catalogue: Catalogue) {
+  const r = await api<SearchResult>('/search', { body: toRequest(new URLSearchParams(raw), catalogue) });
+  results.delete(raw);
+  results.set(raw, r);
+  if (results.size > 30) results.delete(results.keys().next().value!);
+  return r;
+}
+export const recall = (raw: string) => results.get(raw) ?? null;
+
 /** Tìm kiếm theo chuỗi tham số. Giữ kết quả cũ trong lúc tải để trang không nhấp nháy. */
 export function useSearch(raw: string) {
-  const { data: catalogue, error: catalogueError } = useLoad<Catalogue>('/search/criteria');
-  const [result, setResult] = useState<SearchResult | null>(null);
+  const { catalogue, error: catalogueError } = useCatalogue();
+  const [result, setResult] = useState(() => recall(raw));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   useEffect(() => {
     if (!catalogue) return;
     let live = true;
     setBusy(true);
-    api<SearchResult>('/search', { body: toRequest(new URLSearchParams(raw), catalogue) })
+    const old = recall(raw);
+    if (old) setResult(old);
+    runSearch(raw, catalogue)
       .then((r) => { if (live) { setResult(r); setError(''); } })
       .catch((e) => { if (live) setError(errorText(e)); })
       .finally(() => { if (live) setBusy(false); });

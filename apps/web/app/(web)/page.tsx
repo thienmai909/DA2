@@ -1,31 +1,27 @@
 'use client';
-import { Count } from '@/components/count';
-import { DateRange } from '@/components/date-range';
-import { Select } from '@/components/select';
 import { MotionConfig } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Deep } from '@/components/motion-bg';
 import { Moods } from '@/components/moods';
 import { Photo } from '@/components/photo';
+import { SearchIcon, TripFields } from '@/components/trip-fields';
 import { ErrorNote, Rating } from '@/components/ui';
 import { money } from '@/lib/format';
 import { PHOTO } from '@/lib/photo';
 import { PLACES } from '@/lib/site';
 import { useSearch } from '@/lib/search';
+import { citiesOf, setTrip, tripUrl, useTrip } from '@/lib/trip';
 
 export default function Page() {
   const router = useRouter();
   const { catalogue, result, error } = useSearch('sort=rating&ads=0');
   const top = result?.items[0];
   const rated = result?.items.filter((i) => i.ratingCount > 0).slice(0, 6);
+  const trip = useTrip();
   // Chỉ nêu nơi đang có căn, ảnh lấy từ căn được đánh giá cao nhất ở đó
-  const places = PLACES.flatMap((p) => { const home = result?.items.find((i) => i.city === p.city); return home ? [{ ...p, cover: home.cover }] : []; });
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    router.push(`/tim?${new URLSearchParams([...new FormData(e.currentTarget)].filter(([, v]) => v) as [string, string][])}`);
-  }
+  const places = catalogue ? citiesOf(catalogue).filter((c) => PLACES.some((p) => p.city === c.value)) : [];
   return (
     <MotionConfig reducedMotion="user">
       {/* Các lớp trôi với tốc độ khác nhau khi cuộn: ảnh lớn ở xa, thẻ căn nhà ở gần */}
@@ -36,12 +32,11 @@ export default function Page() {
             {top && <div className="near absolute bottom-10 left-0 w-60"><Link href={`/properties/${top.id}`} className="lift block rounded-3xl bg-card p-2.5 shadow-high!"><span className="relative block h-28 overflow-hidden rounded-2xl"><Photo src={top.cover} sizes="240px" /></span><span className="block px-2 pt-2 pb-1"><b className="block font-display text-lg leading-tight">{top.title}</b><Rating avg={top.ratingAvg} count={top.ratingCount} /></span></Link></div>}
           </div>
           <h1 className="relative max-w-[12ch] text-[clamp(2.9rem,7vw,5.8rem)] leading-[1.04]">Cuối tuần này bạn muốn gì?</h1>
-          <form onSubmit={submit} className="relative mt-8 grid grid-cols-2 items-end gap-3 rounded-[28px] bg-card p-4 shadow-high sm:mt-20 sm:p-5 lg:grid-cols-[1.4fr_1fr_1fr_.8fr_auto]">
-            <Select className="col-span-2 min-w-0 lg:col-span-1" label="Nơi đến" name="city" options={[{ value: '', label: 'Đi đâu cũng được' }, ...(catalogue?.criteria.find((c) => c.key === 'city')?.options ?? [])]} />
-            <DateRange names={['checkIn', 'checkOut']} />
-            <Count label="Số khách" name="guests" max={60} placeholder="Mấy?" />
-            <button className="btn-go">Tìm nhà</button>
-          </form>
+          <div className="relative mt-8 sm:mt-20">
+            <TripFields trip={trip} set={setTrip} catalogue={catalogue} look="big" flow onSubmit={() => router.push(tripUrl(trip))}>
+              <button className="btn-go gap-2.5 text-lg max-sm:mt-2 max-sm:min-h-14 max-sm:rounded-[20px] sm:px-6 lg:px-8"><SearchIcon />Tìm nhà</button>
+            </TripFields>
+          </div>
         </div>
       </section>
 
@@ -53,7 +48,7 @@ export default function Page() {
       {places.length > 1 && <section className="mt-28 sm:mt-40">
         <h2 className="rise text-3xl sm:text-4xl">Từ núi ra biển</h2>
         <ul className="descent mt-6">
-          {places.map((p) => <li key={p.city} className="rise"><Link href={`/tim?city=${encodeURIComponent(p.city)}`} className="lift group block rounded-[28px] bg-card p-2.5"><span className="relative block h-36 overflow-hidden rounded-[20px] sm:h-52"><Photo src={p.cover} sizes="(min-width: 1024px) 24vw, 50vw" /></span><span className="block px-2 pt-3 pb-2"><b className="block font-display text-2xl leading-tight transition-colors group-hover:text-sea">{p.city}</b><span className="text-mute max-sm:text-sm">{p.text}</span></span></Link></li>)}
+          {places.map((p) => <li key={p.value} className="rise"><Link href={`/tim?city=${encodeURIComponent(p.value)}`} className="lift group block rounded-[28px] bg-card p-2.5"><span className="relative block h-36 overflow-hidden rounded-[20px] sm:h-52"><Photo src={p.cover ?? null} sizes="(min-width: 1024px) 24vw, 50vw" /></span><span className="block px-2 pt-3 pb-2"><b className="block font-display text-2xl leading-tight transition-colors group-hover:text-sea">{p.label}</b><span className="text-mute max-sm:text-sm">{p.text}</span></span></Link></li>)}
         </ul>
       </section>}
 

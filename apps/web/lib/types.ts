@@ -39,6 +39,6 @@ export interface AdPackage { id: string; name: string; days: number; price: numb
 export interface AdOrder { id: string; code: string; name: string; days: number; price: number; status: 'PENDING' | 'ACTIVE' | 'STOPPED'; expiresAt: string; startAt: string | null; endAt: string | null; refundAmount: number; property: { id: string; title: string }; host: { fullName: string } }
 export interface Ledger { month: string; totals: { deposits: number; ads: number; refunds: number; net: number }; rows: { id: string; kind: 'DEPOSIT' | 'AD' | 'REFUND'; amount: number; provider: string; gatewayRef: string | null; settledAt: string; bookingId: string | null; code: string; needsRefund: boolean; extra: boolean }[] }
 export interface LogEntry { id: string; action: string; target: string; detail: Record<string, unknown>; createdAt: string; actor: { fullName: string } }
-export interface Option { value: string; label: string }
+export interface Option { value: string; label: string; /** Nơi đến có thêm số căn và ảnh */ count?: number; cover?: string | null }
 export interface Criterion { key: string; label: string; section: string; kind: 'number' | 'select' | 'multi'; min?: number; max?: number; step?: number; options?: Option[] }
 export interface Catalogue { criteria: Criterion[]; places: { key: string; label: string; latitude: number; longitude: number }[]; sorts: Option[] }

@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { forgetSearches } from '@/lib/search';
 import type { Role, User } from '@/lib/types';
 
 const Context = createContext<{ user: User | null | undefined; setUser: (u: User | null) => void }>({ user: undefined, setUser: () => {} });
@@ -10,8 +11,9 @@ const Context = createContext<{ user: User | null | undefined; setUser: (u: User
 export const useSession = () => useContext(Context);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => { api<{ user: User | null }>('/auth/me').then((r) => setUser(r.user)).catch(() => setUser(null)); }, []);
+  const [user, keep] = useState<User | null | undefined>(undefined);
+  const setUser = useCallback((u: User | null) => { forgetSearches(); keep(u); }, []);
+  useEffect(() => { api<{ user: User | null }>('/auth/me').then((r) => keep(r.user)).catch(() => keep(null)); }, []);
   return <Context value={{ user, setUser }}>{children}</Context>;
 }
 
