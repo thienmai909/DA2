@@ -5,8 +5,9 @@ import { isDuplicate } from '../common/db-errors.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { infer } from '../knowledge/engine.js';
-import { INPUT_FACTS, OPERATORS, PROPERTY_FIELDS } from '../knowledge/types.js';
+import { type Action, type ConditionGroup, OPERATORS, PROPERTY_FIELDS } from '../knowledge/types.js';
 import { validateRule } from '../knowledge/validate.js';
+import { CRITERIA, STAY_FACTS } from './criteria.js';
 import { NeedsDto, SearchDto } from './search.dto.js';
 import { SearchService } from './search.service.js';
 
@@ -24,6 +25,9 @@ export class RuleDto {
 export class SearchController {
   constructor(private service: SearchService) {}
 
+  @Public() @Get('search/criteria')
+  catalogue() { return this.service.catalogue(); }
+
   @Public() @Post('search') @HttpCode(200)
   search(@Body() dto: SearchDto) { return this.service.search(dto); }
 }
@@ -36,7 +40,14 @@ export class RulesController {
   @Get()
   async list() {
     const rules = await this.db.rule.findMany({ orderBy: [{ salience: 'desc' }, { code: 'asc' }] });
-    return { rules, vocabulary: { inputFacts: INPUT_FACTS, fields: PROPERTY_FIELDS, operators: OPERATORS } };
+    const inputFacts = [...CRITERIA.map((c) => c.key), ...Object.keys(STAY_FACTS)];
+    const known = new Set([...inputFacts, ...rules.flatMap((r) => (r.actions as unknown as Action[]).map((a) => (a.type === 'assert' ? a.fact : '')))]);
+    // Báo luật nhắc tới sự kiện không còn ai cung cấp, thường do vừa bỏ một tiêu chí
+    const withMissing = rules.map((r) => {
+      const { all = [], any = [] } = r.conditions as unknown as ConditionGroup;
+      return { ...r, missingFacts: [...new Set([...all, ...any].map((c) => c.fact).filter((f) => !known.has(f)))] };
+    });
+    return { rules: withMissing, vocabulary: { inputFacts, fields: PROPERTY_FIELDS, operators: OPERATORS } };
   }
 
   /** Chạy thử suy diễn mà không tìm kiếm, để admin xem luật nào được kích hoạt. */

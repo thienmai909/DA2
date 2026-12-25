@@ -95,22 +95,3 @@ export type PropertyField = keyof typeof PROPERTY_FIELDS;
 
 /** Căn nhà dưới góc nhìn của hệ luật. */
 export type Candidate = { [K in PropertyField]?: FactValue };
-
-/** Sự kiện đầu vào lấy từ biểu mẫu tìm kiếm. Các sự kiện khác do luật suy ra. */
-export const INPUT_FACTS = {
-  groupType: 'text',
-  purpose: 'text',
-  guests: 'number',
-  children: 'number',
-  elderly: 'number',
-  nights: 'number',
-  month: 'number',
-  includesWeekend: 'boolean',
-  city: 'text',
-  minPrice: 'number',
-  maxPrice: 'number',
-  minBedrooms: 'number',
-  radiusKm: 'number',
-  propertyType: 'text',
-  amenities: 'list',
-} as const;

@@ -46,6 +46,8 @@ CSDL vẫn chạy nền sau khi tắt `npm run dev`, dùng `npm run db:stop` đ�
     apps/api/prisma          Mô hình dữ liệu và migration
     apps/web                 Giao diện Next.js
 
+Muốn đổi tiêu chí lọc, sửa một file: `apps/api/src/search/criteria.ts`.
+
 Giải thích thiết kế nằm ở [docs/kien-truc.md](docs/kien-truc.md).
 
 ## Đưa lên GitHub

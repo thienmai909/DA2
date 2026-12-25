@@ -26,3 +26,6 @@ export interface Booking {
   payments: { id: string; kind: 'DEPOSIT' | 'REFUND'; amount: number; status: string; createdAt: string }[];
   review: { rating: number; comment: string } | null;
 }
+export interface Option { value: string; label: string }
+export interface Criterion { key: string; label: string; section: string; kind: 'number' | 'select' | 'multi'; min?: number; max?: number; step?: number; options?: Option[] }
+export interface Catalogue { criteria: Criterion[]; places: { key: string; label: string; latitude: number; longitude: number }[]; sorts: Option[] }

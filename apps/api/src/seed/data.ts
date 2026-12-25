@@ -47,6 +47,7 @@ export const properties = rows.map(([title, type, city, latitude, longitude, bed
   media: [
     { kind: 'IMAGE' as const, url: `/demo/house-${image}.svg`, caption: 'Ảnh minh họa mặt trước' },
     { kind: 'IMAGE' as const, url: `/demo/house-${(image % 6) + 1}.svg`, caption: 'Ảnh minh họa sân' },
+    { kind: 'VIDEO' as const, url: '/demo/tour.mp4', caption: 'Video minh họa' },
     { kind: 'PANORAMA' as const, url: '/demo/room-360.jpg', caption: 'Ảnh 360 độ minh họa phòng khách' },
   ],
 }));

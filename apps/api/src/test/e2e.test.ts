@@ -91,7 +91,7 @@ describe('tài khoản và phân quyền', () => {
 
 describe('tìm kiếm bằng hệ luật', () => {
   it('xếp villa gia đình lên đầu và giải thích', async () => {
-    const { status, body } = await call('POST', '/search', { groupType: 'family', guests: 4, children: 1, elderly: 1 });
+    const { status, body } = await call('POST', '/search', { criteria: { groupType: 'family', guests: 4, children: 1, elderly: 1 } });
     assert.equal(status, 200);
     assert.equal(body.items[0].id, villa);
     assert.ok(body.items[0].score > body.items[1].score);
@@ -99,28 +99,42 @@ describe('tìm kiếm bằng hệ luật', () => {
     assert.ok(body.inference.trace.some((t: { rule: string }) => t.rule === 'R06'));
   });
   it('luật cứng loại căn thiếu phòng', async () => {
-    const { body } = await call('POST', '/search', { guests: 8 });
+    const { body } = await call('POST', '/search', { criteria: { guests: 8 } });
     assert.deepEqual(body.items.map((i: { id: string }) => i.id), [villa]);
     assert.equal(body.relaxed, false);
   });
   it('nới luật suy ra khi không còn căn nào, nhưng giữ lựa chọn của khách', async () => {
-    const { body } = await call('POST', '/search', { guests: 8, maxPrice: 1_000_000 });
+    const { body } = await call('POST', '/search', { criteria: { guests: 8, maxPrice: 1_000_000 } });
     assert.equal(body.relaxed, true);
     assert.deepEqual(body.items.map((i: { id: string }) => i.id), [small]);
     assert.ok(body.items[0].failed.length > 0);
-    assert.equal((await call('POST', '/search', { maxPrice: 100_000 })).body.total, 0);
+    assert.equal((await call('POST', '/search', { criteria: { maxPrice: 100_000 } })).body.total, 0);
   });
   it('lọc tiện ích và khoảng cách', async () => {
-    assert.deepEqual((await call('POST', '/search', { amenities: ['pool'] })).body.items.map((i: { id: string }) => i.id), [small]);
-    const near = await call('POST', '/search', { latitude: 11.94, longitude: 108.44, radiusKm: 5 });
+    assert.deepEqual((await call('POST', '/search', { criteria: { amenities: ['pool'] } })).body.items.map((i: { id: string }) => i.id), [small]);
+    const near = await call('POST', '/search', { latitude: 11.94, longitude: 108.44, criteria: { radiusKm: 5 } });
     assert.deepEqual(near.body.items.map((i: { id: string }) => i.id), [villa]);
-    assert.equal((await call('POST', '/search', { radiusKm: 5 })).status, 400);
+    assert.equal((await call('POST', '/search', { criteria: { radiusKm: 5 } })).status, 400);
+  });
+  it('danh mục tiêu chí đủ để giao diện tự dựng biểu mẫu', async () => {
+    const { body } = await call('GET', '/search/criteria');
+    const find = (key: string) => body.criteria.find((c: { key: string }) => c.key === key);
+    assert.deepEqual(find('city').options, [{ value: 'Đà Lạt', label: 'Đà Lạt' }]);
+    assert.equal(find('amenities').options.length, amenities.length);
+    assert.equal((await call('POST', '/search', { criteria: { khongCo: 1 } })).status, 400);
+  });
+  it('báo luật dùng sự kiện không ai cung cấp', async () => {
+    const rule = { code: 'LA1', name: 'Luật lạ', kind: 'INFER', salience: 1, enabled: true, conditions: { all: [{ fact: 'thuCung', op: 'gte', value: 1 }] }, actions: [{ type: 'assert', fact: 'coThuCung', value: true }] };
+    const { id } = (await call('POST', '/admin/rules', rule, admin)).body;
+    const { rules } = (await call('GET', '/admin/rules', undefined, admin)).body;
+    assert.deepEqual(rules.filter((r: { missingFacts: string[] }) => r.missingFacts.length).map((r: { code: string; missingFacts: string[] }) => [r.code, r.missingFacts]), [['LA1', ['thuCung']]]);
+    assert.equal((await call('DELETE', `/admin/rules/${id}`, undefined, admin)).status, 204);
   });
   it('admin sửa luật thì kết quả đổi ngay', async () => {
     const { rules } = (await call('GET', '/admin/rules', undefined, admin)).body;
-    const { id, updatedAt: _, ...r21 } = rules.find((r: { code: string }) => r.code === 'R21');
+    const { id, updatedAt: _, missingFacts: _m, ...r21 } = rules.find((r: { code: string }) => r.code === 'R21');
     assert.equal((await call('PUT', `/admin/rules/${id}`, { ...r21, enabled: false }, admin)).status, 200);
-    assert.equal((await call('POST', '/search', { guests: 8 })).body.total, 2);
+    assert.equal((await call('POST', '/search', { criteria: { guests: 8 } })).body.total, 2);
     assert.equal((await call('PUT', `/admin/rules/${id}`, { ...r21, actions: [] }, admin)).status, 400);
     await call('PUT', `/admin/rules/${id}`, r21, admin);
   });

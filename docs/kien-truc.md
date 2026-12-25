@@ -22,6 +22,22 @@ Mỗi luật chạy tối đa một lần và sự kiện đã có không bị g
 
 Bộ suy diễn được viết riêng thay vì dùng `json-rules-engine`, để kiểm soát được thứ tự luật, ghi lại vết suy luận và trình bày được thuật toán khi bảo vệ.
 
+## Thay đổi tiêu chí lọc
+
+Mọi tiêu chí nằm trong mảng `CRITERIA` ở `apps/api/src/search/criteria.ts`. Thêm, bớt hay đổi tên hiển thị một mục thì API, truy vấn CSDL và biểu mẫu trên web tự đổi theo. Ví dụ thêm diện tích tối thiểu:
+
+    { key: 'minArea', label: 'Diện tích từ (m²)', section: FILTER, kind: 'number', min: 10, max: 1000, step: 10,
+      filter: { field: 'areaM2', op: 'gte', because: 'Đủ diện tích bạn chọn' } },
+
+- Có `filter` thì căn không đạt bị loại. Không có `filter` thì tiêu chí chỉ là sự kiện cho hệ luật.
+- `key` cũng là tên sự kiện dùng trong luật. Bỏ một tiêu chí mà còn luật nhắc tới nó thì trang Bộ luật sẽ báo.
+- `field` phải là thuộc tính có trong `PROPERTY_FIELDS`. Thuộc tính hoàn toàn mới thì thêm cột ở `schema.prisma`, thêm vào `PROPERTY_FIELDS` và phần tạo `candidate` trong `search.service.ts`.
+- Tiện ích là dữ liệu trong bảng `Amenity`, thêm một dòng là hiện trên bộ lọc.
+
+## Thay giao diện
+
+Web chỉ gọi API qua `/api`, không chứa quy tắc nghiệp vụ. Có thể viết lại toàn bộ `apps/web` hoặc làm ứng dụng di động mà không sửa API. `GET /api/search/criteria` trả về mọi thứ cần để dựng biểu mẫu tìm kiếm, và mỗi đơn đặt phòng trả về sẵn danh sách `actions` mà người xem được phép bấm.
+
 ## Chống đặt trùng
 
 Đơn đặt và lịch chủ nhà khóa cùng nằm trong bảng `Occupancy`. PostgreSQL có ràng buộc `EXCLUDE` không cho hai khoảng ngày của một căn giao nhau, nên hai người bấm đặt cùng lúc thì chỉ một người thành công. Ngày trả phòng không tính là đêm đã chiếm.

@@ -9,10 +9,10 @@ import { PROPERTY_STATUS } from '@/lib/format';
 import type { Property } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 
-interface Rule { id: string; code: string; name: string; kind: 'INFER' | 'HARD' | 'SOFT'; salience: number; conditions: unknown; actions: unknown; enabled: boolean }
-interface RuleData { rules: Rule[]; vocabulary: { inputFacts: Record<string, string>; fields: Record<string, string>; operators: string[] } }
+interface Rule { id: string; code: string; name: string; kind: 'INFER' | 'HARD' | 'SOFT'; salience: number; conditions: unknown; actions: unknown; enabled: boolean; missingFacts: string[] }
+interface RuleData { rules: Rule[]; vocabulary: { inputFacts: string[]; fields: Record<string, string>; operators: string[] } }
 const KIND = { INFER: 'Suy diễn', HARD: 'Luật cứng (loại căn)', SOFT: 'Luật mềm (cộng điểm)' };
-const BLANK: Rule = { id: '', code: '', name: '', kind: 'SOFT', salience: 40, enabled: true, conditions: { all: [{ fact: 'purpose', op: 'eq', value: 'relax' }] }, actions: [{ type: 'prefer', field: 'amenities', op: 'includes', value: 'garden', weight: 10, because: 'Có sân vườn để thư giãn' }] };
+const BLANK: Rule = { id: '', code: '', name: '', kind: 'SOFT', salience: 40, enabled: true, missingFacts: [], conditions: { all: [{ fact: 'purpose', op: 'eq', value: 'relax' }] }, actions: [{ type: 'prefer', field: 'amenities', op: 'includes', value: 'garden', weight: 10, because: 'Có sân vườn để thư giãn' }] };
 
 function RuleForm({ rule, done }: { rule: Rule; done: () => void }) {
   const [error, setError] = useState('');
@@ -51,10 +51,10 @@ function Rules() {
   if (!data) return error ? <ErrorNote text={error} /> : <p className="text-mute">Đang tải…</p>;
   return (
     <div className="grid gap-2">
-      <details className="panel text-sm"><summary className="font-medium">Từ vựng dùng trong luật</summary><p className="mt-2"><b>Sự kiện đầu vào:</b> {Object.keys(data.vocabulary.inputFacts).join(', ')}</p><p><b>Thuộc tính căn:</b> {Object.keys(data.vocabulary.fields).join(', ')}</p><p><b>Phép so sánh:</b> {data.vocabulary.operators.join(', ')}</p></details>
+      <details className="panel text-sm"><summary className="font-medium">Từ vựng dùng trong luật</summary><p className="mt-2"><b>Sự kiện đầu vào:</b> {data.vocabulary.inputFacts.join(', ')}</p><p><b>Thuộc tính căn:</b> {Object.keys(data.vocabulary.fields).join(', ')}</p><p><b>Phép so sánh:</b> {data.vocabulary.operators.join(', ')}</p></details>
       {open === 'new' ? <div className="panel"><RuleForm rule={BLANK} done={done} /></div> : <button className="btn w-fit" onClick={() => setOpen('new')}>Thêm luật</button>}
       {data.rules.map((r) => <article key={r.id} className={`panel py-3! ${r.enabled ? '' : 'opacity-60'}`}>
-        <div className="flex items-center justify-between gap-2"><p className="min-w-0"><b>{r.code}</b> {r.name}<span className="block text-sm text-mute">{KIND[r.kind]}, ưu tiên {r.salience}{!r.enabled && ', đang tắt'}</span></p><button className="btn-quiet" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>Sửa</button></div>
+        <div className="flex items-center justify-between gap-2"><p className="min-w-0"><b>{r.code}</b> {r.name}<span className="block text-sm text-mute">{KIND[r.kind]}, ưu tiên {r.salience}{!r.enabled && ', đang tắt'}</span>{r.missingFacts.length > 0 && <span className="block text-sm text-clay">Không có tiêu chí hay luật nào cung cấp: {r.missingFacts.join(', ')}</span>}</p><button className="btn-quiet" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>Sửa</button></div>
         {open === r.id && <RuleForm rule={r} done={done} />}</article>)}
     </div>
   );
