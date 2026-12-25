@@ -36,7 +36,7 @@ Ghi lúc 03:40 ngày 26/12/2026. Mã nằm ở nhánh `mau-giao-dien`, chưa g�
 - Giao diện đã xem kỹ trên Edge ở cỡ điện thoại, máy tính bảng và máy tính, và xem các trang chính trên Firefox 156. Chưa thử trên Safari và điện thoại thật.
 - Có một lần chạy kiểm thử, thư viện `pg` cảnh báo hai truy vấn chạy cùng lúc trên một kết nối. Kết quả kiểm thử vẫn đúng, chưa tìm ra chỗ gây cảnh báo.
 - Tốc độ khi có vài nghìn căn thật.
-- Lúc 03:40 ngày 26/12, phần web của `npm run dev` (cổng 3000) tự tắt sau hơn hai giờ rưỡi chạy, không để lại lỗi trong nhật ký. Chạy lại rồi mở đúng các trang đó thì không tắt nữa, nên chưa biết nguyên nhân. Nếu gặp lại: bấm Ctrl+C ở cửa sổ đang chạy, chạy lại `npm run dev`, và giữ lại dòng cuối hiện trong cửa sổ đó. `scripts/dev.mjs` hiện chưa tự mở lại phần web khi nó tắt.
+- Lúc 03:40 ngày 26/12, phần web của `npm run dev` (cổng 3000) tự tắt sau hơn hai giờ rưỡi chạy, đúng lúc đang được mở bằng hai trình duyệt để kiểm tra, không để lại lỗi trong nhật ký. Chạy lại rồi mở đúng các trang đó thì không tắt nữa, nên chưa biết nguyên nhân. Nếu gặp lại: bấm Ctrl+C ở cửa sổ đang chạy, chạy lại `npm run dev`, và giữ lại dòng cuối hiện trong cửa sổ đó. `scripts/dev.mjs` hiện chưa tự mở lại phần web khi nó tắt.
 
 ## Dữ liệu thử còn trong máy
 
