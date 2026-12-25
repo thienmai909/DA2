@@ -3,6 +3,14 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public list: string[] = [message]) { super(message); }
 }
 
+const DOWN = 'Máy chủ gặp lỗi. Hãy thử lại sau ít phút.';
+/** Câu mặc định của máy chủ viết bằng tiếng Anh, đổi sang câu người dùng hiểu được */
+const PLAIN: Record<string, string> = {
+  'Internal server error': DOWN, 'Bad Request': 'Thông tin gửi đi chưa đúng. Hãy kiểm tra lại.', 'Not Found': 'Không tìm thấy nội dung này.',
+  Unauthorized: 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.', Forbidden: 'Tài khoản này không có quyền làm việc đó.', 'Forbidden resource': 'Tài khoản này không có quyền làm việc đó.',
+};
+const plainText = (status: number, text?: string) => (status === 429 ? 'Bạn thao tác hơi nhanh. Hãy đợi một phút rồi thử lại.' : !text ? DOWN : (PLAIN[text] ?? (/^Cannot [A-Z]+ \//.test(text) ? PLAIN['Not Found']! : text)));
+
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   let res: Response;
   const form = options.body instanceof FormData;
@@ -21,7 +29,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   try { data = text ? JSON.parse(text) : null; } catch { /* proxy trả về trang lỗi không phải JSON */ }
   if (!res.ok) {
     const message = (data as { message?: string | string[] } | null)?.message;
-    throw new ApiError(res.status, Array.isArray(message) ? message.join('. ') : (message ?? 'Máy chủ gặp lỗi. Hãy thử lại sau ít phút.'), Array.isArray(message) ? message : undefined);
+    throw new ApiError(res.status, Array.isArray(message) ? message.join('. ') : plainText(res.status, message), Array.isArray(message) ? message : undefined);
   }
   return data as T;
 }

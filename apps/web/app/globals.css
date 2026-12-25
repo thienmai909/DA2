@@ -81,6 +81,8 @@
   html::-webkit-scrollbar { display: none; }
   /* Đang mở hộp thoại thì trang phía sau đứng yên */
   html:has(dialog:modal) { overflow: hidden; }
+  /* Tránh để một chữ lẻ rơi xuống dòng cuối */
+  p { text-wrap: pretty; }
   body { @apply bg-(--page) text-ink antialiased; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
   h1, h2 { @apply font-display text-balance; }
   h1 { @apply text-3xl leading-tight font-extrabold sm:text-4xl; }
