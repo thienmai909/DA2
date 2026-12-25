@@ -1,7 +1,7 @@
 'use client';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useCatalogue } from '@/lib/search';
@@ -59,10 +59,9 @@ function QuickSearch() {
   );
 }
 
-export function Header() {
+export function Header({ path }: { path: string }) {
   const { user, setUser } = useSession();
   const router = useRouter();
-  const path = usePathname();
   const [open, setOpen] = useState(false);
   const [away, setAway] = useState(false); // đã cuộn khỏi đầu trang
   const [past, setPast] = useState(false); // đã cuộn qua ô tìm nhà ở trang chủ

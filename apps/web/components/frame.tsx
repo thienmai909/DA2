@@ -40,8 +40,9 @@ function OpenAtTop() {
 }
 
 /** Khung chung của mọi trang. Trang quản trị và trang chủ nhà dùng nền phẳng, không chạy hiệu ứng nào (data-calm). */
-export function Frame({ children }: { children: ReactNode }) {
-  const path = usePathname();
+export function Frame({ children, missing }: { children: ReactNode; /** Trang không tìm thấy được dựng sẵn khi chưa biết địa chỉ, nên phải vẽ giống nhau ở mọi địa chỉ */ missing?: boolean }) {
+  const real = usePathname();
+  const path = missing ? '/khong-tim-thay' : real;
   const calm = /^\/(admin|host)(\/|$)/.test(path);
   return (
     <div className="flex min-h-dvh flex-col" data-calm={calm ? '' : undefined}>
@@ -49,7 +50,7 @@ export function Frame({ children }: { children: ReactNode }) {
       <Valid />
       <Backdrop path={path} calm={calm} />
       {!calm && <Waterline />}
-      <Header />
+      <Header path={path} />
       <main className="shell flex-1 pb-20 has-[>.depths:last-child]:pb-0">{children}</main>
       <Footer calm={calm} />
     </div>
