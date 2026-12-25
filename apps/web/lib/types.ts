@@ -43,7 +43,7 @@ export interface AdOrder { id: string; code: string; name: string; days: number;
 export interface Ledger { month: string; totals: { deposits: number; ads: number; refunds: number; net: number }; rows: { id: string; kind: 'DEPOSIT' | 'AD' | 'REFUND'; amount: number; provider: string; gatewayRef: string | null; settledAt: string; bookingId: string | null; code: string; needsRefund: boolean; extra: boolean }[] }
 export interface LogEntry { id: string; action: string; target: string; detail: Record<string, unknown>; createdAt: string; actor: { fullName: string } }
 export interface Option { value: string; label: string; /** Nơi đến có thêm số căn và ảnh */ count?: number; cover?: string | null }
-export interface Criterion { key: string; label: string; section: string; kind: 'number' | 'select' | 'multi'; min?: number; max?: number; step?: number; options?: Option[] }
+export interface Criterion { key: string; label: string; section: string; kind: 'number' | 'select' | 'multi'; min?: number; max?: number; step?: number; options?: Option[]; /** Chỉ có nghĩa khi đã chọn nơi để tính khoảng cách */ needsCenter?: boolean }
 export interface Catalogue { criteria: Criterion[]; places: { key: string; label: string; latitude: number; longitude: number }[]; sorts: Option[] }
 
 export interface AdminHome { id: string; title: string; city: string; address: string; type: Property['type']; status: Property['status']; isSample: boolean; maxGuests: number; bedrooms: number; basePrice: number; weekendPrice: number | null; ratingAvg: number; ratingCount: number; hostId: string; hostName: string; hostEmail: string; cover: string | null; images: number; amenities: number; issues: string[] }

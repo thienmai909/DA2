@@ -65,7 +65,7 @@ function Card({ item, raw, first }: { item: SearchItem; raw: string; first: bool
       <p className="text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${item.distanceKm.toLocaleString('vi-VN')} km`}</p>
       <p>{item.bedrooms} phòng ngủ, tối đa {item.maxGuests} khách, {item.areaM2} m²</p>
       <Rating avg={item.ratingAvg} count={item.ratingCount} />
-      {item.reasons.length > 0 && <ul className="mt-2 text-sm">{item.reasons.slice(0, 3).map((r) => <li key={r.text}><span aria-hidden="true" className="font-bold text-sea">✓</span> {r.text}{r.points !== undefined && <span className="text-mute">{"\u00a0"}+{r.points}</span>}</li>)}</ul>}
+      {item.reasons.length > 0 && <ul className="mt-2 text-sm">{item.reasons.slice(0, 3).map((r) => <li key={r.text} className="flex gap-1.5"><span aria-hidden="true" className="font-bold text-sea">✓</span><span>{r.text}{r.points !== undefined && <span className="text-mute">{"\u00a0"}+{r.points}</span>}</span></li>)}</ul>}
       {item.failed.length > 0 && <p className="mt-1 text-sm text-coral-ink">Chưa đạt: {item.failed.join(', ')}</p>}
       {lacks.length > 0 && <p className="mt-1 text-sm text-mute">Chưa có: {lacks.slice(0, 2).join('; ')}</p>}
       <p className="mt-2"><b className="text-xl">{money(item.nightlyPrice)}</b> mỗi đêm{item.total !== null && <span className="block text-sm text-mute">Cả kỳ nghỉ: {money(item.total)}</span>}</p>

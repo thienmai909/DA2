@@ -4,8 +4,9 @@ import type { BookingStatus, Property } from '@/lib/types';
 
 export const ErrorNote = ({ text }: { text: string }) => (text ? <p role="alert" className="rounded-2xl bg-coral-soft px-4 py-3 text-sm text-coral-ink">{text}</p> : null);
 
-export function StatusTag({ status }: { status: BookingStatus }) {
-  const waiting = ['PENDING_DEPOSIT', 'DEPOSIT_PAID', 'REFUND_PENDING'].includes(status);
+/** Màu cam là việc đang chờ chính người xem. Với khách chỉ có bước đặt cọc; chờ xác nhận và chờ hoàn tiền là việc của chủ nhà và web. */
+export function StatusTag({ status, guest }: { status: BookingStatus; guest?: boolean }) {
+  const waiting = status === 'PENDING_DEPOSIT' || (!guest && ['DEPOSIT_PAID', 'REFUND_PENDING'].includes(status));
   const closed = ['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(status);
   return <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${waiting ? 'bg-coral-soft text-coral-ink' : closed ? 'bg-foam text-mute' : 'bg-pale text-ink'}`}>{STATUS[status]}</span>;
 }

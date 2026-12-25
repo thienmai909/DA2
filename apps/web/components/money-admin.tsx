@@ -76,7 +76,7 @@ export function LedgerView() {
 }
 
 const text = (v: unknown): string => (v === null ? 'không có' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.values(v as object).map(text).join(' / ') : typeof v === 'boolean' ? (v ? 'bật' : 'tắt') : typeof v === 'number' ? new Intl.NumberFormat('vi-VN').format(v) : String(v));
-const FIELD: Record<string, string> = { from: 'Trước', to: 'Sau', month: 'Tháng', payable: 'Số tiền', bookings: 'Đơn', note: 'Ghi chú', refundAmount: 'Tiền hoàn', amount: 'Số tiền' };
+const FIELD: Record<string, string> = { changed: 'Đã đổi', from: 'Trước', to: 'Sau', month: 'Tháng', payable: 'Số tiền', bookings: 'Đơn', note: 'Ghi chú', refundAmount: 'Tiền hoàn', amount: 'Số tiền' };
 export function Logs() {
   const { data, error } = useLoad<LogEntry[]>('/admin/logs');
   return (

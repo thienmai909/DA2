@@ -2,7 +2,8 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Require } from '@/components/session';
-import { ErrorNote } from '@/components/ui';
+import { Missing } from '@/components/missing';
+import { ErrorNote, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useLoad } from '@/lib/use-load';
@@ -21,7 +22,7 @@ function Mock() {
       router.replace(back);
     } catch (e) { setError(errorText(e)); setBusy(false); }
   }
-  if (!data) return loadError ? <ErrorNote text={loadError} /> : <p className="text-mute">Đang tải…</p>;
+  if (!data) return loadError ? <Missing title="Không mở được giao dịch" text={loadError} /> : <div className="pt-8"><Loading rows={3} /></div>;
   return (
     <div className="panel mx-auto mt-10 grid w-full max-w-md gap-4 shadow-mid">
       <h1>Cổng thanh toán giả lập</h1>

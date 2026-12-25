@@ -135,7 +135,7 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
       </Section>
       <Section title="Ảnh và video" text="Ảnh đầu tiên là ảnh đại diện. Kéo ảnh để đổi thứ tự."><PhotoPicker shots={shots} change={(f) => { touch(); setShots(f); }} /></Section>
       {!!(done ?? initial)?.issues?.length && <Issues list={(done ?? initial)!.issues!} />}
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-3 pl-5 shadow-high">
+      <div className="form-bar sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card p-3 pl-5 shadow-high">
         <div className="min-w-0 flex-1">{hosts && <label className="flex cursor-pointer items-center gap-2.5"><input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />Cho khách thấy ngay</label>}
           {error ? <p role="alert" className="text-coral-ink">{error}</p> : done ? <p role="status" className="font-medium">Đã lưu thay đổi</p> : null}</div>
         <div className="flex gap-2"><Link href={back} className="btn-quiet">{done ? 'Về danh sách' : 'Hủy'}</Link><button className="btn" disabled={busy || waiting}>{waiting ? 'Đang tải ảnh…' : busy ? 'Đang lưu…' : initial ? 'Lưu thay đổi' : hosts ? 'Thêm căn' : 'Gửi duyệt'}</button></div>

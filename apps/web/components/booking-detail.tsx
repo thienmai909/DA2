@@ -4,9 +4,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import { ask } from '@/lib/ask';
-import { ACTION, date, dateTime, money, percent, STATUS } from '@/lib/format';
+import { ACTION, date, dateTime, money, percent, place, STATUS } from '@/lib/format';
 import type { Booking, BookingAction, BookingStatus } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
+import { Missing } from './missing';
 import { Photo } from './photo';
 import { Select } from './select';
 import { ErrorNote, Loading } from './ui';
@@ -86,7 +87,7 @@ export function BookingDetail() {
   // Mỗi vai trò xem đơn trong khu vực của mình, để menu và nền đúng chỗ
   const home = b ? `${AREA[b.viewer]}/bookings/${id}` : '';
   useEffect(() => { if (home && location.pathname !== home) router.replace(home); }, [home, router]);
-  if (!b) return loadError ? <ErrorNote text={loadError} /> : <Loading />;
+  if (!b) return loadError ? <Missing title="Không mở được đơn này" text={loadError}><Link href="/bookings" className="btn">Về danh sách đơn</Link></Missing> : <div className="pt-8"><Loading /></div>;
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -120,10 +121,10 @@ export function BookingDetail() {
     <div className="grid gap-5">
       <header className="panel flex items-center gap-4 p-3! sm:gap-6 sm:p-4!">
         <Link href={`/properties/${b.property.id}`} className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-foam sm:size-32" tabIndex={-1} aria-hidden="true"><Photo src={b.property.cover} sizes="128px" first /></Link>
-        <div className="min-w-0"><h1 className="text-2xl! sm:text-4xl!"><Link href={`/properties/${b.property.id}`} className="hover:text-sea">{b.property.title}</Link></h1><p className="mt-1 text-mute">{b.property.address}{!b.property.address.includes(b.property.city) && `, ${b.property.city}`}</p><div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><Code code={b.code} /><span className="text-sm text-mute max-sm:hidden">Đặt lúc {dateTime(b.createdAt)}</span></div></div>
+        <div className="min-w-0"><h1 className="text-2xl! sm:text-4xl!"><Link href={`/properties/${b.property.id}`} className="hover:text-sea">{b.property.title}</Link></h1><p className="mt-1 text-mute">{place(b.property)}</p><div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><Code code={b.code} /><span className="text-sm text-mute max-sm:hidden">Đặt lúc {dateTime(b.createdAt)}</span></div></div>
       </header>
 
-      <section aria-label="Tình trạng đơn" className={`grid gap-5 rounded-3xl p-5 sm:p-6 ${urgent ? 'bg-coral-soft' : closed ? 'bg-foam' : 'bg-pale'}`}>
+      <section aria-label="Tình trạng đơn" className={`grid gap-5 rounded-3xl p-5 sm:p-6 ${urgent ? 'warm' : closed ? 'bg-foam' : 'bg-pale'}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4"><div className="max-w-[60ch]" role="status"><h2 className={urgent ? 'text-coral-ink' : ''}>{STATUS[b.status]}</h2><p className="mt-1">{nextStep(b)}</p></div>
           {b.status === 'PENDING_DEPOSIT' && guest && <button type="button" className="btn-go min-h-13! px-8! text-lg" disabled={busy} onClick={pay}>Đặt cọc {money(b.depositAmount)}</button>}
           {main.length > 0 && <div className="flex flex-wrap gap-2">{main.map((a) => <button key={a} type="button" className="btn min-h-12!" disabled={busy} onClick={() => act(a)}>{ACTION[a]}</button>)}</div>}</div>

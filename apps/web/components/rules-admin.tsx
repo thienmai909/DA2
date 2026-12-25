@@ -48,8 +48,9 @@ function RuleForm({ rule, words, done, close }: { rule: Rule; words: RuleVocabul
   );
 }
 
+const first = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 /** Thử một nhu cầu ngay tại chỗ: luật nào được dùng, căn nào đứng đầu và vì sao. */
-function Try() {
+function Try({ rules, words }: { rules: Rule[]; words: RuleVocabulary }) {
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,7 @@ function Try() {
       </form>
       <ErrorNote text={error} />
       {result && <div className="grid gap-6 border-t border-line pt-4 lg:grid-cols-2">
-        <div><h3 className="font-semibold">{result.inference?.trace.length ?? 0} luật được dùng</h3><ol className="mt-2 grid gap-2.5 text-sm">{result.inference?.trace.map((s) => <li key={s.step}><b>{s.rule}</b> {s.name}{s.effects.length > 0 && <span className="block text-mute">{s.effects.join('; ')}</span>}</li>)}</ol></div>
+        <div><h3 className="font-semibold">{result.inference?.trace.length ?? 0} luật được dùng</h3><ol className="mt-2 grid gap-2.5 text-sm">{result.inference?.trace.map((s) => { const r = rules.find((x) => x.code === s.rule); return <li key={s.step}><b>{s.rule}</b> {s.name}{r && <span className="block text-mute">{first(explain(r, words).then.join('; '))}</span>}</li>; })}</ol></div>
         <div><h3 className="font-semibold">{result.total} căn phù hợp{result.relaxed && ', đã nới bớt luật bắt buộc'}</h3><ol className="mt-2 grid gap-2.5 text-sm">{result.items.filter((i) => !i.sponsored).slice(0, 5).map((i) => <li key={i.id}><Link className="font-semibold underline decoration-cadet underline-offset-4 hover:text-sea" href={`/properties/${i.id}`}>{i.title}</Link> {i.score !== null && `${Math.round(i.score)}%`}<span className="block text-mute">{i.reasons.slice(0, 4).map((r) => `${r.text}${r.points ? ` (${Math.round(r.points)} điểm)` : ''}`).join(', ')}</span></li>)}</ol></div>
       </div>}
     </section>
@@ -113,7 +114,7 @@ export function RulesAdmin() {
       <div className="grid gap-8">
         <ErrorNote text={health.error || error} />
         {health.data ? <Health data={health.data} show={show} /> : !health.error && <Loading rows={3} />}
-        <Try />
+        {data && <Try rules={data.rules} words={data.vocabulary} />}
         <section ref={list}><div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl!">Bộ luật</h2><p className="text-mute">Thay đổi có hiệu lực ngay cho lần tìm tiếp theo.</p></div>{open !== 'new' && <button type="button" className="btn" onClick={() => setOpen('new')}>Thêm luật</button>}</div>
           {open === 'new' && data && <div className="panel mb-4"><RuleForm rule={BLANK} words={data.vocabulary} done={done} close={() => setOpen('')} /></div>}
           <div role="group" aria-label="Loại luật" className="mb-3 flex flex-wrap gap-2">{([['', 'Tất cả'], ...Object.entries(KIND)] as [Rule['kind'] | '', string][]).map(([k, label]) => <button key={label} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{label}{data && <span className="ml-2 text-sm opacity-80">{k ? data.rules.filter((r) => r.kind === k).length : data.rules.length}</span>}</button>)}</div>

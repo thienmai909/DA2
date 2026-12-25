@@ -1,11 +1,16 @@
 import type { BookingAction, BookingStatus } from './types';
 
-export const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
+/** Dấu cách không ngắt dòng, để ký hiệu ₫ luôn đi cùng con số */
+export const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + '\u00a0₫';
 export const percent = (n: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(n) + '%';
 export const date = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+/** Khoảng ngày viết gọn: 13 đến 15/02/2027, hoặc 30/01 đến 02/02/2027 khi khác tháng */
+export const span = (from: string, to: string) => { const [a, b] = [date(from), date(to)]; return `${a.slice(2) === b.slice(2) ? a.slice(0, 2) : a.slice(5) === b.slice(5) ? a.slice(0, 5) : a} đến ${b}`; };
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 /** Ví dụ 02:54, 26/12/2026 */
 export const dateTime = (iso: string) => { const p = Object.fromEntries(CLOCK.formatToParts(new Date(iso)).map((x) => [x.type, x.value])); return `${p.hour}:${p.minute}, ${p.day}/${p.month}/${p.year}`; };
+/** Địa chỉ kèm thành phố, không lặp lại khi địa chỉ đã có tên thành phố */
+export const place = (p: { address: string; city: string }) => (p.address.includes(p.city) ? p.address : `${p.address}, ${p.city}`);
 export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 

@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef } from 're
 import { Footer } from './footer';
 import { Header } from './header';
 import { Backdrop, Waterline } from './motion-bg';
+import { Valid } from './valid';
 
 /**
  * Bấm liên kết thì trang mở ra luôn ở đầu, kể cả khi bấm lại liên kết của trang đang xem.
@@ -45,6 +46,7 @@ export function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col" data-calm={calm ? '' : undefined}>
       <Suspense><OpenAtTop /></Suspense>
+      <Valid />
       <Backdrop path={path} calm={calm} />
       {!calm && <Waterline />}
       <Header />

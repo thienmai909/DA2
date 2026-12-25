@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
-import { date, money } from '@/lib/format';
+import { date, money, span } from '@/lib/format';
 import { plain } from '@/lib/text';
 import type { Booking, BookingStatus } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
@@ -19,8 +19,8 @@ export function BookingList({ path, area = '', empty, showGuest, children }: { p
       <li key={b.id} className="rise"><Link href={`${area}/bookings/${b.id}`} className="lift flex items-center gap-4 rounded-3xl bg-card p-3 pr-4 sm:pr-6">
         <span className="relative size-18 shrink-0 overflow-hidden rounded-2xl bg-foam sm:size-20"><Photo src={b.property.cover} sizes="80px" /></span>
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <span className="min-w-0"><b className="block font-display text-xl leading-tight">{b.property.title}</b><span className="block">{date(b.checkIn)} đến {date(b.checkOut)}, {b.guests} khách</span><span className="block text-sm text-mute">{b.code}{showGuest && `, ${b.guest.fullName}`}</span></span>
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1"><b className="whitespace-nowrap">{money(b.total)}</b><StatusTag status={b.status} /></span>
+          <span className="min-w-0"><b className="block font-display text-xl leading-tight">{b.property.title}</b><span className="block">{span(b.checkIn, b.checkOut)}</span><span className="block text-sm text-mute">{showGuest && `${b.guest.fullName}, `}{b.guests} khách, mã {b.code}</span></span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1"><b className="whitespace-nowrap">{money(b.total)}</b><StatusTag status={b.status} guest={!area} /></span>
         </span>
       </Link></li>
     ))}</ul>
