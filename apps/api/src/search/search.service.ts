@@ -4,8 +4,9 @@ import { isWeekendNight, quote } from '../common/pricing.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { infer } from '../knowledge/engine.js';
-import { failedCriteria, score } from '../knowledge/scoring.js';
+import { rank } from '../knowledge/scoring.js';
 import type { Candidate, Rule } from '../knowledge/types.js';
+import { validateRule } from '../knowledge/validate.js';
 import { activeOverlap, propertyInclude, toView } from '../properties/properties.service.js';
 import { CRITERIA, parseCriteria, PLACES, SORTS } from './criteria.js';
 import { boundingBox, distanceKm, type Point } from './geo.js';
@@ -14,23 +15,30 @@ import type { NeedsDto, SearchDto } from './search.dto.js';
 
 const PAGE_SIZE = 12;
 const MAX_ADS = 2;
+const rankFields = {
+  id: true, type: true, city: true, latitude: true, longitude: true, bedrooms: true, beds: true, bathrooms: true, maxGuests: true, areaM2: true,
+  basePrice: true, weekendPrice: true, cleaningFee: true, depositPercent: true, ratingAvg: true, ratingCount: true, amenities: { select: { amenityCode: true } },
+} satisfies Prisma.PropertySelect;
 
 @Injectable()
 export class SearchService {
   constructor(private db: PrismaService) {}
 
   async activeRules(): Promise<Rule[]> {
-    // Luật đã được validateRule kiểm tra khi lưu nên có thể ép kiểu JSON
-    return (await this.db.rule.findMany({ where: { enabled: true } })) as unknown as Rule[];
+    // Luật đã được kiểm tra khi lưu. Kiểm tra lại để một luật bị sửa hỏng thẳng trong CSDL không làm sập tìm kiếm.
+    return ((await this.db.rule.findMany({ where: { enabled: true } })) as unknown as Rule[]).filter((r) => validateRule(r).length === 0);
   }
 
   /** Mọi thứ giao diện cần để tự dựng biểu mẫu tìm kiếm. */
   async catalogue() {
-    const [cities, amenities] = await Promise.all([
-      this.db.property.findMany({ where: { status: 'APPROVED' }, distinct: ['city'], select: { city: true }, orderBy: { city: 'asc' } }),
+    const [cities, covers, amenities] = await Promise.all([
+      this.db.property.groupBy({ by: ['city'], where: { status: 'APPROVED' }, _count: true, orderBy: { city: 'asc' } }),
+      // Mỗi nơi lấy ảnh đầu của căn được đánh giá cao nhất
+      this.db.$queryRaw<{ city: string; url: string }[]>`SELECT DISTINCT ON (p."city") p."city", m."url" FROM "Property" p JOIN "Media" m ON m."propertyId" = p."id" AND m."kind" = 'IMAGE' WHERE p."status" = 'APPROVED' ORDER BY p."city", p."ratingAvg" DESC, p."ratingCount" DESC, p."id", m."sort"`,
       this.db.amenity.findMany({ orderBy: [{ group: 'asc' }, { name: 'asc' }] }),
     ]);
-    const lists = { cities: cities.map(({ city }) => ({ value: city, label: city })), amenities: amenities.map((a) => ({ value: a.code, label: a.name })) };
+    const cover = new Map(covers.map((c) => [c.city, c.url]));
+    const lists = { cities: cities.map(({ city, _count: count }) => ({ value: city, label: city, count, cover: cover.get(city) ?? null })), amenities: amenities.map((a) => ({ value: a.code, label: a.name })) };
     return {
       criteria: CRITERIA.map(({ filter: _, ...c }) => (c.kind !== 'number' && typeof c.options === 'string' ? { ...c, options: lists[c.options] } : c)),
       places: PLACES,
@@ -78,10 +86,10 @@ export class SearchService {
       ...(center && typeof radius === 'number' && boundingBox(center, radius)),
       ...(stay && { occupancies: { none: activeOverlap(stay.from, stay.to) } }),
     };
-    const rows = await this.db.property.findMany({ where, include: propertyInclude });
+    const rows = await this.db.property.findMany({ where, select: rankFields });
 
-    // Bước 2: tính các giá trị phụ thuộc yêu cầu rồi áp tiêu chí khách chọn
-    const candidates = rows.map((row) => {
+    // Bước 2: tính các giá trị phụ thuộc yêu cầu
+    const items = rows.map((row) => {
       const price = stay ? quote(row, stay.from, stay.nights) : null;
       const nightlyPrice = price?.nightlyPrice ?? row.basePrice;
       const distance = center ? Math.round(distanceKm(center, row) * 10) / 10 : undefined;
@@ -95,28 +103,21 @@ export class SearchService {
         ...(row.ratingCount > 0 && { ratingAvg: row.ratingAvg }),
         ratingCount: row.ratingCount,
       };
-      return { row, candidate, nightlyPrice, total: price?.total ?? null, distance: distance ?? null };
-    }).filter((c) => failedCriteria(c.candidate, chosen).length === 0);
-
-    // Bước 3: luật cứng do hệ suy ra. Nếu loại hết thì nới các luật này, nhưng không bao giờ nới lựa chọn của khách.
-    const evaluated = candidates.map((c) => ({ ...c, failed: failedCriteria(c.candidate, inference.hard) }));
-    const strict = evaluated.filter((c) => c.failed.length === 0);
-    const relaxed = strict.length === 0 && evaluated.length > 0;
-
-    // Bước 4: chấm điểm bằng luật mềm và xếp hạng
-    const ranked = (relaxed ? evaluated : strict).map((c) => ({ ...c, ...score(c.candidate, inference.soft) }));
-    const byScore = (a: (typeof ranked)[number], b: (typeof ranked)[number]) =>
-      a.failed.length - b.failed.length || (b.score ?? 0) - (a.score ?? 0) || b.row.ratingAvg - a.row.ratingAvg || a.nightlyPrice - b.nightlyPrice || (a.row.id < b.row.id ? -1 : 1);
-    ranked.sort((a, b) => {
-      if (sort === 'price') return a.nightlyPrice - b.nightlyPrice || byScore(a, b);
-      if (sort === 'distance') return (a.distance ?? 0) - (b.distance ?? 0) || byScore(a, b);
-      if (sort === 'rating') return b.row.ratingAvg - a.row.ratingAvg || byScore(a, b);
-      return byScore(a, b);
+      return { id: row.id, candidate, nightlyPrice, ratingAvg: row.ratingAvg, total: price?.total ?? null, distance: distance ?? null };
     });
 
-    const ads = dto.ads === false ? new Set<string>() : await this.sponsored(ranked.filter((c) => c.failed.length === 0).map((c) => c.row.id));
+    // Bước 3 và 4: áp lựa chọn của khách, luật cứng, rồi chấm điểm bằng luật mềm. Xem knowledge/scoring.ts
+    const { ranked, relaxed } = rank(items, chosen, inference);
+    // sort giữ nguyên thứ tự phù hợp khi hai căn bằng nhau
+    if (sort === 'price') ranked.sort((a, b) => a.item.nightlyPrice - b.item.nightlyPrice);
+    if (sort === 'distance') ranked.sort((a, b) => (a.item.distance ?? 0) - (b.item.distance ?? 0));
+    if (sort === 'rating') ranked.sort((a, b) => b.item.ratingAvg - a.item.ratingAvg);
+
+    const ads = dto.ads === false ? new Set<string>() : await this.sponsored(ranked.filter((c) => c.failed.length === 0).map((c) => c.item.id));
     // Căn tài trợ được đưa lên đầu và gắn nhãn, điểm phù hợp giữ nguyên
-    const shown = [...ranked.filter((c) => ads.has(c.row.id)), ...ranked.filter((c) => !ads.has(c.row.id))];
+    const shown = [...ranked.filter((c) => ads.has(c.item.id)), ...ranked.filter((c) => !ads.has(c.item.id))].slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    // Chỉ đọc ảnh và mô tả của những căn hiện trên trang này
+    const details = new Map((await this.db.property.findMany({ where: { id: { in: shown.map((c) => c.item.id) } }, include: propertyInclude })).map((p) => [p.id, p]));
     const say = <T extends { text: string }>(r: T): T | { text: string } => (explain ? r : { text: r.text });
     return {
       total: ranked.length,
@@ -124,9 +125,14 @@ export class SearchService {
       pageSize: PAGE_SIZE,
       relaxed,
       ...(explain && { inference: { facts: inference.facts, trace: inference.trace, hard: [...chosen, ...inference.hard], soft: inference.soft } }),
-      items: shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ row, nightlyPrice, total, distance, score, reasons, missing, failed }) => {
-        const { description: _, media, ...view } = toView(row);
-        return { ...view, sponsored: ads.has(row.id), cover: media.find((m) => m.kind === 'IMAGE')?.url ?? null, nightlyPrice, total, distanceKm: distance, score, reasons: reasons.map(say), missing: missing.map(say), failed: failed.map((f) => f.because) };
+      items: shown.flatMap(({ item, score, reasons, missing, unknown, failed }) => {
+        const row = details.get(item.id);
+        if (!row) return [];
+        const { description: _, media, isSample: _s, ...view } = toView(row);
+        return [{
+          ...view, sponsored: ads.has(row.id), cover: media.find((m) => m.kind === 'IMAGE')?.url ?? null, nightlyPrice: item.nightlyPrice, total: item.total, distanceKm: item.distance,
+          score, reasons: reasons.map(say), missing: missing.map(say), ...(explain && { unknown }), failed: failed.map((f) => f.because),
+        }];
       }),
     };
   }

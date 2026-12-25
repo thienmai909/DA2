@@ -24,6 +24,8 @@ export const env = {
   webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
   paymentProvider: process.env.PAYMENT_PROVIDER ?? 'mock',
   vnpay: { tmnCode: process.env.VNPAY_TMN_CODE ?? '', secret: process.env.VNPAY_HASH_SECRET ?? '', url: process.env.VNPAY_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html' },
+  /** Nơi lưu ảnh tải lên. Cần sao lưu cùng CSDL. */
+  uploadDir: process.env.UPLOAD_DIR || fileURLToPath(new URL('../../../../uploads', import.meta.url)),
   holdMinutes: positiveInt('DEPOSIT_HOLD_MINUTES', 15),
 };
 

@@ -1,6 +1,8 @@
 // NƠI DUY NHẤT khai báo tiêu chí tìm kiếm.
 // Thêm, bớt hay sửa một mục ở đây thì API tự kiểm tra đầu vào, CSDL tự lọc,
 // hệ luật nhận thêm sự kiện cùng tên và biểu mẫu trên web tự đổi theo.
+import { MAX_NIGHTS } from '../common/dates.js';
+import type { Domain } from '../knowledge/lint.js';
 import type { Facts, FactValue, HardCriterion, Operator, PropertyField } from '../knowledge/types.js';
 
 export interface Option {
@@ -61,6 +63,18 @@ export type Sort = keyof typeof SORTS;
 
 /** Sự kiện hệ thống tự tính từ ngày nhận và trả phòng. */
 export const STAY_FACTS = { nights: 'number', month: 'number', includesWeekend: 'boolean' } as const;
+
+/** Miền giá trị của từng sự kiện đầu vào, để soát luật nhắc tới giá trị khách không bao giờ nhập được. */
+export const factDomains = (cities: string[], amenityCodes: string[] = []): Record<string, Domain> => ({
+  ...Object.fromEntries(CRITERIA.map((c) => [c.key, c.kind === 'number' ? { min: c.min, max: c.max } : Array.isArray(c.options) ? { values: c.options.map((o) => o.value) } : c.options === 'cities' && cities.length ? { values: cities } : c.options === 'amenities' && amenityCodes.length ? { values: amenityCodes } : null])),
+  nights: { min: 1, max: MAX_NIGHTS }, month: { min: 1, max: 12 }, includesWeekend: { boolean: true },
+});
+
+/** Tên tiếng Việt của sự kiện do luật suy ra. Sự kiện không có ở đây thì trang quản trị hiện tên luật tạo ra nó. */
+export const DERIVED_LABELS: Record<string, string> = {
+  hasChildren: 'Có trẻ em', hasElderly: 'Có người lớn tuổi', largeGroup: 'Nhóm đông', longStay: 'Ở dài ngày', season: 'Mùa', multiGeneration: 'Nhiều thế hệ',
+  needSafety: 'Cần an toàn cho gia đình', needSharedSpace: 'Cần không gian chung', needKitchen: 'Cần bếp', idealBedrooms: 'Số phòng ngủ lý tưởng', nights: 'Số đêm', month: 'Tháng nhận phòng', includesWeekend: 'Có đêm cuối tuần',
+};
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 60;
 

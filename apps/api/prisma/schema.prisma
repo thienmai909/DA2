@@ -194,6 +194,8 @@ model Property {
   depositPercent Int               @default(30)
   ratingAvg      Float             @default(0)
   ratingCount    Int               @default(0)
+  /// Căn mẫu đi kèm mã nguồn, để ẩn cả loạt khi chuyển sang dữ liệu thật
+  isSample       Boolean           @default(false)
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
   amenities      PropertyAmenity[]

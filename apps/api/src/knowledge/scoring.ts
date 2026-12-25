@@ -12,7 +12,11 @@ export interface Score {
   score: number | null;
   reasons: Reason[];
   missing: Reason[];
+  /** Tiêu chí chưa chấm được vì căn thiếu dữ liệu, ví dụ căn chưa có đánh giá. Được tính nửa điểm: không coi là đạt, cũng không coi là kém. */
+  unknown: Reason[];
 }
+
+const NEUTRAL = 0.5;
 
 export const failedCriteria = (c: Candidate, hard: HardCriterion[]) => hard.filter((h) => !compare(c[h.field], h.op, h.value));
 
@@ -28,16 +32,39 @@ export function satisfaction(candidate: Candidate, s: SoftCriterion): number {
 /** Điểm = tổng (trọng số × mức thỏa mãn) / tổng trọng số, quy về thang 100. */
 export function score(candidate: Candidate, soft: SoftCriterion[]): Score {
   const total = soft.reduce((sum, s) => sum + s.weight, 0);
-  if (total === 0) return { score: null, reasons: [], missing: [] };
+  if (!(total > 0)) return { score: null, reasons: [], missing: [], unknown: [] };
   let gained = 0;
   const reasons: Reason[] = [];
   const missing: Reason[] = [];
+  const unknown: Reason[] = [];
   for (const s of soft) {
-    const part = s.weight * satisfaction(candidate, s);
+    const known = candidate[s.field] !== undefined;
+    const part = s.weight * (known ? satisfaction(candidate, s) : NEUTRAL);
     gained += part;
     const points = Math.round(((part > 0 ? part : s.weight) / total) * 100);
-    (part > 0 ? reasons : missing).push({ text: s.because, source: s.source, points });
+    (!known ? unknown : part > 0 ? reasons : missing).push({ text: s.because, source: s.source, points });
   }
   const byPoints = (a: Reason, b: Reason) => b.points - a.points;
-  return { score: Math.round((gained / total) * 100), reasons: reasons.sort(byPoints), missing: missing.sort(byPoints) };
+  return { score: Math.round((gained / total) * 100), reasons: reasons.sort(byPoints), missing: missing.sort(byPoints), unknown };
+}
+
+export interface Ranked<T> extends Score {
+  item: T;
+  /** Luật cứng mà căn chưa đạt. Chỉ khác rỗng khi phải nới luật vì không căn nào đạt hết. */
+  failed: HardCriterion[];
+}
+
+/**
+ * Lọc và xếp hạng. Lựa chọn của khách (chosen) không bao giờ được nới; luật cứng do hệ suy ra thì nới khi chúng loại hết mọi căn.
+ * Hòa điểm thì xét số sao, giá, rồi mã căn, nên cùng đầu vào luôn cho cùng thứ tự dù dữ liệu đọc lên theo thứ tự nào.
+ */
+export function rank<T extends { id: string; candidate: Candidate }>(items: T[], chosen: HardCriterion[], { hard, soft }: { hard: HardCriterion[]; soft: SoftCriterion[] }): { relaxed: boolean; ranked: Ranked<T>[] } {
+  const all = items.filter((i) => failedCriteria(i.candidate, chosen).length === 0).map((item) => ({ item, failed: failedCriteria(item.candidate, hard) }));
+  const strict = all.filter((i) => i.failed.length === 0);
+  const relaxed = strict.length === 0 && all.length > 0;
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const ranked = (relaxed ? all : strict).map((i) => ({ ...i, ...score(i.item.candidate, soft) })).sort((a, b) =>
+    a.failed.length - b.failed.length || (b.score ?? 0) - (a.score ?? 0) || num(b.item.candidate.ratingAvg) - num(a.item.candidate.ratingAvg)
+    || num(a.item.candidate.nightlyPrice) - num(b.item.candidate.nightlyPrice) || (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0));
+  return { relaxed, ranked };
 }

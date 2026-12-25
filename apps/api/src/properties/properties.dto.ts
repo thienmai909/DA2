@@ -1,33 +1,67 @@
+import { applyDecorators } from '@nestjs/common';
 import { PartialType } from '@nestjs/mapped-types';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+
+/** Giới hạn của từng thông tin, dùng chung cho kiểm tra đầu vào, tệp mẫu và tài liệu. */
+export const LIMITS = {
+  title: { label: 'Tên căn', min: 5, max: 120 },
+  description: { label: 'Mô tả', min: 20, max: 5000 },
+  address: { label: 'Địa chỉ', min: 5, max: 200 },
+  city: { label: 'Thành phố', min: 2, max: 60 },
+  bedrooms: { label: 'Phòng ngủ', min: 1, max: 30 },
+  beds: { label: 'Số giường', min: 1, max: 60 },
+  bathrooms: { label: 'Phòng tắm', min: 1, max: 30 },
+  maxGuests: { label: 'Số khách tối đa', min: 1, max: 60 },
+  areaM2: { label: 'Diện tích (m²)', min: 10, max: 10_000 },
+  basePrice: { label: 'Giá ngày thường', min: 50_000, max: 30_000_000 },
+  weekendPrice: { label: 'Giá cuối tuần', min: 50_000, max: 30_000_000 },
+  cleaningFee: { label: 'Phí dọn dẹp', min: 0, max: 5_000_000 },
+  depositPercent: { label: 'Tiền cọc (%)', min: 10, max: 100 },
+} as const;
+const vn = (n: number) => n.toLocaleString('vi-VN');
+
+const Text = (key: 'title' | 'description' | 'address' | 'city') => {
+  const { label, min, max } = LIMITS[key];
+  const message = `${label}: cần từ ${min} đến ${vn(max)} ký tự`;
+  return applyDecorators(Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.normalize('NFC').trim() : value)), IsString({ message }), Length(min, max, { message }));
+};
+const Whole = (key: Exclude<keyof typeof LIMITS, 'title' | 'description' | 'address' | 'city'>) => {
+  const { label, min, max } = LIMITS[key];
+  const message = `${label}: cần số nguyên từ ${vn(min)} đến ${vn(max)}`;
+  return applyDecorators(IsInt({ message }), Min(min, { message }), Max(max, { message }));
+};
+const Degree = (label: string, max: number) => {
+  const message = `${label}: cần số từ -${max} đến ${max}`;
+  return applyDecorators(IsNumber({}, { message }), Min(-max, { message }), Max(max, { message }));
+};
 
 export class MediaDto {
   @IsIn(['IMAGE', 'PANORAMA', 'VIDEO']) kind: 'IMAGE' | 'PANORAMA' | 'VIDEO';
-  // Chỉ nhận https hoặc file demo đi kèm web, tránh các giao thức nguy hiểm như javascript:
-  @IsString() @MaxLength(1000) @Matches(/^(https:\/\/[^\s"'<>]+|\/demo\/[\w.-]+)$/, { message: 'Đường dẫn ảnh hoặc video phải bắt đầu bằng https://' }) url: string;
-  @IsOptional() @IsString() @MaxLength(200) caption?: string;
+  // Chỉ nhận https, ảnh đã tải lên máy chủ này, hoặc file demo đi kèm web. Tránh các giao thức nguy hiểm như javascript:
+  @IsString() @MaxLength(1000) @Matches(/^(https:\/\/[^\s"'<>]+|\/demo\/[\w.-]+|\/api\/uploads\/[\da-f-]{36}\.webp)$/, { message: 'Đường dẫn ảnh hoặc video phải bắt đầu bằng https://' }) url: string;
+  @IsOptional() @IsString() @MaxLength(200, { message: 'Chú thích ảnh tối đa 200 ký tự' }) caption?: string;
 }
 
 export class PropertyDto {
-  @IsString() @Length(5, 120) title: string;
-  @IsString() @Length(20, 5000) description: string;
-  @IsIn(['HOMESTAY', 'VILLA']) type: 'HOMESTAY' | 'VILLA';
-  @IsString() @Length(5, 200) address: string;
-  @IsString() @Length(2, 60) city: string;
-  @IsNumber() @Min(-90) @Max(90) latitude: number;
-  @IsNumber() @Min(-180) @Max(180) longitude: number;
-  @IsInt() @Min(1) @Max(30) bedrooms: number;
-  @IsInt() @Min(1) @Max(60) beds: number;
-  @IsInt() @Min(1) @Max(30) bathrooms: number;
-  @IsInt() @Min(1) @Max(60) maxGuests: number;
-  @IsInt() @Min(10) @Max(10000) areaM2: number;
-  @IsInt() @Min(50_000) @Max(30_000_000) basePrice: number;
-  @IsOptional() @IsInt() @Min(50_000) @Max(30_000_000) weekendPrice?: number | null;
-  @IsInt() @Min(0) @Max(5_000_000) cleaningFee: number;
-  @IsInt() @Min(10) @Max(100) depositPercent: number;
-  @IsArray() @ArrayUnique() @ArrayMaxSize(50) @IsString({ each: true }) amenities: string[];
-  @IsArray() @ArrayMaxSize(40) @ValidateNested({ each: true }) @Type(() => MediaDto) media: MediaDto[];
+  @Text('title') title: string;
+  @Text('description') description: string;
+  @IsIn(['HOMESTAY', 'VILLA'], { message: 'Loại nhà: chọn Homestay hoặc Villa' }) type: 'HOMESTAY' | 'VILLA';
+  @Text('address') address: string;
+  @Text('city') city: string;
+  @Degree('Vĩ độ', 90) latitude: number;
+  @Degree('Kinh độ', 180) longitude: number;
+  @Whole('bedrooms') bedrooms: number;
+  @Whole('beds') beds: number;
+  @Whole('bathrooms') bathrooms: number;
+  @Whole('maxGuests') maxGuests: number;
+  @Whole('areaM2') areaM2: number;
+  @Whole('basePrice') basePrice: number;
+  @IsOptional() @Whole('weekendPrice') weekendPrice?: number | null;
+  @Whole('cleaningFee') cleaningFee: number;
+  @Whole('depositPercent') depositPercent: number;
+  @IsArray() @ArrayUnique({ message: 'Tiện ích bị lặp' }) @ArrayMaxSize(50) @IsString({ each: true }) amenities: string[];
+  @IsArray() @ArrayMaxSize(40, { message: 'Tối đa 40 ảnh và video mỗi căn' }) @ValidateNested({ each: true }) @Type(() => MediaDto) media: MediaDto[];
 }
 export class UpdatePropertyDto extends PartialType(PropertyDto, { skipNullProperties: false }) {}
 

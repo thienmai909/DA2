@@ -128,7 +128,7 @@ describe('tìm kiếm bằng hệ luật', () => {
   it('danh mục tiêu chí đủ để giao diện tự dựng biểu mẫu', async () => {
     const { body } = await call('GET', '/search/criteria');
     const find = (key: string) => body.criteria.find((c: { key: string }) => c.key === key);
-    assert.deepEqual(find('city').options, [{ value: 'Đà Lạt', label: 'Đà Lạt' }]);
+    assert.deepEqual(find('city').options, [{ value: 'Đà Lạt', label: 'Đà Lạt', count: 2, cover: null }]);
     assert.equal(find('amenities').options.length, amenities.length);
     assert.equal((await call('POST', '/search', { criteria: { khongCo: 1 } })).status, 400);
   });

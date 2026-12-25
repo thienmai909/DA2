@@ -43,8 +43,8 @@ export class PropertiesController {
   forAdmin() { return this.properties.forAdmin(); }
 
   @Roles('ADMIN') @Patch('admin/properties/:id/status')
-  setStatus(@Id() id: string, @Body() dto: StatusDto) { return this.properties.setStatus(id, dto.status); }
+  setStatus(@Id() id: string, @User() user: CurrentUser, @Body() dto: StatusDto) { return this.properties.setStatus(user.id, id, dto.status); }
 }
 
-@Module({ controllers: [PropertiesController], providers: [PropertiesService] })
+@Module({ controllers: [PropertiesController], providers: [PropertiesService], exports: [PropertiesService] })
 export class PropertiesModule {}

@@ -28,7 +28,7 @@ try {
     const created = [];
     for (const [i, p] of properties.entries()) {
       created.push(await db.property.create({
-        data: { ...p.data, hostId: hosts[i % 2]!, amenities: { create: p.amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: p.media.map((m, sort) => ({ ...m, sort })) } },
+        data: { ...p.data, isSample: true, hostId: hosts[i % 2]!, amenities: { create: p.amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: p.media.map((m, sort) => ({ ...m, sort })) } },
       }));
     }
     for (const [n, [index, rating, comment]] of reviews.entries()) {

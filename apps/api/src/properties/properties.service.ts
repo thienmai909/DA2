@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { CurrentUser } from '../auth/auth.guard.js';
+import { audit } from '../common/audit.js';
 import { addDays, daysBetween, formatDate, parseDate, parseStay, today } from '../common/dates.js';
 import { isOverlap } from '../common/db-errors.js';
 import { quote } from '../common/pricing.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { BlockDto, PropertyDto, UpdatePropertyDto } from './properties.dto.js';
+import { canonicalCity } from './quality.js';
 
 export const propertyInclude = {
   amenities: { include: { amenity: true } },
@@ -47,10 +49,16 @@ export class PropertiesService {
     return (await this.db.property.findMany({ include: propertyInclude, orderBy: [{ status: 'asc' }, { createdAt: 'desc' }], take: 200 })).map(toView);
   }
 
-  async create(hostId: string, { amenities, media, ...data }: PropertyDto) {
+  /** Thành phố viết theo một cách duy nhất, để bộ lọc không tách một nơi thành hai. */
+  private async city(name: string) {
+    return canonicalCity(name, (await this.db.property.findMany({ distinct: ['city'], select: { city: true } })).map((p) => p.city));
+  }
+
+  async create(hostId: string, { amenities, media, ...data }: PropertyDto, status: 'PENDING' | 'APPROVED' = 'PENDING') {
     await this.checkAmenities(amenities);
+    data.city = await this.city(data.city);
     const p = await this.db.property.create({
-      data: { ...data, hostId, amenities: { create: amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: media.map((m, sort) => ({ ...m, sort })) } },
+      data: { ...data, status, hostId, amenities: { create: amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: media.map((m, sort) => ({ ...m, sort })) } },
       include: propertyInclude,
     });
     return toView(p);
@@ -59,6 +67,7 @@ export class PropertiesService {
   async update(id: string, user: CurrentUser, { amenities, media, ...data }: UpdatePropertyDto) {
     await this.owned(id, user);
     if (amenities) await this.checkAmenities(amenities);
+    if (data.city) data.city = await this.city(data.city);
     const p = await this.db.property.update({
       where: { id },
       data: {
@@ -71,10 +80,14 @@ export class PropertiesService {
     return toView(p);
   }
 
-  async setStatus(id: string, status: 'APPROVED' | 'REJECTED' | 'HIDDEN') {
-    const { count } = await this.db.property.updateMany({ where: { id }, data: { status } });
-    if (!count) throw new NotFoundException('Không tìm thấy căn này');
-    return { id, status };
+  setStatus(adminId: string, id: string, status: 'APPROVED' | 'REJECTED' | 'HIDDEN') {
+    return this.db.$transaction(async (tx) => {
+      const p = await tx.property.findUnique({ where: { id }, select: { title: true, status: true } });
+      if (!p) throw new NotFoundException('Không tìm thấy căn này');
+      await tx.property.update({ where: { id }, data: { status } });
+      await audit(tx, adminId, 'property.status', p.title, { from: p.status, to: status });
+      return { id, status };
+    });
   }
 
   /** Các khoảng ngày đã kín, không kèm lý do hay thông tin khách. */
