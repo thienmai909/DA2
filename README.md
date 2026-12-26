@@ -1,4 +1,4 @@
-# Hiên Sóng: tìm và đặt homestay, villa nguyên căn
+# VivaStay: tìm và đặt homestay, villa nguyên căn
 
 Đồ án 2. Bộ lọc nâng cao dùng hệ cơ sở tri thức (luật IF-THEN, suy diễn tiến), có chấm điểm và giải thích.
 

@@ -22,7 +22,7 @@ function Strip({ area }: { area: [string, string] }) {
   const promo = PROMOS[at];
   return (
     <div className="shell bg-abyss text-white">
-      <div className="flex h-11 items-center justify-between gap-6 text-base md:h-9.5">
+      <div className="flex h-11 items-center justify-between gap-6 text-sm md:h-9.5">
         <div className="relative h-full min-w-0 flex-1 overflow-hidden" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
           <AnimatePresence initial={false}>
             {promo && <motion.div key={at} initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }} className="absolute inset-0"><Link href={promo.href} className="flex h-full items-center transition-colors hover:text-go"><span className="truncate"><span className="sm:hidden">{promo.short}</span><span className="max-sm:hidden">{promo.text}</span></span></Link></motion.div>}
@@ -46,7 +46,7 @@ export function VivaHeader({ path }: { path: string }) {
       <Strip area={area} />
       <header className="shell sticky top-0 z-30 border-b border-line bg-(--head) backdrop-blur-md">
         <nav aria-label="Chính" className="flex h-16 items-center gap-2 whitespace-nowrap md:h-17.5">
-          <Link href="/" className="mr-auto shrink-0 rounded-lg text-sea"><Logo className="sm:text-[1.7rem]" /></Link>
+          <Link href="/" className="mr-auto flex h-12 shrink-0 items-center rounded-lg"><Logo className="text-(--logo-name) sm:text-[1.75rem]" /></Link>
           <ul className="hidden items-center gap-1 md:flex lg:gap-2">
             {main.map(([text, href]) => <li key={href}><Link href={href} aria-current={isOn(path, href) ? 'page' : undefined} className="relative flex min-h-12 items-center px-2.5 font-bold transition-colors hover:text-sea aria-[current=page]:text-sea lg:px-3">{text}{count(href)}{isOn(path, href) && <motion.span layoutId="muc-dang-mo" className="absolute inset-x-2.5 bottom-1 h-0.5 rounded-full bg-sea lg:inset-x-3" />}</Link></li>)}
           </ul>
@@ -55,7 +55,7 @@ export function VivaHeader({ path }: { path: string }) {
             {user === null && <Link href="/login" aria-current={/^\/(login|register)$/.test(path) ? 'page' : undefined} className="btn max-md:hidden">Đăng nhập</Link>}
             {user === undefined && <span className="h-11 w-11" />}
             {user !== undefined && <button ref={trigger} type="button" aria-expanded={open} aria-controls="menu-tai-khoan" aria-label={user ? `Tài khoản ${user.fullName}` : 'Mở menu'} onClick={() => setOpen(!open)} className={`grid size-11 place-items-center rounded-xl hover:bg-foam ${user ? '' : 'md:hidden'}`}>
-              {user ? <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-act font-display text-xl font-bold text-on-act">{user.fullName.trim().split(/\s+/).at(-1)![0]}</span>
+              {user ? <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-act text-xl font-bold uppercase text-on-act">{user.fullName.trim().split(/\s+/).at(-1)![0]}</span>
                 : <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>}
             </button>}
             <AnimatePresence>

@@ -43,7 +43,7 @@ function Host() {
         {data?.length === 0 && <Empty text="Bạn chưa đăng căn nào. Căn mới được duyệt trước khi hiện cho khách."><Link className="btn" href="/host/properties/new">Đăng căn đầu tiên</Link></Empty>}
         {data?.map((p) => <article key={p.id} className="rise rounded-3xl bg-card p-3 shadow-low"><div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <span className="relative size-18 shrink-0 overflow-hidden rounded-2xl bg-foam sm:size-20"><Photo src={p.media.find((m) => m.kind === 'IMAGE')?.url ?? null} sizes="80px" /></span>
-          <div className="min-w-0 flex-1"><Link className="font-display text-xl leading-tight font-bold transition-colors hover:text-sea" href={`/properties/${p.id}`}>{p.title}</Link><p>{p.city}, <span className="whitespace-nowrap">{money(p.basePrice)} / đêm</span></p><p className="mt-1"><HomeTag status={p.status} /></p></div>
+          <div className="min-w-0 flex-1"><Link className="name transition-colors hover:text-sea" href={`/properties/${p.id}`}>{p.title}</Link><p>{p.city}, <span className="whitespace-nowrap">{money(p.basePrice)} / đêm</span></p><p className="mt-1"><HomeTag status={p.status} /></p></div>
           <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1 sm:pr-2"><Link className="btn-quiet" href={`/host/properties/${p.id}`}>Sửa</Link><button className="btn-quiet" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? '' : p.id)}>Khóa lịch</button></div></div>
           {open === p.id && <div className="mt-3 border-t border-line px-2 pb-2"><Blocks id={p.id} /></div>}</article>)}
       </section>

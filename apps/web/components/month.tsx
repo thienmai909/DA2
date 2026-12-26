@@ -11,5 +11,5 @@ export const MonthSelect = ({ value, onChange }: { value: string; onChange: (v: 
 
 /** Dãy con số đầu báo cáo. */
 export function Figures({ items }: { items: [string, string, string?][] }) {
-  return <dl className="panel grid gap-x-8 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">{items.map(([k, v, hint]) => <div key={k}><dt className="text-sm text-mute">{k}</dt><dd className="font-display text-2xl font-bold">{v}</dd>{hint && <dd className="text-sm text-mute">{hint}</dd>}</div>)}</dl>;
+  return <dl className="panel grid gap-x-8 gap-y-4 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">{items.map(([k, v, hint]) => <div key={k}><dt className="text-sm text-mute">{k}</dt><dd className="text-2xl font-bold">{v}</dd>{hint && <dd className="text-sm text-mute">{hint}</dd>}</div>)}</dl>;
 }

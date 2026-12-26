@@ -105,7 +105,7 @@ export function Chosen({ f }: { f: Filters }) {
   const drop = (k: string, v: string) => (f.all(k).length > 1 ? f.toggle(k, v) : k === 'place' ? f.patch({ place: '', radiusKm: '' }) : f.set(k, ''));
   return (
     <div role="group" aria-label="Tiêu chí đang chọn" className="flex flex-wrap items-center gap-2">
-      {chosen.map(([k, v]) => <button key={k + v} type="button" aria-label={`Bỏ ${name(k, v)}`} onClick={() => drop(k, v)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-pale px-4 text-base hover:bg-line md:min-h-10">{name(k, v)}<span aria-hidden="true" className="text-xl leading-none">×</span></button>)}
+      {chosen.map(([k, v]) => <button key={k + v} type="button" aria-label={`Bỏ ${name(k, v)}`} onClick={() => drop(k, v)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-pale px-4 text-sm hover:bg-line md:min-h-10">{name(k, v)}<span aria-hidden="true" className="text-xl leading-none">×</span></button>)}
       <button type="button" className="min-h-11 px-2 font-bold text-sea underline underline-offset-4 md:min-h-10" onClick={f.clear}>Xóa hết</button>
     </div>
   );

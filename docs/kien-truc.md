@@ -45,10 +45,12 @@ Mọi tiêu chí nằm trong mảng `CRITERIA` ở `apps/api/src/search/criteria
 
 Trang khách và trang quản trị dùng hai bộ màu, cùng nằm ở đầu `apps/web/app/globals.css`:
 
-- Trang khách theo mẫu VivaStay: `components/frame.tsx` đặt thuộc tính `data-viva`, màu nằm ở các khối `:root:has([data-viva])`. Trang tìm nhà và so sánh có tông tím nhạt riêng (`data-viva='tim'`). Tiêu đề Baloo 2, chữ đọc Times New Roman (máy không có thì dùng Tinos, cùng kích thước chữ), câu mời ở trang chủ Dancing Script. Đầu trang ở `components/viva-header.tsx`.
+- Trang khách theo mẫu VivaStay: `components/frame.tsx` đặt thuộc tính `data-viva`, màu nằm ở các khối `:root:has([data-viva])`. Trang tìm nhà và so sánh có tông tím nhạt riêng (`data-viva='tim'`). Đầu trang ở `components/viva-header.tsx`.
 - Trang quản trị và trang chủ nhà giữ tông xanh ngọc (`data-calm`), đầu trang ở `components/header.tsx`.
 - Bộ lọc ở `components/filters.tsx` tự dựng theo danh mục của API, bấm là lọc ngay. Căn đang so sánh lưu ở máy khách, khóa `so-sanh`, xem `lib/compare.ts`.
 - Bốn dịp đi, các nhóm căn nổi bật, bộ sưu tập và câu hỏi thường gặp khai báo ở đầu `app/(web)/page.tsx`. Đổi chính sách cọc hay hủy thì sửa cả câu trả lời ở đó.
+
+Phông chữ dùng chung cho cả web, khai báo ở `app/layout.tsx`: Baloo 2 cho logo và tiêu đề (`h1`, `h2`), Tinos cho mọi chữ còn lại, Dancing Script chỉ cho câu mời ở trang chủ. Tinos cùng dáng với Times New Roman; đừng gọi thẳng tên Times New Roman vì Android tự thay bằng phông khác. Tên căn trong danh sách dùng class `name`. Ngôi sao dùng `Star` trong `components/ui.tsx`, không gõ ký tự ★ vì phông không có ký tự này.
 
 Cả hai bộ đều có theme sáng và theme tối (`[data-theme='dark']`); lựa chọn của người dùng lưu ở `localStorage` với khóa `giao-dien`.
 

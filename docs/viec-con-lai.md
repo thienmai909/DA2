@@ -11,7 +11,6 @@ Ghi lúc 17:20 ngày 26/12/2026. Bản trước nằm ở `main` và đã có tr
 | Tỷ lệ hoa hồng | 10% tiền phòng, không tính phí dọn dẹp, có mức riêng cho từng chủ nhà | Quản trị, trang Hoa hồng |
 | Giá quảng cáo | 7 ngày 199.000 ₫, 14 ngày 349.000 ₫, 30 ngày 599.000 ₫ | Quản trị, trang Quảng cáo |
 | Hoàn cọc khi khách hủy | Trước 7 ngày hoàn đủ, từ 3 đến 6 ngày hoàn một nửa, muộn hơn không hoàn | `refundFor` trong `apps/api/src/bookings/state-machine.ts`, và các câu nói về chính sách trên web |
-| Tên và logo | Hiên Sóng, giữ khi đổi sang mẫu VivaStay. Có đổi theo chủ sở hữu không? | `apps/web/lib/site.ts`, `apps/web/components/logo.tsx` |
 | Thông tin liên hệ ở chân trang | Số điện thoại, email, địa chỉ mẫu | `apps/web/lib/site.ts`, điền xong đổi `sample` thành `false` |
 | Số điện thoại chủ nhà | Khách thấy ngay khi có đơn, kể cả lúc chưa đặt cọc | Nên chỉ hiện sau khi đặt cọc, để hai bên không giao dịch ngoài web và làm mất hoa hồng |
 

@@ -95,7 +95,7 @@ export function Header({ path }: { path: string }) {
       <Promo />
       <header className="shell sticky top-0 z-30 h-17">
         <nav aria-label="Chính" className={`mt-2 flex h-14 items-center justify-between gap-3 rounded-full bg-card whitespace-nowrap pr-1.5 pl-4 transition-shadow duration-200 sm:pl-5 ${away ? 'shadow-high' : 'shadow-low'}`}>
-          <Link href="/" className="shrink-0 rounded-full"><Logo className="max-sm:text-[1.35rem]" /></Link>
+          <Link href="/" className="flex h-11 shrink-0 items-center rounded-lg"><Logo className="text-(--logo-name) max-sm:text-[1.45rem]" /></Link>
           <ul className="mr-auto hidden items-center md:flex lg:ml-3">
             {main.map(([text, href]) => <li key={href} className={href.includes('?') ? 'max-lg:hidden' : ''}><Link href={href} aria-current={on(href) ? 'page' : undefined} className="relative flex min-h-11 items-center px-3 font-medium hover:text-sea xl:px-3.5 aria-[current=page]:font-bold">{on(href) && <motion.span layoutId="muc-dang-mo" className="absolute inset-x-0 inset-y-1 rounded-full bg-pale" />}<span className="relative">{text}</span></Link></li>)}
           </ul>
@@ -104,7 +104,7 @@ export function Header({ path }: { path: string }) {
             {user === null && <><Link href="/login" aria-current={path === '/login' ? 'page' : undefined} className="flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-foam max-sm:hidden aria-[current=page]:font-bold">Đăng nhập</Link><Link href="/register" className="btn max-md:hidden">Đăng ký</Link></>}
             {user === undefined && <span className="h-11 w-24 max-sm:w-11" />}
             {user !== undefined && <button ref={trigger} type="button" aria-expanded={open} aria-controls="menu-tai-khoan" aria-label={user ? `Tài khoản ${user.fullName}` : 'Mở menu'} onClick={() => setOpen(!open)} className={`flex h-11 items-center gap-2 rounded-full bg-foam hover:bg-pale ${user ? 'p-1 sm:pr-3' : 'w-11 justify-center md:hidden'}`}>
-              {user ? <><span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-act font-display text-lg font-bold text-on-act">{user.fullName.trim().split(/\s+/).at(-1)![0]}</span><span className="max-w-28 truncate text-sm font-semibold max-sm:hidden">{user.fullName}</span></>
+              {user ? <><span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-act text-lg font-bold uppercase text-on-act">{user.fullName.trim().split(/\s+/).at(-1)![0]}</span><span className="max-w-28 truncate text-sm font-semibold max-sm:hidden">{user.fullName}</span></>
                 : <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 8c2.7-2.5 5.3-2.5 8 0s5.3 2.5 8 0M4 16c2.7-2.5 5.3-2.5 8 0s5.3 2.5 8 0" />}</svg>}
             </button>}
             <AnimatePresence>

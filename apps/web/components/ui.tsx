@@ -21,3 +21,7 @@ export function Pages({ page, total, size, go }: { page: number; total: number; 
   if (last === 1) return null;
   return <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between gap-3"><button type="button" className="btn-quiet" disabled={page <= 1} onClick={() => go(page - 1)}>Trang trước</button><span>Trang {page} trên {last}</span><button type="button" className="btn-quiet" disabled={page >= last} onClick={() => go(page + 1)}>Trang sau</button></nav>;
 }
+
+/* Sao vẽ bằng hình: ký tự ★ không có trong phông chữ nên mỗi máy hiện một kiểu khác nhau */
+export const Star = ({ className = '' }: { className?: string }) => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={`inline-block size-[.95em] shrink-0 align-[-.08em] ${className}`}><path d="m12 2 3 6.6 7 .8-5.2 4.8 1.4 7L12 17.7l-6.2 3.5 1.4-7L2 9.4l7-.8Z" /></svg>;
+export const Stars = ({ n, className = '' }: { n: number; className?: string }) => <span role="img" aria-label={`${n} trên 5 sao`} className={`inline-flex gap-0.5 text-coral-ink ${className}`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={i > n ? 'opacity-30' : ''} />)}</span>;

@@ -19,7 +19,7 @@ export function Gallery({ media, title }: { media: Media[]; title: string }) {
       <div className="md:hidden"><Viewer media={media} title={title} /></div>
       <div className="mosaic relative max-md:hidden" data-n={count}>
         {media.slice(0, count).map((m, i) => <button key={m.id ?? i} type="button" aria-label={`Xem lớn ảnh ${i + 1} trên ${media.length}`} onClick={() => setAt(i)}><Photo src={m.url} alt={m.caption || title} sizes={i ? '25vw' : '50vw'} /></button>)}
-        {media.length > count && <button type="button" onClick={() => setAt(0)} className="absolute! right-4 bottom-4 min-h-11 rounded-xl bg-card px-4 text-base font-bold text-ink shadow-mid hover:bg-pale">Xem cả {media.length} ảnh</button>}
+        {media.length > count && <button type="button" onClick={() => setAt(0)} className="absolute! right-4 bottom-4 min-h-11 rounded-xl bg-card px-4 text-sm font-bold text-ink shadow-mid hover:bg-pale">Xem cả {media.length} ảnh</button>}
       </div>
       {at !== null && <Big media={media} title={title} start={at} close={() => setAt(null)} />}
     </>

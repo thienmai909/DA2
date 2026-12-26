@@ -1,6 +1,6 @@
 /** Thông tin thương hiệu và liên hệ, dùng chung cho đầu trang, chân trang và tiêu đề tab. Chỉ cần sửa ở đây. */
 export const SITE = {
-  name: 'Hiên Sóng',
+  name: 'VivaStay',
   tagline: 'Homestay và villa thuê nguyên căn cho cả nhóm',
   // TODO: phone, email, address và hours đang là nội dung MẪU. Thay bằng thông tin thật rồi đổi sample thành false.
   sample: true,

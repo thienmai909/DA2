@@ -79,7 +79,7 @@ function Hero({ children }: { children: ReactNode }) {
   return (
     <div className="hero mt-3 sm:mt-5" data-paused={still ? '' : undefined}>
       {SLIDES.map((src, i) => (i === 0 || more) && <div key={src} aria-hidden="true" className="hero-photo" data-on={i === at ? '' : undefined}><Photo src={src} sizes="(min-width: 1280px) 1216px, 100vw" first={i === 0} /></div>)}
-      <button type="button" onClick={() => setStill(!still)} className="absolute top-4 right-4 flex min-h-11 items-center gap-2 rounded-full border border-white/60 bg-[#16284c]/75 px-4 text-base hover:bg-[#16284c] motion-reduce:hidden sm:top-5 sm:right-5"><svg viewBox="0 0 14 14" aria-hidden="true" className="size-3" fill="currentColor">{still ? <path d="M2 1v12l11-6z" /> : <path d="M2 1h3.500v12H2zM8.500 1H12v12H8.500z" />}</svg>{still ? 'Bật chuyển động' : 'Tạm dừng'}</button>
+      <button type="button" onClick={() => setStill(!still)} className="absolute top-4 right-4 flex min-h-11 items-center gap-2 rounded-full border border-white/60 bg-[#16284c]/75 px-4 text-sm hover:bg-[#16284c] motion-reduce:hidden sm:top-5 sm:right-5"><svg viewBox="0 0 14 14" aria-hidden="true" className="size-3" fill="currentColor">{still ? <path d="M2 1v12l11-6z" /> : <path d="M2 1h3.500v12H2zM8.500 1H12v12H8.500z" />}</svg>{still ? 'Bật chuyển động' : 'Tạm dừng'}</button>
       {children}
     </div>
   );
@@ -123,22 +123,22 @@ export default function Page() {
         <div className="hero-card">
           <TripFields trip={trip} set={setTrip} catalogue={catalogue} look="big" flow onSubmit={go}><button className="btn gap-2.5"><SearchIcon />Tìm nhà</button></TripFields>
           <div className="mt-4 grid gap-x-10 gap-y-3 border-t border-line pt-3.5 lg:grid-cols-[minmax(0,1fr)_19rem]">
-            <div role="group" aria-label="Cần có"><span className="mb-1.5 block" aria-hidden="true">Cần có</span><div className="flex min-h-11 flex-wrap gap-2">{amenities.filter((o) => QUICK.includes(o.value)).map((o) => <button key={o.value} type="button" className="chip text-base" aria-pressed={need.includes(o.value)} onClick={() => setNeed(need.includes(o.value) ? need.filter((v) => v !== o.value) : [...need, o.value])}>{o.label}</button>)}</div></div>
+            <div role="group" aria-label="Cần có"><span className="mb-1.5 block" aria-hidden="true">Cần có</span><div className="flex min-h-11 flex-wrap gap-2">{amenities.filter((o) => QUICK.includes(o.value)).map((o) => <button key={o.value} type="button" className="chip text-sm" aria-pressed={need.includes(o.value)} onClick={() => setNeed(need.includes(o.value) ? need.filter((v) => v !== o.value) : [...need, o.value])}>{o.label}</button>)}</div></div>
             <Budget value={budget} onChange={setBudget} />
           </div>
         </div>
-        <ul className="mx-3 mt-7 grid gap-4 sm:grid-cols-3 md:mx-[5%]">{[['Biết rõ tiền cọc trước', 'Phần còn lại trả khi nhận phòng'], ['Lịch được giữ khi bạn cọc', 'Không ai đặt trùng ngày của bạn'], ['Đánh giá từ khách đã ở', 'Đơn hoàn thành mới viết được']].map(([a, b]) => <li key={a} className="border-l-3 border-turquoise pl-4"><b className="block">{a}</b><span className="text-base text-mute">{b}</span></li>)}</ul>
+        <ul className="mx-3 mt-7 grid gap-4 sm:grid-cols-3 md:mx-[5%]">{[['Biết rõ tiền cọc trước', 'Phần còn lại trả khi nhận phòng'], ['Lịch được giữ khi bạn cọc', 'Không ai đặt trùng ngày của bạn'], ['Đánh giá từ khách đã ở', 'Đơn hoàn thành mới viết được']].map(([a, b]) => <li key={a} className="border-l-3 border-turquoise pl-4"><b className="block">{a}</b><span className="text-sm text-mute">{b}</span></li>)}</ul>
       </section>
       <div className="mt-4"><ErrorNote text={error} /></div>
 
       <section className="mt-10 sm:mt-14">
         <Title>Bạn đi dịp gì?</Title>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4.5">{OCCASIONS.map((o, i) => <li key={o.text}><Link href={`/tim?${o.q}`} className="occasion lift"><span className="overflow-hidden">{occasions || !catalogue ? <Photo src={covers[i]!} sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 112px" /> : null}</span><span className="block px-4 py-3.5 sm:pb-5"><b className="block text-lg leading-snug sm:text-xl">{o.text}</b><span className="mt-1 block text-base leading-snug text-white">{o.sub}</span></span></Link></li>)}</ul>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4.5">{OCCASIONS.map((o, i) => <li key={o.text}><Link href={`/tim?${o.q}`} className="occasion lift"><span className="overflow-hidden">{occasions || !catalogue ? <Photo src={covers[i]!} sizes="(min-width: 1024px) 24vw, (min-width: 640px) 45vw, 112px" /> : null}</span><span className="block px-4 py-3.5 sm:pb-5"><b className="block text-lg leading-snug sm:text-xl">{o.text}</b><span className="mt-1 block text-sm leading-snug text-white">{o.sub}</span></span></Link></li>)}</ul>
       </section>
 
       {tiles.length > 1 && <section className="mt-12 sm:mt-16">
         <Title>Điểm đến</Title>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-(--cols) lg:gap-4.5" style={{ '--cols': `repeat(${Math.max(4, tiles.length)}, minmax(0, 1fr))` } as React.CSSProperties}>{tiles.map((p) => <li key={p.value} className="max-sm:last:odd:col-span-2"><Link href={`/tim?city=${encodeURIComponent(p.value)}`} className="group block rounded-[18px] transition-transform active:scale-[0.985]"><span className="relative block h-32 overflow-hidden rounded-[14px] sm:h-auto sm:aspect-4/3 sm:rounded-[18px]"><span className="absolute inset-0 transition-transform duration-500 group-hover:scale-105"><Photo src={p.cover ?? null} sizes="(min-width: 640px) 24vw, 50vw" /></span></span><span className="block px-1 pt-2.5"><b className="block text-xl transition-colors group-hover:text-sea">{p.label}</b><span className="block text-base leading-snug text-mute">{p.count} căn{PLACES.some((x) => x.city === p.value) && `. ${p.text}`}</span></span></Link></li>)}</ul>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-(--cols) lg:gap-4.5" style={{ '--cols': `repeat(${Math.max(4, tiles.length)}, minmax(0, 1fr))` } as React.CSSProperties}>{tiles.map((p) => <li key={p.value} className="max-sm:last:odd:col-span-2"><Link href={`/tim?city=${encodeURIComponent(p.value)}`} className="group block rounded-[18px] transition-transform active:scale-[0.985]"><span className="relative block h-32 overflow-hidden rounded-[14px] sm:h-auto sm:aspect-4/3 sm:rounded-[18px]"><span className="absolute inset-0 transition-transform duration-500 group-hover:scale-105"><Photo src={p.cover ?? null} sizes="(min-width: 640px) 24vw, 50vw" /></span></span><span className="block px-1 pt-2.5"><b className="block text-xl transition-colors group-hover:text-sea">{p.label}</b><span className="block text-sm leading-snug text-mute">{p.count} căn{PLACES.some((x) => x.city === p.value) && `. ${p.text}`}</span></span></Link></li>)}</ul>
       </section>}
 
       <section className="mt-12 sm:mt-16">
@@ -153,8 +153,8 @@ export default function Page() {
       {SETS.map((s, i) => { const r = sets?.[i]; return !!r?.items.length && (
         <section key={s.title} aria-label={s.title} className={`set rise ${i % 2 ? 'set-flip mt-5' : 'mt-14 sm:mt-18'}`} style={{ '--set': s.color, '--set-mark': s.mark } as React.CSSProperties}>
           <div className="set-photo"><Photo src={r.items[0]!.cover} alt={`Ảnh ${r.items[0]!.title}`} sizes="(min-width: 896px) 45vw, 100vw" /></div>
-          <div className="min-w-0"><span className="inline-block rounded-full px-3.5 py-1 text-base font-bold text-[#16284c]" style={{ background: s.mark }}>{r.total} căn</span><h2 className="mt-3">{s.title}</h2><p className="mt-2">{s.text}</p>
-            <ul className="mt-3">{r.items.slice(0, 4).map((h) => <li key={h.id}><Link href={`/properties/${h.id}`} className="set-row group"><span className="min-w-0"><b className="block text-xl leading-snug underline-offset-4 group-hover:underline">{h.title}</b><span className="text-base opacity-85">{h.city}, {h.maxGuests} khách</span></span><b>{money(h.nightlyPrice)}</b></Link></li>)}</ul>
+          <div className="min-w-0"><span className="inline-block rounded-full px-3.5 py-1 text-sm font-bold text-[#16284c]" style={{ background: s.mark }}>{r.total} căn</span><h2 className="mt-3">{s.title}</h2><p className="mt-2">{s.text}</p>
+            <ul className="mt-3">{r.items.slice(0, 4).map((h) => <li key={h.id}><Link href={`/properties/${h.id}`} className="set-row group"><span className="min-w-0"><b className="block text-xl leading-snug underline-offset-4 group-hover:underline">{h.title}</b><span className="text-sm opacity-85">{h.city}, {h.maxGuests} khách</span></span><b>{money(h.nightlyPrice)}</b></Link></li>)}</ul>
             <Link href={`/tim?${s.q}`} className="mt-4 inline-flex min-h-11 items-center font-bold underline underline-offset-4">Xem cả {r.total} căn</Link>
           </div>
         </section>); })}
@@ -166,7 +166,7 @@ export default function Page() {
 
       {cheapest?.items[0] && <section className="bleed shell mt-14 bg-abyss py-11 text-white sm:mt-20">
         <div><h2 className="text-3xl sm:text-[2.4rem]">Đang có trên web</h2>
-          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">{([['Căn đang mở đặt', cheapest.total.toLocaleString('vi-VN')], ['Điểm đến', String(places.length)], ['Tiện ích để lọc', String(amenities.length)], ['Giá thấp nhất một đêm', money(cheapest.items[0].nightlyPrice)]] as const).map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dd className="text-2xl font-bold whitespace-nowrap text-go sm:text-3xl">{v}</dd><dt className="text-base text-mist">{k}</dt></div>)}</dl></div>
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">{([['Căn đang mở đặt', cheapest.total.toLocaleString('vi-VN')], ['Điểm đến', String(places.length)], ['Tiện ích để lọc', String(amenities.length)], ['Giá thấp nhất một đêm', money(cheapest.items[0].nightlyPrice)]] as const).map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dd className="text-2xl font-bold whitespace-nowrap text-go sm:text-3xl">{v}</dd><dt className="text-sm text-mist">{k}</dt></div>)}</dl></div>
       </section>}
 
       <section id="cau-hoi" className="mt-14 grid scroll-mt-4 gap-x-12 gap-y-4 sm:mt-20 lg:grid-cols-[1fr_2fr]">

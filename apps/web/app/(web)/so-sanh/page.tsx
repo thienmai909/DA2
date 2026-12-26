@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense, useEffect, useState } from 'react';
 import { Photo } from '@/components/photo';
-import { ErrorNote, Loading } from '@/components/ui';
+import { ErrorNote, Loading, Star } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { MAX_COMPARE, setCompare, useCompare } from '@/lib/compare';
 import { money, TYPE } from '@/lib/format';
@@ -42,7 +42,7 @@ function Compare() {
     ['Giường', (p) => p.beds, best((p) => p.beds)],
     ['Phòng tắm', (p) => p.bathrooms, best((p) => p.bathrooms)],
     ['Diện tích', (p) => `${p.areaM2.toLocaleString('vi-VN')} m²`, best((p) => p.areaM2)],
-    ['Đánh giá', (p) => (p.ratingCount ? `★ ${p.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} (${p.ratingCount})` : 'Chưa có'), best((p) => (p.ratingCount ? p.ratingAvg : 0))],
+    ['Đánh giá', (p) => (p.ratingCount ? <><Star /> {p.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} ({p.ratingCount})</> : 'Chưa có'), best((p) => (p.ratingCount ? p.ratingAvg : 0))],
     ...amenities.map(([code, name]): [string, (p: Property) => ReactNode] => [name, (p) => (has(p, code) ? 'Có' : <span className="text-mute">Không</span>)]),
   ];
   const drop = (id: string) => setCompare(list.filter((x) => x.id !== id));
@@ -52,7 +52,7 @@ function Compare() {
       {waiting && !homes.length && <Loading rows={6} />}
       {homes.length > 0 && <div className="overflow-x-auto overscroll-x-contain rounded-[18px] border border-line bg-card" tabIndex={0} role="region" aria-label="Bảng so sánh">
         <table className="versus" style={{ '--n': homes.length } as React.CSSProperties}>
-          <thead><tr><td />{homes.map((p) => <th key={p.id} scope="col"><Link href={`/properties/${p.id}${query ? `?${query}` : ''}`} className="group block"><span className="relative block aspect-3/2 overflow-hidden rounded-xl"><Photo src={p.media.find((m) => m.kind === 'IMAGE')?.url ?? null} sizes="(min-width: 768px) 30vw, 45vw" /></span><span className="mt-2 block text-lg leading-snug group-hover:text-sea sm:text-xl">{p.title}</span><span className="block text-base font-normal text-mute">{p.city}</span></Link><button type="button" aria-label={`Bỏ ${p.title}`} onClick={() => drop(p.id)} className="min-h-11 text-base font-normal text-sea underline underline-offset-4">Bỏ ra</button></th>)}</tr></thead>
+          <thead><tr><td />{homes.map((p) => <th key={p.id} scope="col"><Link href={`/properties/${p.id}${query ? `?${query}` : ''}`} className="group block"><span className="relative block aspect-3/2 overflow-hidden rounded-xl"><Photo src={p.media.find((m) => m.kind === 'IMAGE')?.url ?? null} sizes="(min-width: 768px) 30vw, 45vw" /></span><span className="mt-2 block text-lg leading-snug group-hover:text-sea sm:text-xl">{p.title}</span><span className="block text-sm font-normal text-mute">{p.city}</span></Link><button type="button" aria-label={`Bỏ ${p.title}`} onClick={() => drop(p.id)} className="min-h-11 text-sm font-normal text-sea underline underline-offset-4">Bỏ ra</button></th>)}</tr></thead>
           <tbody>{rows.map(([name, value, top]) => <tr key={name}><th scope="row">{name}</th>{homes.map((p) => <td key={p.id} data-best={top?.(p) ? '' : undefined}>{value(p)}</td>)}</tr>)}</tbody>
           <tfoot><tr><td />{homes.map((p) => <td key={p.id}><Link href={`/properties/${p.id}${query ? `?${query}` : ''}`} className="btn-go w-full px-2!">Xem căn</Link></td>)}</tr></tfoot>
         </table>

@@ -17,10 +17,10 @@ export function Footer({ calm }: { calm: boolean }) {
   const own = <p suppressHydrationWarning>© {year > SITE.since ? `${SITE.since}-${year}` : SITE.since} {SITE.name}</p>;
   if (calm) return <footer className="shell bg-abyss py-1 text-white"><div className="flex min-h-14 items-center text-sm">{own}</div></footer>;
   return (
-    <footer className="shell bg-abyss pt-10 pb-6 text-base text-white max-lg:in-[:has(#dat-phong)]:pb-28 max-lg:in-[:has([data-compare-bar])]:pb-32">
+    <footer className="shell bg-abyss pt-10 pb-6 text-sm text-white max-lg:in-[:has(#dat-phong)]:pb-28 max-lg:in-[:has([data-compare-bar])]:pb-32">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-b border-white/20 pb-7">
-          <div><Link href="/" className="inline-block rounded-lg text-[#8db9f0]"><Logo dark className="text-3xl!" /></Link><p className="mt-2 text-mist">{SITE.tagline}</p></div>
+          <div><Link href="/" className="flex min-h-11 w-fit items-center rounded-lg text-[#8db9f0]"><Logo plain className="text-3xl!" /></Link><p className="mt-1 text-mist">{SITE.tagline}</p></div>
           <Link href="/tim" className="btn-go px-7!">Tìm nhà</Link>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 py-8 md:grid-cols-3 lg:grid-cols-5">

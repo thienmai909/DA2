@@ -43,7 +43,7 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
       </>}
       <ErrorNote text={error} />
       <button className="btn-go" disabled={busy}>{register ? 'Đăng ký' : 'Đăng nhập'}</button>
-      {next.startsWith('/properties/') && <p className="text-base text-mute">Xong bước này, bạn trở lại đúng căn và ngày đang chọn.</p>}
+      {next.startsWith('/properties/') && <p className="text-sm text-mute">Xong bước này, bạn trở lại đúng căn và ngày đang chọn.</p>}
     </form></div>
   );
 }

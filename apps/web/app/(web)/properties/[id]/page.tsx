@@ -9,7 +9,7 @@ import { Gallery, Viewer } from '@/components/gallery';
 import { HOME_GRID, HomeCard } from '@/components/home-card';
 import { Missing } from '@/components/missing';
 import { useWide } from '@/components/popup';
-import { ErrorNote, Loading } from '@/components/ui';
+import { ErrorNote, Loading, Stars } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { date, money, place, TYPE } from '@/lib/format';
 import { MAX_COMPARE, toggleCompare, useCompare } from '@/lib/compare';
@@ -20,7 +20,7 @@ import { useLoad } from '@/lib/use-load';
 interface Quote { available: boolean; nights: number; subtotal: number; cleaningFee: number; total: number; depositAmount: number }
 interface Review { id: string; rating: number; comment: string; hostReply: string | null; createdAt: string; guest: { fullName: string } }
 
-const Fact = ({ value, label }: { value: string; label: string }) => <li className="min-w-0"><b className="block text-2xl leading-tight">{value}</b><span className="text-base text-mute">{label}</span></li>;
+const Fact = ({ value, label }: { value: string; label: string }) => <li className="min-w-0"><b className="block text-2xl leading-tight">{value}</b><span className="text-sm text-mute">{label}</span></li>;
 const Check = () => <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 size-4 shrink-0 text-sea" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m4 10.5 4 4 8-9" /></svg>;
 const Box = ({ title, id, className = '', children }: { title: string; id: string; className?: string; children: ReactNode }) => <section id={id} data-part="" className={`scroll-mt-14 border-t border-line pt-7 ${className}`}><h2 className="mb-4 text-3xl!">{title}</h2>{children}</section>;
 const Row = ({ name, children }: { name: string; children: ReactNode }) => <div className="grid gap-x-6 border-b border-line py-3 last:border-0 sm:grid-cols-[13rem_minmax(0,1fr)]"><dt className="font-bold">{name}</dt><dd>{children}</dd></div>;
@@ -53,7 +53,6 @@ function Nearby({ city, self }: { city: string; self: string }) {
   if (!items.length) return null;
   return <section className="mt-14"><h2 className="mb-4 text-3xl!">Chỗ ở khác tại {city}</h2><div className={HOME_GRID}>{items.map((x) => <HomeCard key={x.id} item={x} />)}</div></section>;
 }
-const Stars = ({ n }: { n: number }) => <span role="img" aria-label={`${n} trên 5 sao`} className="tracking-wide text-coral-ink">{'★'.repeat(n)}<span aria-hidden="true" className="opacity-30">{'★'.repeat(5 - n)}</span></span>;
 
 function Detail() {
   const { id } = useParams<{ id: string }>();
@@ -118,7 +117,7 @@ function Detail() {
   const action = (text: string) => (user ? <button type="button" className="btn-go" disabled={busy || !quote?.available || !Number(guests)} onClick={book}>{busy ? 'Đang giữ chỗ…' : text}</button> : <Link className="btn-go" href={`/login?next=${encodeURIComponent(back)}`}>Đăng nhập để đặt</Link>);
   return (
     <>
-      <nav aria-label="Đường dẫn" className="flex items-center gap-2 pt-3 text-base text-mute sm:pt-5"><Link href="/tim" className="flex min-h-11 items-center hover:text-sea">Tìm nhà</Link><span aria-hidden="true">/</span><Link href={`/tim?city=${encodeURIComponent(p.city)}`} className="flex min-h-11 items-center hover:text-sea">{p.city}</Link></nav>
+      <nav aria-label="Đường dẫn" className="flex items-center gap-2 pt-3 text-sm text-mute sm:pt-5"><Link href="/tim" className="flex min-h-11 items-center hover:text-sea">Tìm nhà</Link><span aria-hidden="true">/</span><Link href={`/tim?city=${encodeURIComponent(p.city)}`} className="flex min-h-11 items-center hover:text-sea">{p.city}</Link></nav>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0"><h1>{p.title}</h1><p className="mt-1 text-lg text-mute">{TYPE[p.type]} nguyên căn, {place(p)}</p></div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -134,7 +133,7 @@ function Detail() {
         <section id="tong-quan" className="-mt-3 scroll-mt-14">
           <ul className="grid grid-cols-3 gap-x-3 gap-y-4 rounded-[18px] bg-foam p-5 sm:grid-cols-5"><Fact value={String(p.maxGuests)} label="khách tối đa" /><Fact value={String(p.bedrooms)} label="phòng ngủ" /><Fact value={String(p.beds)} label="giường" /><Fact value={String(p.bathrooms)} label="phòng tắm" /><Fact value={p.areaM2.toLocaleString('vi-VN')} label="mét vuông" /></ul>
           <p className="mt-5 max-w-[72ch] whitespace-pre-line">{p.description}</p>
-          <p className="mt-5 flex items-center gap-3"><span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-act text-xl font-bold text-on-act">{p.host.fullName.trim().split(' ').at(-1)?.[0]?.toUpperCase()}</span><span className="leading-snug"><span className="block text-base text-mute">Chủ nhà</span><b>{p.host.fullName}</b></span></p>
+          <p className="mt-5 flex items-center gap-3"><span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-act text-xl font-bold text-on-act">{p.host.fullName.trim().split(' ').at(-1)?.[0]?.toUpperCase()}</span><span className="leading-snug"><span className="block text-sm text-mute">Chủ nhà</span><b>{p.host.fullName}</b></span></p>
           {p.amenities.length > 0 && <><h3 className="mt-7 mb-3 text-xl font-bold">Tiện ích</h3><ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 min-[420px]:grid-cols-2 sm:grid-cols-3">{p.amenities.map((a) => <li key={a.code} className="flex gap-2"><Check />{a.name}</li>)}</ul></>}
         </section>
         {tours.length > 0 && <Box title={tours.some((m) => m.kind === 'PANORAMA') ? 'Xem 360° và video' : 'Video'} id="xem-360"><Viewer media={tours} title={p.title} /></Box>}
@@ -148,11 +147,11 @@ function Detail() {
         <Box title="Đánh giá từ khách đã ở" id="danh-gia">
           <ErrorNote text={reviews.error} />
           {reviews.data?.length === 0 && <p className="text-mute">Chưa có đánh giá. Chỉ khách đã ở mới viết được đánh giá.</p>}
-          <ul>{reviews.data?.map((r) => <li key={r.id} className="border-line py-4 not-first:border-t first:pt-0 last:pb-0"><p className="flex flex-wrap items-baseline gap-x-3"><b>{r.guest.fullName}</b><Stars n={r.rating} /><span className="text-base text-mute">{date(r.createdAt)}</span></p>{r.comment && <p className="mt-1 max-w-[72ch] break-words">{r.comment}</p>}{r.hostReply && <p className="mt-2 max-w-[72ch] border-l-3 border-turquoise pl-4 break-words"><span className="block text-base text-mute">Chủ nhà trả lời</span>{r.hostReply}</p>}</li>)}</ul>
+          <ul>{reviews.data?.map((r) => <li key={r.id} className="border-line py-4 not-first:border-t first:pt-0 last:pb-0"><p className="flex flex-wrap items-baseline gap-x-3"><b>{r.guest.fullName}</b><Stars n={r.rating} /><span className="text-sm text-mute">{date(r.createdAt)}</span></p>{r.comment && <p className="mt-1 max-w-[72ch] break-words">{r.comment}</p>}{r.hostReply && <p className="mt-2 max-w-[72ch] border-l-3 border-turquoise pl-4 break-words"><span className="block text-sm text-mute">Chủ nhà trả lời</span>{r.hostReply}</p>}</li>)}</ul>
         </Box>
       </div>
       <aside id="dat-phong" ref={panel} aria-label="Đặt phòng" className="panel grid h-fit scroll-mt-1 gap-4 shadow-mid [scrollbar-width:thin] lg:sticky lg:top-21.5 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto">
-        <p><b className="text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-base text-mute">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
+        <p><b className="text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-mute">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
         {picking ? <Calendar busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={pick} />
           : <button ref={dates} type="button" onClick={() => setPicking(true)} className="grid grid-cols-2 overflow-hidden rounded-xl border border-cadet text-left hover:border-sea hover:bg-foam"><span className="px-4 py-2.5"><span className="block text-sm text-mute">Nhận phòng</span><b>{date(checkIn)}</b></span><span className="border-l border-line px-4 py-2.5"><span className="block text-sm text-mute">Trả phòng</span><b>{date(checkOut)}</b></span><span className="col-span-2 border-t border-line px-4 py-2 text-center text-sm font-medium text-sea">Đổi ngày</span></button>}
         <ErrorNote text={calendar.error} />
@@ -161,7 +160,7 @@ function Detail() {
         {quote && (quote.available ? <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1"><dt>Tiền phòng {quote.nights} đêm</dt><dd className="text-right">{money(quote.subtotal)}</dd>{quote.cleaningFee > 0 && <><dt>Phí dọn dẹp</dt><dd className="text-right">{money(quote.cleaningFee)}</dd></>}<dt className="mt-1 border-t border-line pt-2 text-lg font-bold">Tổng tiền</dt><dd className="mt-1 border-t border-line pt-2 text-right text-lg font-bold">{money(quote.total)}</dd><dt>Đặt cọc hôm nay</dt><dd className="text-right">{money(quote.depositAmount)}</dd></dl> : <ErrorNote text="Căn này đã kín trong khoảng ngày bạn chọn. Hãy đổi ngày khác." />)}
         <ErrorNote text={error} />
         {action(checkIn && checkOut ? 'Đặt phòng' : 'Chọn ngày để đặt')}
-        <p className="text-center text-base text-mute">Bấm đặt chưa trừ tiền. Lịch được giữ tạm để bạn đặt cọc.</p>
+        <p className="text-center text-sm text-mute">Bấm đặt chưa trừ tiền. Lịch được giữ tạm để bạn đặt cọc.</p>
       </aside>
       {/* Điện thoại: khung đặt phòng nằm dưới cùng trang. Thanh này đưa khách tới đó, chọn ngày xong thì đặt được ngay trên thanh. */}
       <div inert={near} className={`fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-card px-4 py-3 shadow-high transition-transform duration-200 lg:hidden ${near ? 'translate-y-full' : ''}`}>{ready ? <><p className="leading-tight"><b className="text-lg">{money(quote!.total)}</b><span className="block text-sm text-mute">{quote!.nights} đêm, cọc {money(quote!.depositAmount)}</span></p>{action('Đặt phòng')}</> : <><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><a href="#dat-phong" className="btn-go" onClick={() => setPicking(true)}>Chọn ngày</a></>}</div>

@@ -7,7 +7,7 @@ import { Photo } from '@/components/photo';
 import { Drawer } from '@/components/popup';
 import { Select } from '@/components/select';
 import { TripBar } from '@/components/trip-bar';
-import { ErrorNote, Pages } from '@/components/ui';
+import { ErrorNote, Pages, Star } from '@/components/ui';
 import { MAX_COMPARE, setCompare, toggleCompare, useCompare } from '@/lib/compare';
 import { money, TYPE } from '@/lib/format';
 import type { SearchItem, TraceStep } from '@/lib/types';
@@ -64,7 +64,7 @@ function Sorts({ f }: { f: Filters }) {
   const options = f.catalogue!.sorts.filter((o) => o.value !== 'distance' || f.get('place'));
   return (
     <>
-      <div role="group" aria-label="Sắp xếp" className="hidden overflow-hidden rounded-xl border border-line bg-card md:flex">{options.map((o, i) => { const on = now ? now === o.value : i === 0; return <button key={o.value} type="button" aria-pressed={on} onClick={() => f.set('sort', i ? o.value : '')} className="min-h-11 px-4 text-base not-first:border-l not-first:border-line hover:bg-foam focus-visible:outline-offset-[-3px] aria-pressed:bg-pale aria-pressed:font-bold">{o.label}</button>; })}</div>
+      <div role="group" aria-label="Sắp xếp" className="hidden overflow-hidden rounded-xl border border-line bg-card md:flex">{options.map((o, i) => { const on = now ? now === o.value : i === 0; return <button key={o.value} type="button" aria-pressed={on} onClick={() => f.set('sort', i ? o.value : '')} className="min-h-11 px-4 text-sm not-first:border-l not-first:border-line hover:bg-foam focus-visible:outline-offset-[-3px] aria-pressed:bg-pale aria-pressed:font-bold">{o.label}</button>; })}</div>
       <Select className="min-w-0 flex-1 md:hidden" label="Sắp xếp" hideLabel value={now || options[0]?.value} onChange={(v) => f.set('sort', v === options[0]?.value ? '' : v)} options={options} />
     </>
   );
@@ -86,19 +86,19 @@ function Card({ item, f, first }: { item: SearchItem; f: Filters; first: boolean
   const tags = item.reasons.length ? item.reasons.slice(0, 3).map((r) => r.text) : item.amenities.slice(0, 4).map((a) => a.name);
   return (
     <article className="result">
-      <Link href={href} tabIndex={-1} aria-hidden="true" className="result-photo block"><Photo src={item.cover} sizes="(min-width: 768px) 232px, 100vw" first={first} />{item.sponsored && <span className="absolute top-3 left-3 rounded-lg bg-card px-3 py-1 text-base font-bold text-ink">Tài trợ</span>}</Link>
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="result-photo block"><Photo src={item.cover} sizes="(min-width: 768px) 232px, 100vw" first={first} />{item.sponsored && <span className="absolute top-3 left-3 rounded-lg bg-card px-3 py-1 text-sm font-bold text-ink">Tài trợ</span>}</Link>
       <div className="min-w-0 p-4 md:p-5">
-        <h2 className="text-2xl!"><Link href={href} className="transition-colors hover:text-sea">{item.title}</Link></h2>
-        <p className="mt-0.5 text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${number(item.distanceKm)} km`}{item.ratingCount > 0 && <span className="whitespace-nowrap">, ★ {item.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} ({item.ratingCount})</span>}</p>
+        <h2 className="name"><Link href={href} className="transition-colors hover:text-sea">{item.title}</Link></h2>
+        <p className="mt-0.5 text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${number(item.distanceKm)} km`}{item.ratingCount > 0 && <span className="whitespace-nowrap">, <Star /> {item.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} ({item.ratingCount})</span>}</p>
         <p className="mt-1">{item.maxGuests}&nbsp;khách, {item.bedrooms}&nbsp;phòng&nbsp;ngủ, {item.beds}&nbsp;giường, {number(item.areaM2)}&nbsp;m²</p>
-        <ul className="mt-3 flex flex-wrap gap-2">{tags.map((t) => <li key={t} className="rounded-lg bg-pale px-3 py-1 text-base">{t}</li>)}</ul>
+        <ul className="mt-3 flex flex-wrap gap-2">{tags.map((t) => <li key={t} className="rounded-lg bg-pale px-3 py-1 text-sm">{t}</li>)}</ul>
         {item.failed.length > 0 && <p className="mt-2 text-coral-ink">Chưa đạt: {item.failed.join(', ')}</p>}
         {item.score !== null && (item.reasons.length > 0 || lacks.length > 0) && <details className="fold mt-1"><summary className="w-fit text-sea">Vì sao {item.score}%?</summary><ul className="grid gap-1 pb-1 pl-7">{item.reasons.map((r) => <li key={r.text}>{r.text}{r.points !== undefined && <span className="text-mute"> +{r.points}</span>}</li>)}{lacks.map((t) => <li key={t} className="text-mute">Chưa có {t}</li>)}</ul></details>}
       </div>
       <div className="result-side">
-        {item.score !== null && <p className="flex items-center gap-2.5 md:justify-end"><b className="order-1 rounded-xl rounded-bl-none bg-[#8db9f0] px-2.5 py-1 text-xl text-[#26304f] md:order-2">{item.score}%</b><span className="order-2 text-base leading-tight md:order-1">{fit(item.score)}</span></p>}
+        {item.score !== null && <p className="flex items-center gap-2.5 md:justify-end"><b className="order-1 rounded-xl rounded-bl-none bg-[#8db9f0] px-2.5 py-1 text-xl text-[#26304f] md:order-2">{item.score}%</b><span className="order-2 text-sm leading-tight md:order-1">{fit(item.score)}</span></p>}
         <p><b className="text-[1.6rem] leading-tight whitespace-nowrap">{money(item.nightlyPrice)}</b> <span className="whitespace-nowrap text-mute">/ đêm</span>
-          {item.total !== null ? <span className="block text-base text-mute">Cả kỳ nghỉ {money(item.total)}</span> : guests > 1 && <span className="block text-base text-mute">Khoảng {money(Math.ceil(item.nightlyPrice / guests / 1000) * 1000)} mỗi người</span>}</p>
+          {item.total !== null ? <span className="block text-sm text-mute">Cả kỳ nghỉ {money(item.total)}</span> : guests > 1 && <span className="block text-sm text-mute">Khoảng {money(Math.ceil(item.nightlyPrice / guests / 1000) * 1000)} mỗi người</span>}</p>
         <div className="flex items-center gap-4 md:w-full md:flex-col md:items-end md:gap-1"><Link href={href} className="btn flex-1 bg-[#8db9f0]! text-[#26304f]! hover:bg-[#a6c9f5]! md:w-full">Xem căn này</Link>
         <label className={`opt ${full ? 'opacity-70' : ''}`}><input type="checkbox" checked={on} disabled={full} onChange={() => toggleCompare(item)} />{full ? `Đã đủ ${MAX_COMPARE} căn` : 'So sánh'}</label></div>
       </div>
@@ -112,7 +112,7 @@ function Tray({ query }: { query: string }) {
   return (
     <AnimatePresence>
       {list.length > 0 && <motion.div data-compare-bar="" role="region" aria-label="Các căn đang so sánh" initial={{ y: '120%' }} animate={{ y: 0 }} exit={{ y: '120%' }} className="fixed inset-x-3 bottom-3 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-[#16284c] p-3 pl-5 text-white shadow-high mb-[env(safe-area-inset-bottom)]">
-        <p className="min-w-0 flex-1"><b className="block">Đã chọn {list.length} trên {MAX_COMPARE} căn</b><span className="block truncate text-base text-mist">{list.map((x) => x.title).join(', ')}</span></p>
+        <p className="min-w-0 flex-1"><b className="block">Đã chọn {list.length} trên {MAX_COMPARE} căn</b><span className="block truncate text-sm text-mist">{list.map((x) => x.title).join(', ')}</span></p>
         <button type="button" onClick={() => setCompare([])} className="min-h-11 rounded-lg px-2 underline underline-offset-4">Bỏ hết</button>
         <Link href={`/so-sanh${query ? `?${query}` : ''}`} className="btn-go">So sánh</Link>
       </motion.div>}
