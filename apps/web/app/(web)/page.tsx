@@ -118,7 +118,7 @@ export default function Page() {
         <Hero>
           <h1 lang="en" className="font-extrabold">Where Every Stay<br />Becomes a Story</h1>
           <p className="hero-script">Nơi mỗi kỳ nghỉ trở thành một câu chuyện</p>
-          <p className="mt-4 max-w-[42ch] text-lg text-white/95 sm:mt-6">Khám phá villa và homestay nguyên căn phù hợp với chuyến đi của bạn.</p>
+          <p className="mt-4 max-w-[42ch] text-lg text-white/95 sm:mt-6 sm:max-w-none sm:whitespace-nowrap">Khám phá villa và homestay nguyên căn phù hợp với chuyến đi của bạn.</p>
         </Hero>
         <div className="hero-card">
           <TripFields trip={trip} set={setTrip} catalogue={catalogue} look="big" flow onSubmit={go}><button className="btn gap-2.5"><SearchIcon />Tìm nhà</button></TripFields>
