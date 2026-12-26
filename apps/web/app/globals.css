@@ -66,6 +66,8 @@
   --color-mist: #d6deee; --color-line: #d2e2e8; --color-foam: #eaf4f6; --color-pale: #dcedf1; --color-turquoise: #9ac9cf; --color-aqua: #9ac9cf; --color-cadet: #a9c4d1;
   --color-sea: #3a659f; --color-deep: #16284c; --color-abyss: #16284c; --color-go: #e9a982; --color-go-dark: #f1bd9c; --color-coral-ink: #942e13; --color-coral-soft: #fdeee5;
   --color-band: #8db9f0;
+  /* Màu riêng của nút chính ở các bước đặt và trả tiền, không dùng cho thứ gì khác */
+  --color-main: #ee8a52;
   --sh-low: 0 6px 20px rgb(22 40 76 / 0.06); --sh-mid: 0 12px 38px rgb(22 40 76 / 0.12); --sh-high: 0 18px 50px rgb(22 40 76 / 0.18);
   --shadow-low: var(--sh-low); --shadow-mid: var(--sh-mid); --shadow-high: var(--sh-high);
   --page: #f4f9fa; --field: #ffffff; --head: rgb(255 255 255 / 0.94);
@@ -142,6 +144,14 @@
   .panel { @apply rounded-3xl bg-card p-5 shadow-low sm:p-6; }
   [data-viva] .panel { border: 1px solid var(--color-line); border-radius: 18px; }
   [data-viva] :is(.btn, .btn-go, .btn-quiet) { min-height: 2.875rem; box-shadow: none; }
+  /* Nút chính của một bước (chọn ngày, đặt, đặt cọc, thanh toán, gọi chủ nhà). Mỗi màn hình chỉ có một nút loại này. */
+  [data-viva] .btn-main { display: inline-flex; min-height: 3.5rem; align-items: center; justify-content: center; border-radius: 14px; background: var(--color-main); padding: 0.5rem 1.75rem; color: #16284c; font-size: 1.25rem; font-weight: 700; line-height: 1.25; text-align: center; box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--color-main) 75%, transparent); transition: transform 120ms ease-out, background-color 150ms ease, box-shadow 150ms ease; }
+  [data-viva] .btn-main:active:not(:disabled) { transform: scale(0.98); }
+  [data-viva] .btn-main:disabled { background: var(--color-pale); color: var(--color-mute); box-shadow: none; }
+  @media (hover: hover) { [data-viva] .btn-main:hover:not(:disabled) { background: #f59b66; box-shadow: 0 14px 26px -8px color-mix(in srgb, var(--color-main) 90%, transparent); } }
+  /* Vừa bấm được: nút lan một vòng sáng hai lần rồi đứng yên */
+  html:not([data-still]) .btn-main[data-ready]:not(:disabled) { animation: call 1100ms ease-out 250ms 2; }
+  @keyframes call { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-main) 70%, transparent); } to { box-shadow: 0 0 0 16px transparent; } }
   [data-viva] .chip { border: 1px solid var(--color-line); box-shadow: none; }
   [data-viva] .chip[aria-pressed='true'] { border-color: var(--color-sea); background: var(--color-pale); color: var(--color-ink); font-weight: 700; }
   /* Bảng ở trang quản trị. Đầu bảng dính dưới thanh trên cùng; trên điện thoại mỗi dòng thành một khối có nhãn. */

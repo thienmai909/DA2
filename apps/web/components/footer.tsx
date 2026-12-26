@@ -11,7 +11,7 @@ function Column({ title, wide, children }: { title: string; wide?: boolean; chil
 }
 const Links = ({ items }: { items: [string, string][] }) => <ul>{items.map(([text, href]) => <li key={href}><Link href={href} className={item}>{text}</Link></li>)}</ul>;
 
-export function Footer({ calm }: { calm: boolean }) {
+export function Footer({ calm, quiet }: { calm: boolean; /** Trang đã có nút chính riêng thì chân trang không thêm nút nào */ quiet?: boolean }) {
   const { user } = useSession();
   const year = new Date().getFullYear();
   const own = <p suppressHydrationWarning>© {year > SITE.since ? `${SITE.since}-${year}` : SITE.since} {SITE.name}</p>;
@@ -21,7 +21,7 @@ export function Footer({ calm }: { calm: boolean }) {
       <div>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-b border-white/20 pb-7">
           <div><Link href="/" className="flex min-h-11 w-fit items-center rounded-lg text-[#8db9f0]"><Logo plain className="text-3xl!" /></Link><p className="mt-1 text-mist">{SITE.tagline}</p></div>
-          <Link href="/tim" className="btn-go px-7!">Tìm nhà</Link>
+          {!quiet && <Link href="/tim" className="btn-go px-7!">Tìm nhà</Link>}
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 py-8 md:grid-cols-3 lg:grid-cols-5">
           <Column title="Hỗ trợ"><Links items={[['Cách đặt nhà', '/#cach-dat'], ['Câu hỏi thường gặp', '/#cau-hoi'], ['Đơn của tôi', '/bookings']]} /></Column>

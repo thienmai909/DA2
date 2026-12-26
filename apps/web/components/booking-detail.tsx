@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import { ask } from '@/lib/ask';
 import { ACTION, date, dateTime, money, percent, place, STATUS } from '@/lib/format';
@@ -59,9 +59,21 @@ function Code({ code }: { code: string }) {
   return <button type="button" onClick={copy} aria-label={`Chép mã đơn ${code}`} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-foam px-3.5 font-semibold hover:bg-pale"><span className="tracking-wide">{code}</span>{copied ? <span className="text-sm font-medium text-sea">Đã chép</span> : <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 text-sea" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="7" y="7" width="10" height="10" rx="2.5" /><path d="M13 7V5.5A2.5 2.5 0 0 0 10.500 3h-5A2.500 2.500 0 0 0 3 5.500v5A2.500 2.500 0 0 0 5.500 13H7" /></svg>}</button>;
 }
 
+/** Đồng hồ giữ chỗ. Hết giờ thì hỏi lại máy chủ, vì đồng hồ trên máy khách có thể lệch. */
+function HoldClock({ until, over }: { until: string; over: () => void }) {
+  const left = () => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 1000));
+  const [s, setS] = useState(left);
+  useEffect(() => { const t = setInterval(() => setS(left()), 1000); return () => clearInterval(t); });
+  const done = s === 0;
+  useEffect(() => { if (!done) return; over(); const t = setInterval(over, 10_000); return () => clearInterval(t); }, [done, over]);
+  return <p className="text-sm">{done ? 'Đã hết giờ giữ chỗ, đang kiểm tra lại đơn…' : <>Còn giữ chỗ cho bạn <b className="text-lg whitespace-nowrap">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</b></>}</p>;
+}
+
 function CancelDialog({ b, close, done }: { b: Booking; close: () => void; done: (reason: string) => void }) {
   const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => { box.current?.showModal(); }, []);
+  const keep = useRef<HTMLButtonElement>(null);
+  // Con trỏ đứng sẵn ở nút giữ đơn, để lỡ nhấn Enter không hủy mất đơn
+  useEffect(() => { box.current?.showModal(); keep.current?.focus(); }, []);
   const mine = b.viewer === 'GUEST';
   const paid = b.status !== 'PENDING_DEPOSIT';
   return (
@@ -70,7 +82,7 @@ function CancelDialog({ b, close, done }: { b: Booking; close: () => void; done:
         <h2 id="huy-don">Hủy đơn {b.code}?</h2>
         <p>{!paid ? 'Đơn chưa đặt cọc nên không có khoản nào phải hoàn. Lịch sẽ được mở lại.' : b.cancelRefund ? <>{mine ? 'Bạn được hoàn' : 'Khách được hoàn'} <b>{money(b.cancelRefund)}</b> trên {money(b.depositAmount)} đã cọc.</> : <>Đã sát ngày nhận phòng nên <b>không được hoàn cọc</b> {money(b.depositAmount)}.</>} Không thể hoàn tác.</p>
         <label><span className="label">Lý do{mine && ' (không bắt buộc)'}</span><textarea className="field" name="reason" rows={3} maxLength={300} required={!mine} placeholder={mine ? '' : 'Khách sẽ đọc được lý do này'} /></label>
-        <div className="flex justify-end gap-2"><button type="button" className="btn-quiet" onClick={() => box.current?.close()}>Giữ lại đơn</button><button className="btn">Hủy đơn</button></div>
+        <div className="flex justify-end gap-2"><button type="button" ref={keep} className="btn-quiet" onClick={() => box.current?.close()}>Giữ lại đơn</button><button className="btn-danger">Hủy đơn</button></div>
       </form>
     </dialog>
   );
@@ -83,6 +95,15 @@ export function BookingDetail() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  // Nút đặt cọc đã cuộn khỏi màn hình thì hiện thanh dưới trên điện thoại
+  const [away, setAway] = useState(false);
+  const watcher = useRef<IntersectionObserver>(null);
+  const payBox = useCallback((el: HTMLElement | null) => {
+    watcher.current?.disconnect();
+    if (!el) return setAway(false);
+    watcher.current = new IntersectionObserver(([e]) => setAway(!e!.isIntersecting));
+    watcher.current.observe(el);
+  }, []);
   // Mỗi vai trò xem đơn trong khu vực của mình, để menu và nền đúng chỗ
   const home = b ? `${AREA[b.viewer]}/bookings/${id}` : '';
   useEffect(() => { if (home && location.pathname !== home) router.replace(home); }, [home, router]);
@@ -116,6 +137,8 @@ export function BookingDetail() {
   const lost = [...b.events].reverse().find((e) => ['CANCELLED', 'REFUND_PENDING'].includes(e.to));
   const main = b.actions.filter((a) => a !== 'cancel');
   const path = steps(b);
+  // Đơn đã chắc chắn thì việc khách hay cần nhất là gọi cho chủ nhà
+  const call = guest && ['CONFIRMED', 'CHECKED_IN'].includes(b.status) ? b.property.host.phone : null;
   return (
     <div className="grid gap-5">
       <header className="panel flex items-start gap-4 p-3! sm:items-center sm:gap-6 sm:p-4!">
@@ -125,7 +148,8 @@ export function BookingDetail() {
 
       <section aria-label="Tình trạng đơn" className={`grid gap-5 rounded-3xl p-5 sm:p-6 ${urgent ? 'warm' : closed ? 'bg-foam' : 'bg-pale'}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4"><div className="max-w-[60ch]" role="status"><h2 className={urgent ? 'text-coral-ink' : ''}>{STATUS[b.status]}</h2><p className="mt-1">{nextStep(b)}</p></div>
-          {b.status === 'PENDING_DEPOSIT' && guest && <button type="button" className="btn-go min-h-13! px-8! text-lg" disabled={busy} onClick={pay}>Đặt cọc {money(b.depositAmount)}</button>}
+          {b.status === 'PENDING_DEPOSIT' && guest && <div ref={payBox} className="grid justify-items-center gap-2 max-sm:w-full"><button type="button" className="btn-main w-full" data-ready="" disabled={busy} onClick={pay}>{busy ? 'Đang mở trang thanh toán…' : `Đặt cọc ${money(b.depositAmount)}`}</button><HoldClock until={b.holdExpiresAt} over={reload} /></div>}
+          {call && <a className="btn-main max-sm:w-full" href={`tel:${call}`}>Gọi chủ nhà</a>}
           {main.length > 0 && <div className="flex flex-wrap gap-2">{main.map((a) => <button key={a} type="button" className="btn min-h-12!" disabled={busy} onClick={() => act(a)}>{ACTION[a]}</button>)}</div>}</div>
         <ol className="way" style={{ '--n': path.length } as React.CSSProperties}>{path.map((s, i) => <li key={s.text} data-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}><span className="way-dot">{s.state === 'done' ? <Tick /> : i + 1}</span><span><b className="block leading-tight">{s.text}</b><span className="text-sm text-mute">{s.at ? dateTime(s.at) : s.state === 'now' ? 'Bước tiếp theo' : ''}</span></span></li>)}</ol>
       </section>
@@ -158,12 +182,13 @@ export function BookingDetail() {
         </div>
 
         <aside className="grid gap-5">
-          <Box title="Liên hệ">{people.map(([role, p]) => <div key={role} className="flex items-center gap-3"><span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-act text-xl font-bold uppercase text-on-act">{p.fullName.trim().split(/\s+/).at(-1)?.[0]}</span><div className="min-w-0"><p className="text-sm text-mute">{role}</p><p className="font-semibold">{p.fullName}</p>{p.phone ? <a className="inline-flex min-h-11 items-center text-sea underline underline-offset-4 md:min-h-0" href={`tel:${p.phone}`}>{p.phone}</a> : <p className="text-sm text-mute">Chưa có số điện thoại</p>}</div></div>)}</Box>
+          <Box title="Liên hệ">{people.map(([role, p]) => <div key={role} className="flex items-center gap-3"><span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-act text-xl font-bold uppercase text-on-act">{p.fullName.trim().split(/\s+/).at(-1)?.[0]}</span><div className="min-w-0"><p className="text-sm text-mute">{role}</p><p className="font-semibold">{p.fullName}</p>{p.phone ? <a className="btn-quiet mt-1.5 gap-2" aria-label={`Gọi ${p.fullName}, ${p.phone}`} href={`tel:${p.phone}`}><svg viewBox="0 0 20 20" aria-hidden="true" className="size-4.5 text-sea" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M4.500 3h2.700l1.300 3.500-1.700 1.300a10 10 0 0 0 5.400 5.400l1.300-1.700 3.500 1.300v2.700A1.500 1.500 0 0 1 15.500 17 12.500 12.500 0 0 1 3 4.500 1.500 1.500 0 0 1 4.500 3Z" /></svg>{p.phone}</a> : <p className="text-sm text-mute">Chưa có số điện thoại</p>}</div></div>)}</Box>
           {lost && <Box title="Lý do hủy"><p className="break-words">{lost.reason || 'Người hủy không ghi lý do.'}</p><p className="text-sm text-mute">{WHO[lost.by]} hủy lúc {dateTime(lost.createdAt)}{b.refundAmount > 0 && b.refundAmount < b.depositAmount ? `. Hoàn một nửa vì hủy trước ngày nhận phòng dưới 7 ngày` : ''}</p></Box>}
           {b.actions.includes('cancel') && <Box title="Cần thay đổi?">{guest && <ul className="grid gap-1.5"><li><b>Từ 7 ngày trước:</b> hoàn đủ cọc</li><li><b>Từ 3 đến 6 ngày:</b> hoàn một nửa</li><li><b>Dưới 3 ngày:</b> không hoàn cọc</li></ul>}{!guest && <p>Hủy từ phía {b.viewer === 'HOST' ? 'bạn' : 'web'} thì khách luôn được hoàn đủ cọc.</p>}<button type="button" className="btn-quiet w-fit text-coral-ink" disabled={busy} onClick={() => act('cancel')}>{ACTION.cancel}</button></Box>}
           <Box title="Lịch sử đơn"><ol className="grid gap-4">{[...b.events].reverse().map((e) => <li key={e.createdAt + e.to} className="border-l-4 border-turquoise pl-4"><b>{STATUS[e.to]}</b><span className="block text-sm text-mute">{dateTime(e.createdAt)}, {WHO[e.by]}</span>{e.reason && <span className="block break-words">{e.reason}</span>}</li>)}</ol></Box>
         </aside>
       </div>
+      {b.status === 'PENDING_DEPOSIT' && guest && <div inert={!away} className={`fixed inset-x-0 bottom-0 z-10 bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-high transition-transform duration-200 sm:hidden ${away ? '' : 'translate-y-full'}`}><button type="button" className="btn-main w-full" disabled={busy} onClick={pay}>Đặt cọc {money(b.depositAmount)}</button></div>}
       {cancelling && <CancelDialog b={b} close={() => setCancelling(false)} done={(reason) => { setCancelling(false); void send('cancel', reason); }} />}
     </div>
   );

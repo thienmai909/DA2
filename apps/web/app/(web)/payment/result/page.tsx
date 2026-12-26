@@ -36,7 +36,7 @@ function Result() {
     <div className="panel mx-auto mt-10 grid w-full max-w-md justify-items-center gap-4 py-10! text-center shadow-mid" aria-live="polite">
       <span className={`grid size-18 place-items-center rounded-full ${tone}`}><svg viewBox="0 0 24 24" aria-hidden="true" className="size-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg></span>
       <h1 className="text-3xl!">{title}</h1><p className="max-w-[38ch]">{body}</p>
-      <Link className={failed ? 'btn-go' : 'btn'} href={data.bookingId ? `/bookings/${data.bookingId}` : '/host'}>{!data.bookingId ? 'Về trang chủ nhà' : failed ? 'Mở đơn để thử lại' : 'Xem đơn'}</Link>
+      <Link className="btn-main w-full" href={data.bookingId ? `/bookings/${data.bookingId}` : '/host'}>{!data.bookingId ? 'Về trang chủ nhà' : failed ? 'Mở đơn để thử lại' : 'Xem đơn'}</Link>
     </div>
   );
 }

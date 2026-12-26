@@ -34,7 +34,7 @@ function Strip({ area }: { area: [string, string] }) {
   );
 }
 
-export function VivaHeader({ path }: { path: string }) {
+export function VivaHeader({ path, focus }: { path: string; /** Trang đơn và trang thanh toán: không hiện dải ưu đãi */ focus?: boolean }) {
   const { user, open, setOpen, menu, trigger, logout } = useAccountMenu(path);
   const compared = useCompare().length;
   const area: [string, string] = user?.role === 'HOST' ? ['Nhà cho thuê', '/host'] : user?.role === 'ADMIN' ? ['Quản trị', '/admin'] : ['Cho thuê nhà của bạn', '/register'];
@@ -43,7 +43,7 @@ export function VivaHeader({ path }: { path: string }) {
   const entry = 'flex min-h-12 w-full items-center rounded-xl px-3 text-left hover:bg-foam active:bg-pale aria-[current=page]:bg-pale aria-[current=page]:font-bold';
   return (
     <MotionConfig reducedMotion="user" transition={{ type: 'spring', duration: 0.4, bounce: 0.1 }}>
-      <Strip area={area} />
+      {!focus && <Strip area={area} />}
       <header className="shell sticky top-0 z-30 border-b border-line bg-(--head) backdrop-blur-md">
         <nav aria-label="Chính" className="flex h-16 items-center gap-2 whitespace-nowrap md:h-17.5">
           <Link href="/" className="mr-auto flex h-12 shrink-0 items-center rounded-lg"><Logo className="text-(--logo-name) sm:text-[1.75rem]" /></Link>

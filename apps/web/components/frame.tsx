@@ -46,14 +46,16 @@ export function Frame({ children, missing }: { children: ReactNode; /** Trang kh
   const real = usePathname();
   const path = missing ? '/khong-tim-thay' : real;
   const calm = /^\/(admin|host)(\/|$)/.test(path);
+  // Đang xem một đơn hoặc đang trả tiền: bỏ dải ưu đãi, vạch cuộn và chân trang dài để không có gì tranh với nút chính
+  const focus = /^\/(payment|bookings)\/./.test(path);
   return (
     <div className="flex min-h-dvh flex-col" data-calm={calm ? '' : undefined} data-viva={calm ? undefined : /^\/(tim|so-sanh)$/.test(path) ? 'tim' : 'bien'}>
       <Suspense><OpenAtTop /></Suspense>
       <Valid />
-      {!calm && <Waterline />}
-      {calm ? <Header path={path} /> : <VivaHeader path={path} />}
+      {!calm && !focus && <Waterline />}
+      {calm ? <Header path={path} /> : <VivaHeader path={path} focus={focus} />}
       <main className="shell flex-1 pb-16 in-data-calm:pb-20">{children}</main>
-      <Footer calm={calm} />
+      <Footer calm={calm || focus} quiet={/^\/properties\//.test(path)} />
     </div>
   );
 }

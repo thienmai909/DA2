@@ -32,7 +32,7 @@ function Mock() {
         <p className="mt-1 text-3xl font-bold">{money(data.amount)}</p>
       </div>
       <ErrorNote text={error} />
-      {data.status === 'PENDING' ? <div className="grid gap-2 min-[480px]:grid-cols-2"><button className="btn" disabled={busy} onClick={() => finish(true)}>Giả lập thành công</button><button className="btn-quiet" disabled={busy} onClick={() => finish(false)}>Giả lập thất bại</button></div>
+      {data.status === 'PENDING' ? <div className="grid gap-3"><button className="btn-main" data-ready="" disabled={busy} onClick={() => finish(true)}>{busy ? 'Đang xử lý…' : `Trả ${money(data.amount)} (giả lập)`}</button><button className="btn-quiet" disabled={busy} onClick={() => finish(false)}>Thử trường hợp thanh toán thất bại</button></div>
         : <button className="btn" onClick={() => router.replace(back)}>Giao dịch đã xử lý, quay lại</button>}
     </div>
   );

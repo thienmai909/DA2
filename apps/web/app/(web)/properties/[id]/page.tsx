@@ -12,6 +12,7 @@ import { useWide } from '@/components/popup';
 import { ErrorNote, Loading, Stars } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { date, money, place, TYPE } from '@/lib/format';
+import { pointTo } from '@/lib/point';
 import { MAX_COMPARE, toggleCompare, useCompare } from '@/lib/compare';
 import { runSearch, useCatalogue } from '@/lib/search';
 import type { Booking, Property, Range, SearchItem } from '@/lib/types';
@@ -72,6 +73,10 @@ function Detail() {
   // Chọn đủ hai ngày thì lịch thu lại, để giá và nút đặt nằm gọn trong màn hình
   const [picking, setPicking] = useState(!checkIn || !checkOut);
   const dates = useRef<HTMLButtonElement>(null);
+  const month = useRef<HTMLDivElement>(null);
+  const go = useRef<HTMLDivElement>(null);
+  // Khách vừa tự chọn xong ngày: khi có giá thì đưa nút đặt vào màn hình
+  const chosen = useRef(false);
   // Điện thoại: khi khung đặt phòng đã nằm trong màn hình thì ẩn thanh dưới, tránh hai nút giống nhau
   const [near, setNear] = useState(false);
   const watcher = useRef<IntersectionObserver>(null);
@@ -83,6 +88,7 @@ function Detail() {
   }, []);
   function pick(a: string, b: string) {
     setStay([a, b]);
+    chosen.current = !!a && !!b;
     if (a && b) { setPicking(false); requestAnimationFrame(() => dates.current?.focus({ preventScroll: true })); }
   }
 
@@ -94,6 +100,16 @@ function Detail() {
     api<Quote>(`/properties/${id}/quote?checkIn=${checkIn}&checkOut=${checkOut}`).then((q) => { if (live) setQuote(q); }).catch((e) => { if (live) setError(errorText(e)); });
     return () => { live = false; };
   }, [id, checkIn, checkOut]);
+
+  const open = !!quote?.available;
+  useEffect(() => {
+    if (!open || !chosen.current) return;
+    chosen.current = false;
+    // Chờ khung vẽ xong giá rồi mới cuộn, nếu nút đã nằm trong màn hình thì trang đứng yên
+    requestAnimationFrame(() => go.current?.scrollIntoView({ block: 'nearest', behavior: document.documentElement.hasAttribute('data-still') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  }, [open]);
+  /** Đưa khách tới lịch để chọn ngày */
+  function askDates() { setPicking(true); requestAnimationFrame(() => pointTo(month.current)); }
 
   async function book() {
     setBusy(true);
@@ -114,7 +130,10 @@ function Detail() {
   const back = `/properties/${id}?${new URLSearchParams({ checkIn, checkOut, guests })}`;
   const photos = p.media.filter((m) => m.kind === 'IMAGE'), tours = p.media.filter((m) => m.kind !== 'IMAGE');
   const ready = !!quote?.available && !picking;
-  const action = (text: string) => (user ? <button type="button" className="btn-go" disabled={busy || !quote?.available || !Number(guests)} onClick={book}>{busy ? 'Đang giữ chỗ…' : text}</button> : <Link className="btn-go" href={`/login?next=${encodeURIComponent(back)}`}>Đăng nhập để đặt</Link>);
+  // Đang mở lịch thì lịch là việc chính, nên không đặt thêm nút màu cam cạnh đó
+  const action = picking ? <p className="rounded-xl bg-foam px-4 py-3 text-center">Chọn đủ hai ngày để xem tổng tiền và đặt.</p>
+    : !ready ? <button type="button" className="btn-main w-full" disabled={!quote && !error} onClick={askDates}>{quote || error ? 'Chọn ngày khác' : 'Đang tính giá…'}</button>
+    : user ? <button type="button" className="btn-main w-full" data-ready="" disabled={busy || !Number(guests)} onClick={book}>{busy ? 'Đang giữ chỗ…' : 'Đặt phòng'}</button> : <Link className="btn-main w-full" data-ready="" href={`/login?next=${encodeURIComponent(back)}`}>Đăng nhập để đặt</Link>;
   return (
     <>
       <nav aria-label="Đường dẫn" className="flex items-center gap-2 pt-3 text-sm text-mute sm:pt-5"><Link href="/tim" className="flex min-h-11 items-center hover:text-sea">Tìm nhà</Link><span aria-hidden="true">/</span><Link href={`/tim?city=${encodeURIComponent(p.city)}`} className="flex min-h-11 items-center hover:text-sea">{p.city}</Link></nav>
@@ -123,6 +142,8 @@ function Detail() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           {p.ratingCount > 0 ? <a href="#danh-gia" className="flex min-h-11 items-center gap-2.5"><b className="rounded-xl rounded-bl-none bg-act px-2.5 py-1 text-xl text-on-act">{p.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })}</b><span className="underline decoration-cadet underline-offset-4">{p.ratingCount} đánh giá</span></a> : <span className="text-mute">Chưa có đánh giá</span>}
           <label className="opt"><input type="checkbox" checked={compared.some((x) => x.id === p.id)} disabled={compared.length >= MAX_COMPARE && !compared.some((x) => x.id === p.id)} onChange={() => toggleCompare(p)} />So sánh{compared.length > 0 && <Link href="/so-sanh" className="font-bold text-sea underline underline-offset-4">Xem {compared.length} căn</Link>}</label>
+          {/* Máy tính: khung đặt phòng nằm dưới ảnh, nên có sẵn một nút ở đầu trang */}
+          <button type="button" className="btn-main max-lg:hidden" onClick={() => (ready ? pointTo(go.current) : askDates())}>{ready ? 'Xem giá và đặt' : 'Chọn ngày để đặt'}</button>
         </div>
       </header>
       {p.status !== 'APPROVED' && <p className="mb-4 rounded-xl bg-coral-soft px-4 py-3 text-coral-ink">Căn này chưa hiển thị với khách.</p>}
@@ -152,18 +173,17 @@ function Detail() {
       </div>
       <aside id="dat-phong" ref={panel} aria-label="Đặt phòng" className="panel grid h-fit scroll-mt-1 gap-4 shadow-mid [scrollbar-width:thin] lg:sticky lg:top-21.5 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto">
         <p><b className="text-3xl">{money(p.basePrice)}</b> / đêm{p.weekendPrice && <span className="block text-sm text-mute">Đêm thứ Sáu, thứ Bảy: {money(p.weekendPrice)}</span>}</p>
-        {picking ? <Calendar busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={pick} />
+        {picking ? <div ref={month} className="scroll-mt-24 rounded-xl"><p className="mb-2 text-lg font-bold" aria-hidden="true">{checkIn && !checkOut ? 'Bạn trả phòng ngày nào?' : 'Bạn nhận phòng ngày nào?'}</p><Calendar busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={pick} /></div>
           : <button ref={dates} type="button" onClick={() => setPicking(true)} className="grid grid-cols-2 overflow-hidden rounded-xl border border-cadet text-left hover:border-sea hover:bg-foam"><span className="px-4 py-2.5"><span className="block text-sm text-mute">Nhận phòng</span><b>{date(checkIn)}</b></span><span className="border-l border-line px-4 py-2.5"><span className="block text-sm text-mute">Trả phòng</span><b>{date(checkOut)}</b></span><span className="col-span-2 border-t border-line px-4 py-2 text-center text-sm font-medium text-sea">Đổi ngày</span></button>}
         <ErrorNote text={calendar.error} />
         <Count label="Số khách" max={p.maxGuests} value={guests} onChange={setGuests} />
-        {!picking && <label><span className="label">Lời nhắn cho chủ nhà (không bắt buộc)</span><textarea className="field" rows={2} maxLength={500} value={note} placeholder="Giờ đến, có trẻ nhỏ, cần thêm chăn…" onChange={(e) => setNote(e.target.value)} /></label>}
-        {quote && (quote.available ? <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1"><dt>Tiền phòng {quote.nights} đêm</dt><dd className="text-right">{money(quote.subtotal)}</dd>{quote.cleaningFee > 0 && <><dt>Phí dọn dẹp</dt><dd className="text-right">{money(quote.cleaningFee)}</dd></>}<dt className="mt-1 border-t border-line pt-2 text-lg font-bold">Tổng tiền</dt><dd className="mt-1 border-t border-line pt-2 text-right text-lg font-bold">{money(quote.total)}</dd><dt>Đặt cọc hôm nay</dt><dd className="text-right">{money(quote.depositAmount)}</dd></dl> : <ErrorNote text="Căn này đã kín trong khoảng ngày bạn chọn. Hãy đổi ngày khác." />)}
+        {!picking && <details className="fold -my-2"><summary>Thêm lời nhắn cho chủ nhà</summary><textarea className="field mb-2" aria-label="Lời nhắn cho chủ nhà" rows={2} maxLength={500} value={note} placeholder="Giờ đến, có trẻ nhỏ, cần thêm chăn…" onChange={(e) => setNote(e.target.value)} /></details>}
+        {quote && (quote.available ? <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1"><dt>Tiền phòng {quote.nights} đêm</dt><dd className="text-right">{money(quote.subtotal)}</dd>{quote.cleaningFee > 0 && <><dt>Phí dọn dẹp</dt><dd className="text-right">{money(quote.cleaningFee)}</dd></>}<dt className="mt-1 border-t border-line pt-2 text-lg font-bold">Tổng tiền</dt><dd className="mt-1 border-t border-line pt-2 text-right text-lg font-bold">{money(quote.total)}</dd><dt className="font-bold">Đặt cọc hôm nay</dt><dd className="text-right font-bold">{money(quote.depositAmount)}</dd></dl> : <ErrorNote text="Căn này đã kín trong khoảng ngày bạn chọn. Hãy đổi ngày khác." />)}
         <ErrorNote text={error} />
-        {action(checkIn && checkOut ? 'Đặt phòng' : 'Chọn ngày để đặt')}
-        <p className="text-center text-sm text-mute">Bấm đặt chưa trừ tiền. Lịch được giữ tạm để bạn đặt cọc.</p>
+        <div ref={go} className="grid scroll-mt-24 scroll-mb-5 gap-2 rounded-xl">{action}{ready && <p className="text-center text-sm">Bấm đặt <b>chưa trừ tiền</b>. Lịch được giữ tạm để bạn đặt cọc.</p>}</div>
       </aside>
-      {/* Điện thoại: khung đặt phòng nằm dưới cùng trang. Thanh này đưa khách tới đó, chọn ngày xong thì đặt được ngay trên thanh. */}
-      <div inert={near} className={`fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-card px-4 py-3 shadow-high transition-transform duration-200 lg:hidden ${near ? 'translate-y-full' : ''}`}>{ready ? <><p className="leading-tight"><b className="text-lg">{money(quote!.total)}</b><span className="block text-sm text-mute">{quote!.nights} đêm, cọc {money(quote!.depositAmount)}</span></p>{action('Đặt phòng')}</> : <><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><a href="#dat-phong" className="btn-go" onClick={() => setPicking(true)}>Chọn ngày</a></>}</div>
+      {/* Điện thoại: khung đặt phòng nằm dưới cùng trang. Thanh này đưa khách tới đó để xem lại ngày, số khách và giá rồi mới đặt, tránh lỡ tay đặt nhầm. */}
+      <div inert={near} className={`fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-card px-4 py-3 shadow-high transition-transform duration-200 lg:hidden ${near ? 'translate-y-full' : ''}`}>{ready ? <><p className="leading-tight"><b className="text-lg">{money(quote!.total)}</b><span className="block text-sm text-mute">{quote!.nights} đêm, cọc {money(quote!.depositAmount)}</span></p><button type="button" className="btn-main min-h-13! px-5! text-lg!" onClick={() => pointTo(go.current)}>Xem lại và đặt</button></> : <><p><b className="text-lg">{money(p.basePrice)}</b> / đêm</p><button type="button" className="btn-main min-h-13! text-lg!" onClick={askDates}>Chọn ngày</button></>}</div>
     </div>
     <Nearby city={p.city} self={p.id} />
     </>
