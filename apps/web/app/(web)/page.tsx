@@ -116,9 +116,9 @@ export default function Page() {
     <>
       <section aria-label="Tìm nhà cho chuyến đi">
         <Hero>
-          <h1 className="font-extrabold">Cuối tuần này, cả hội về chung một nhà</h1>
-          <p className="hero-script">Nghe sóng, ngắm núi, ở cùng nhau</p>
-          <p className="mt-3 max-w-[42ch] text-lg text-white/95">Tìm homestay và villa thuê nguyên căn, xếp theo đúng điều nhóm bạn cần.</p>
+          <h1 lang="en" className="font-extrabold">Where Every Stay<br />Becomes a Story</h1>
+          <p className="hero-script">Nơi mỗi kỳ nghỉ trở thành một câu chuyện</p>
+          <p className="mt-4 max-w-[42ch] text-lg text-white/95 sm:mt-6">Khám phá villa và homestay nguyên căn phù hợp với chuyến đi của bạn.</p>
         </Hero>
         <div className="hero-card">
           <TripFields trip={trip} set={setTrip} catalogue={catalogue} look="big" flow onSubmit={go}><button className="btn gap-2.5"><SearchIcon />Tìm nhà</button></TripFields>
