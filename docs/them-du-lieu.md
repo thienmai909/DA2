@@ -39,7 +39,7 @@ Nếu mọi căn đều của bạn thì chỉ cần một tài khoản. Chủ n
 
 Vào **Quản trị, Căn nhà, Thêm căn**. Biểu mẫu chia thành sáu phần: thông tin chính, vị trí, sức chứa, giá, tiện ích, ảnh và video. Ô nào sai sẽ có dòng chữ đỏ ngay bên dưới.
 
-- **Tọa độ.** Mở Google Maps, bấm chuột phải vào đúng vị trí căn nhà, bấm dòng số đầu tiên để chép rồi dán vào ô. Dán liên kết Google Maps đầy đủ cũng được, liên kết rút gọn thì không. Hệ chuyên gia và mục "Khoảng cách" của bộ lọc dùng tọa độ này.
+- **Tọa độ.** Chạm lên bản đồ để đặt ghim vào căn nhà, kéo ghim để chỉnh, ô tọa độ tự điền. Nút **Tìm theo địa chỉ** đưa ghim tới gần đúng chỗ, nhớ kiểm tra lại. Cách khác: mở Google Maps, bấm chuột phải vào đúng vị trí căn nhà, bấm dòng số đầu tiên để chép rồi dán vào ô. Dán liên kết Google Maps đầy đủ cũng được, liên kết rút gọn thì không. Hệ chuyên gia và mục "Khoảng cách" của bộ lọc dùng tọa độ này.
 - **Tiện ích.** Hãy chọn đủ. Đây là phần ảnh hưởng nhiều nhất tới việc căn có được gợi ý hay không.
 - **Ảnh.** Kéo thả nhiều ảnh cùng lúc. Ảnh đầu tiên là ảnh đại diện, kéo để đổi thứ tự.
 - **Viết giúp.** Điền xong tên, nơi, số phòng và tiện ích rồi bấm **Viết giúp từ thông tin đã điền** dưới ô Mô tả để có sẵn vài câu, sau đó viết thêm.

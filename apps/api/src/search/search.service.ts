@@ -15,6 +15,7 @@ import type { NeedsDto, SearchDto } from './search.dto.js';
 
 const PAGE_SIZE = 12;
 const MAX_ADS = 2;
+const MAX_PINS = 500;
 export const rankFields = {
   id: true, type: true, city: true, latitude: true, longitude: true, bedrooms: true, beds: true, bathrooms: true, maxGuests: true, areaM2: true,
   basePrice: true, weekendPrice: true, cleaningFee: true, depositPercent: true, ratingAvg: true, ratingCount: true, amenities: { select: { amenityCode: true } },
@@ -89,6 +90,16 @@ export class SearchService {
     return new Set([...rows.slice(from), ...rows.slice(0, from)].slice(0, MAX_ADS).map((r) => r.propertyId));
   }
 
+  /** Thông tin gọn của các căn để ghim lên bản đồ, giữ thứ tự đã xếp hạng */
+  private async pins(list: { id: string; nightlyPrice: number }[]) {
+    const rows = await this.db.property.findMany({
+      where: { id: { in: list.map((x) => x.id) } },
+      select: { id: true, title: true, type: true, city: true, latitude: true, longitude: true, maxGuests: true, bedrooms: true, ratingAvg: true, ratingCount: true, media: { where: { kind: 'IMAGE' }, orderBy: { sort: 'asc' }, take: 1, select: { url: true } } },
+    });
+    const by = new Map(rows.map((r) => [r.id, r]));
+    return list.flatMap(({ id, nightlyPrice }) => { const r = by.get(id); if (!r) return []; const { media, ...home } = r; return [{ ...home, cover: media[0]?.url ?? null, nightlyPrice }]; });
+  }
+
   /** explain: kèm mã luật, điểm và vết suy diễn. Chỉ dành cho quản trị viên; khách chỉ nhận lý do bằng lời. */
   async search(dto: SearchDto, explain = false) {
     const { facts, chosen, stay, center } = this.prepare(dto);
@@ -133,6 +144,7 @@ export class SearchService {
       page,
       pageSize: PAGE_SIZE,
       relaxed,
+      ...(dto.map && { pins: await this.pins(ranked.slice(0, MAX_PINS).map((c) => c.item)) }),
       ...(explain && { inference: { facts: inference.facts, trace: inference.trace, hard: [...chosen, ...inference.hard], soft: inference.soft } }),
       items: shown.flatMap(({ item, score, reasons, missing, unknown, failed }) => {
         const row = details.get(item.id);

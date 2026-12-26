@@ -3,9 +3,17 @@ import { useEffect, useState } from 'react';
 import { api, errorText } from './api';
 import type { Catalogue, SearchResult } from './types';
 
+/** Nơi để đo khoảng cách: một nơi có sẵn, hoặc điểm khách chọn trên bản đồ, ghi dạng "11.942,108.445". */
+export function placeOf(value: string | null, places: Catalogue['places']) {
+  const m = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(value ?? '');
+  if (!m) return places.find((x) => x.key === value);
+  const [latitude, longitude] = [Number(m[1]), Number(m[2])];
+  return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { key: value!, label: 'điểm bạn chọn', latitude, longitude } : undefined;
+}
+
 /** Ghép bộ lọc trên địa chỉ trang với danh mục tiêu chí thành yêu cầu gửi API. */
 export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
-  const place = places.find((x) => x.key === p.get('place'));
+  const place = placeOf(p.get('place'), places);
   const chosen: Record<string, unknown> = {};
   for (const c of criteria) {
     // Chưa chọn nơi để đo thì khoảng cách không có nghĩa, gửi lên API sẽ báo lỗi
@@ -16,6 +24,7 @@ export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
   }
   return {
     criteria: chosen, checkIn: p.get('checkIn') || undefined, checkOut: p.get('checkOut') || undefined, sort: (p.get('sort') !== 'distance' || place) && p.get('sort') || undefined, page: Number(p.get('page')) || undefined,
+    ...(p.get('xem') === 'ban-do' && { map: true }),
     ...(p.get('ads') === '0' && { ads: false }),
     ...(place && { latitude: place.latitude, longitude: place.longitude }),
   };

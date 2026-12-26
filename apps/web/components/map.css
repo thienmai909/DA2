@@ -1,0 +1,23 @@
+/* Bản đồ (Leaflet). isolate để các lớp bên trong không đè lên đầu trang.
+   Để ở tệp riêng, ngoài @layer, vì kiểu của Leaflet không nằm trong layer nên luôn thắng kiểu trong globals.css. */
+.map { isolation: isolate; overflow: hidden; border: 1px solid var(--color-line); border-radius: 18px; background: var(--color-foam); font-family: inherit; }
+.map .leaflet-container { width: 100%; height: 100%; background: var(--color-foam); font: inherit; }
+.map:focus-within { border-color: var(--color-sea); }
+.map .leaflet-bar { border: 1px solid var(--color-line); border-radius: 12px; overflow: hidden; box-shadow: var(--sh-low); }
+.map .leaflet-bar a { width: 2.75rem; height: 2.75rem; border-color: var(--color-line); background: var(--color-card); color: var(--color-ink); font-size: 1.5rem; line-height: 2.75rem; }
+.map .leaflet-bar a.leaflet-disabled { color: var(--color-mute); opacity: 0.6; }
+.map .leaflet-control-attribution { background: color-mix(in srgb, var(--color-card) 88%, transparent); color: var(--color-ink); font-size: 0.8125rem; }
+.map .leaflet-control-attribution a { color: var(--color-sea); text-decoration: underline; }
+[data-theme='dark'] .map .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88); }
+.map .leaflet-marker-icon:focus-visible { outline: none; }
+.map .leaflet-marker-icon:focus-visible > span { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+/* Nhãn giá của một căn, tâm nhãn nằm đúng vị trí căn. Vùng chạm rộng hơn phần nhìn thấy. */
+.pin { display: grid; place-items: center; }
+.pin > span { display: grid; min-width: 3.25rem; height: 2rem; place-items: center; border: 2px solid white; border-radius: 999px; background: #16284c; padding: 0 0.6rem; color: white; font-size: 0.9375rem; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px rgb(22 40 76 / 0.35); transition: scale 140ms ease, background-color 140ms ease; }
+.pin-many > span { min-width: 2.75rem; height: 2.75rem; background: #4774ae; font-size: 1rem; }
+.pin[data-on] > span { background: #ee8a52; color: #16284c; scale: 1.12; }
+@media (hover: hover) { .pin:hover > span { scale: 1.08; } }
+.pin-spot svg { width: 2.5rem; height: 3rem; filter: drop-shadow(0 4px 5px rgb(22 40 76 / 0.4)); }
+.sea-name { display: grid; place-items: center; color: #2f5f9e; font-size: 0.8125rem; font-style: italic; line-height: 1.2; text-align: center; background: #aad3df; border-radius: 10px; }
+/* Nền nhãn đúng màu biển của OpenStreetMap để che tên tiếng nước ngoài in sẵn trên hai quần đảo; theme tối đổi màu cùng cách với nền */
+[data-theme='dark'] .map .sea-name { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88); }

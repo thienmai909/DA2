@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { flushSync } from 'react-dom';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
@@ -24,6 +25,8 @@ function check(key: string, value: string, limit?: Limit): string {
   if (TEXT.includes(key)) { const n = value.trim().length; return n < limit.min || n > limit.max ? `Cần từ ${limit.min} đến ${group(limit.max)} ký tự, đang có ${n}` : ''; }
   return Number(value) < limit.min || Number(value) > limit.max ? `Cần từ ${group(limit.min)} đến ${group(limit.max)}` : '';
 }
+const PointMap = dynamic(() => import('./point-map').then((m) => m.PointMap), { ssr: false, loading: () => <div className="wait h-104" /> });
+
 /** Bản nháp của căn đang thêm, để lỡ đóng trang vẫn làm tiếp được. Ảnh đang tải dở không giữ. */
 interface Draft { values: Values; has: string[]; shots: Pick<Shot, 'kind' | 'url' | 'caption'>[]; host: string }
 function stored<T>(key: string): T | null { try { return JSON.parse(localStorage.getItem(key) ?? 'null') as T | null; } catch { return null; } }
@@ -160,8 +163,9 @@ export function HomeForm({ initial, from, hosts, saved, back }: { initial?: Prop
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div><label className="label" htmlFor="city">{limits.city?.label}</label><Suggest {...aria('city')} value={values.city ?? ''} options={setup.data.cities} onChange={(v) => set('city', v)} />{note('city')}</div>
           {text('address')}
+          <div className="sm:col-span-2"><PointMap at={place && place.text === (values.point ?? '').trim() ? place : null} address={values.address ?? ''} city={values.city ?? ''} pick={(p) => { const text = `${p.latitude}, ${p.longitude}`; set('point', text); setPlace({ ...p, text }); }} /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="point">Tọa độ</label><input {...aria('point', true)} className="field" value={values.point ?? ''} placeholder="11.9320, 108.4300" onChange={(e) => set('point', e.target.value)} onBlur={() => { if (values.point) void locate(); }} />
-            {note('point', place && place.text === (values.point ?? '').trim() ? <>Vĩ độ {place.latitude}, kinh độ {place.longitude}. <a className="text-sea underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${place.latitude},${place.longitude}`}>Xem trên Google Maps</a></> : 'Trong Google Maps, bấm chuột phải vào căn nhà rồi bấm dòng số đầu tiên để chép, sau đó dán vào đây. Dán liên kết Google Maps cũng được.')}</div>
+            {note('point', place && place.text === (values.point ?? '').trim() ? <>Vĩ độ {place.latitude}, kinh độ {place.longitude}. <a className="text-sea underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${place.latitude},${place.longitude}`}>Xem trên Google Maps</a></> : 'Tự điền khi bạn đặt ghim. Có sẵn tọa độ hoặc liên kết Google Maps thì dán vào đây.')}</div>
         </div>
       </Section>
       <Section title="Sức chứa"><div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{COUNTS.map((k) => number(k, '', k === 'areaM2' ? 'Chưa biết thì để trống' : undefined))}</div></Section>

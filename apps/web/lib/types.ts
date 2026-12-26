@@ -15,7 +15,9 @@ export interface SearchItem extends Omit<Property, 'media' | 'description'> {
   cover: string | null; nightlyPrice: number; total: number | null; distanceKm: number | null; score: number | null; reasons: Reason[]; missing: Reason[]; failed: string[]; /** Căn đang trả tiền quảng cáo */ sponsored: boolean;
 }
 export interface TraceStep { step: number; rule: string; name: string; matched: string[]; effects: string[] }
-export interface SearchResult { total: number; page: number; pageSize: number; relaxed: boolean; items: SearchItem[]; /** Chỉ trả cho quản trị viên */ inference?: { facts: Record<string, unknown>; trace: TraceStep[] } }
+/** Một căn trên bản đồ */
+export interface Pin extends Pick<Property, 'id' | 'title' | 'type' | 'city' | 'latitude' | 'longitude' | 'maxGuests' | 'bedrooms' | 'ratingAvg' | 'ratingCount'> { cover: string | null; nightlyPrice: number }
+export interface SearchResult { /** Chỉ có khi đang xem bản đồ */ pins?: Pin[]; total: number; page: number; pageSize: number; relaxed: boolean; items: SearchItem[]; /** Chỉ trả cho quản trị viên */ inference?: { facts: Record<string, unknown>; trace: TraceStep[] } }
 export interface Range { startDate: string; endDate: string }
 export type BookingStatus = 'PENDING_DEPOSIT' | 'DEPOSIT_PAID' | 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED' | 'REFUND_PENDING' | 'REFUNDED';
 export type BookingAction = 'confirm' | 'cancel' | 'check_in' | 'complete' | 'mark_refunded';

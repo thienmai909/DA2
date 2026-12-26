@@ -27,7 +27,6 @@ Ghi lúc 22:00 ngày 26/12/2026. Giao diện VivaStay đã gộp vào `main` và
 - Ảnh HEIC từ iPhone và liên kết Google Maps rút gọn (`maps.app.goo.gl`) chưa đọc được. Đổi ảnh sang JPG, và dán tọa độ thay cho liên kết.
 - Video chỉ nhận liên kết tới tệp `.mp4`, chưa tải tệp lên được.
 - Xác minh email, quên mật khẩu, gửi thông báo khi đơn đổi trạng thái.
-- Bản đồ để chọn vị trí và tìm quanh một điểm.
 - Đưa web lên máy chủ thật.
 
 ## Chưa kiểm tra

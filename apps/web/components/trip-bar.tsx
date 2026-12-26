@@ -17,7 +17,9 @@ export function TripBar({ f }: { f: Filters }) {
     clearTimeout(timer.current);
     // Mới có ngày nhận phòng thì chưa tìm; đang bấm thêm bớt khách thì chờ bấm xong
     if (t.checkIn && !t.checkOut) return;
-    timer.current = setTimeout(() => latest.current.patch(tripParams(t)), t.guests !== draft.guests || t.children !== draft.children || t.elderly !== draft.elderly ? 450 : 0);
+    // Đổi sang nơi đến khác thì điểm đo khoảng cách cũ không còn hợp
+    const moved: Record<string, string> = t.city && t.city !== draft.city ? { place: '', radiusKm: '' } : {};
+    timer.current = setTimeout(() => latest.current.patch({ ...tripParams(t), ...moved }), t.guests !== draft.guests || t.children !== draft.children || t.elderly !== draft.elderly ? 450 : 0);
   }
   return <TripFields trip={draft} set={change} catalogue={f.catalogue} look="bar" />;
 }

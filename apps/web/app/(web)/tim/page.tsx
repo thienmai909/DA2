@@ -1,5 +1,6 @@
 'use client';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { Chosen, countPicked, FilterPanel, type Filters, useFilters } from '@/components/filters';
@@ -12,12 +13,15 @@ import { MAX_COMPARE, setCompare, toggleCompare, useCompare } from '@/lib/compar
 import { money, TYPE } from '@/lib/format';
 import type { SearchItem, TraceStep } from '@/lib/types';
 
+const HomesMap = dynamic(() => import('@/components/homes-map').then((m) => m.HomesMap), { ssr: false, loading: () => <div className="wait mt-4 h-[70dvh] rounded-[18px]!" /> });
+
 function Search() {
   const f = useFilters();
   const [open, setOpen] = useState(false);
   const { result } = f;
   const city = f.get('city');
   const extra = countPicked(f);
+  const map = f.get('xem') === 'ban-do';
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
       <div className="bleed shell z-20 bg-(--color-band) py-3 lg:sticky lg:top-17.5"><TripBar f={f} /></div>
@@ -27,25 +31,27 @@ function Search() {
           {f.catalogue ? <FilterPanel f={f} /> : !f.error && <div className="wait h-120" />}
         </aside>
         <section aria-busy={f.busy} className="min-w-0">
-          <h1 aria-live="polite" className="text-[1.9rem]! sm:text-4xl!">{f.error ? 'Chưa tìm được' : result ? `${city ? `${city}: ` : ''}${result.total} căn ${extra || f.get('guests') ? 'phù hợp' : 'đang mở đặt'}` : 'Đang tìm…'}</h1>
-          <div className="mt-4 flex items-center gap-2 sm:justify-between">
+          <div className="flex items-start justify-between gap-3"><h1 aria-live="polite" className="min-w-0 text-[1.9rem]! sm:text-4xl!">{f.error ? 'Chưa tìm được' : result ? `${city ? `${city}: ` : ''}${result.total} căn ${extra || f.get('guests') ? 'phù hợp' : 'đang mở đặt'}` : 'Đang tìm…'}</h1>
+            <button type="button" onClick={() => f.set('xem', map ? '' : 'ban-do')} className="btn-quiet shrink-0 gap-2">{map ? <svg viewBox="0 0 20 20" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M7 5h10M7 10h10M7 15h10M3 5h.01M3 10h.01M3 15h.01" /></svg> : <svg viewBox="0 0 20 20" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M10 18s6-5.300 6-10A6 6 0 0 0 4 8c0 4.700 6 10 6 10Z" /><circle cx="10" cy="8" r="2.200" /></svg>}{map ? 'Danh sách' : 'Bản đồ'}</button></div>
+          <div className={`mt-4 flex items-center gap-2 sm:justify-between ${map ? 'lg:hidden' : ''}`}>
             <button type="button" aria-haspopup="dialog" disabled={!f.catalogue} onClick={() => setOpen(true)} className="btn-quiet shrink-0 gap-2 font-bold! lg:hidden"><svg viewBox="0 0 20 20" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 6h8M15 6h3M2 14h3M10 14h8" /><circle cx="12.5" cy="6" r="2.3" /><circle cx="7.5" cy="14" r="2.3" /></svg>Bộ lọc{extra > 0 && ` (${extra})`}</button>
-            {f.catalogue && <Sorts f={f} />}
+            {f.catalogue && !map && <Sorts f={f} />}
           </div>
           <div className="mt-3 grid gap-3">
             <Chosen f={f} />
             <ErrorNote text={f.error} />
             {!f.error && result?.relaxed && <p className="rounded-xl bg-coral-soft px-4 py-3">Không căn nào đạt hết khuyến nghị cho nhóm của bạn. Dưới đây là các căn vẫn đúng bộ lọc bạn chọn, kèm điểm chưa đạt.</p>}
             {!f.error && !!result?.inference?.trace.length && <Trace steps={result.inference.trace} />}
-            {!f.error && result?.total === 0 && <div className="panel grid justify-items-start gap-3"><h2 className="text-2xl!">Chưa có căn nào khớp</h2><p>Hãy bớt tiện ích bắt buộc, tăng ngân sách hoặc đổi ngày ở.</p>{extra > 0 && <button type="button" className="btn" onClick={f.clear}>Xóa hết bộ lọc</button>}</div>}
+            {!f.error && !map && result?.total === 0 && <div className="panel grid justify-items-start gap-3"><h2 className="text-2xl!">Chưa có căn nào khớp</h2><p>Hãy bớt tiện ích bắt buộc, tăng ngân sách hoặc đổi ngày ở.</p>{extra > 0 && <button type="button" className="btn" onClick={f.clear}>Xóa hết bộ lọc</button>}</div>}
           </div>
-          {!f.error && <ol className="mt-4 grid gap-4">
+          {map && !f.error && f.catalogue && <HomesMap f={f} pins={result?.pins} query={keep(f.raw)} />}
+          {!map && !f.error && <ol className="mt-4 grid gap-4">
             {!result && [1, 2, 3].map((i) => <li key={i} className="wait h-96 rounded-[18px]! md:h-64" />)}
             <AnimatePresence mode="popLayout" initial={false}>
               {result?.items.map((item, i) => <motion.li key={item.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Card item={item} f={f} first={i < 2} /></motion.li>)}
             </AnimatePresence>
           </ol>}
-          {!f.error && result && <Pages page={result.page} total={result.total} size={result.pageSize} go={f.page} />}
+          {!map && !f.error && result && <Pages page={result.page} total={result.total} size={result.pageSize} go={f.page} />}
         </section>
       </div>
       <Drawer open={open} title="Bộ lọc" onClose={() => setOpen(false)}>

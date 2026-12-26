@@ -128,6 +128,15 @@ describe('tìm kiếm bằng hệ luật', () => {
     assert.deepEqual(near.body.items.map((i: { id: string }) => i.id), [villa]);
     assert.equal((await call('POST', '/search', { criteria: { radiusKm: 5 } })).status, 400);
   });
+  it('bản đồ nhận vị trí của mọi căn khớp, đúng bộ lọc', async () => {
+    const all = (await call('POST', '/search', { map: true })).body;
+    assert.equal(all.pins.length, all.total);
+    assert.deepEqual(Object.keys(all.pins[0]).sort(), ['bedrooms', 'city', 'cover', 'id', 'latitude', 'longitude', 'maxGuests', 'nightlyPrice', 'ratingAvg', 'ratingCount', 'title', 'type']);
+    const near = (await call('POST', '/search', { map: true, page: 9, latitude: 11.94, longitude: 108.44, criteria: { radiusKm: 5 } })).body;
+    assert.deepEqual([near.items.length, near.pins.map((p: { id: string }) => p.id)], [0, [villa]]);
+    assert.equal((await call('POST', '/search', {})).body.pins, undefined);
+    assert.equal((await call('POST', '/search', { map: 'co' })).status, 400);
+  });
   it('danh mục tiêu chí đủ để giao diện tự dựng biểu mẫu', async () => {
     const { body } = await call('GET', '/search/criteria');
     const find = (key: string) => body.criteria.find((c: { key: string }) => c.key === key);

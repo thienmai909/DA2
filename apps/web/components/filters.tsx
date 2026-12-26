@@ -2,7 +2,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { money } from '@/lib/format';
-import { useSearch } from '@/lib/search';
+import { placeOf, useSearch } from '@/lib/search';
 import { TRIP_KEYS } from '@/lib/trip';
 import type { Criterion, Option } from '@/lib/types';
 import { Budget } from './range';
@@ -49,9 +49,9 @@ export function useFilters() {
 export type Filters = ReturnType<typeof useFilters>;
 
 /** Đã có chỗ riêng trên thanh chuyến đi, hoặc không phải tiêu chí lọc */
-const KEEP: string[] = [...TRIP_KEYS, 'page', 'sort', 'ads'];
+const KEEP: string[] = [...TRIP_KEYS, 'page', 'sort', 'ads', 'xem'];
 const FROM = ['1000000', '2000000', '3000000', '5000000', '8000000'];
-const KM = ['1', '3', '5', '10', '20', '50'];
+export const KM = ['1', '3', '5', '10', '20', '50'];
 const SHOWN = 7;
 const picked = (f: Filters) => [...new Map([...new URLSearchParams(f.now)].filter(([k, v]) => v && !KEEP.includes(k)).map((x) => [x.join('='), x])).values()];
 export const countPicked = (f: Filters) => picked(f).length;
@@ -83,7 +83,7 @@ export function FilterPanel({ f }: { f: Filters }) {
       {rest.map((c) => <Group key={c.key} title={c.label} open><div className="flex flex-wrap gap-2">{['', ...Array.from({ length: Math.min(6, c.max ?? 6) }, (_, i) => String(i + 1))].map((v) => <button key={v} type="button" className="chip min-w-11 justify-center px-3!" aria-pressed={f.get(c.key) === v} onClick={() => f.set(c.key, v)}>{v || 'Tùy ý'}</button>)}</div></Group>)}
       {list.filter((c) => c.kind === 'select').map(one)}
       {!!f.catalogue?.places.length && <Group title="Khoảng cách" open={!!f.get('place')}><div className="grid gap-3">
-        <Select label="Gần nơi nào" value={f.get('place')} onChange={(v) => f.patch({ place: v, ...(!v && far && { [far.key]: '' }) })} options={[{ value: '', label: 'Không chọn' }, ...f.catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />
+        <Select label="Gần nơi nào" value={f.get('place')} onChange={(v) => f.patch({ place: v, ...(!v && far && { [far.key]: '' }) })} options={[{ value: '', label: 'Không chọn' }, ...(f.get('place').includes(',') ? [{ value: f.get('place'), label: 'Điểm bạn chọn trên bản đồ' }] : []), ...f.catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />
         {far && f.get('place') && <Select label="Cách tối đa" value={f.get(far.key)} onChange={(v) => f.set(far.key, v)} options={[{ value: '', label: 'Không giới hạn' }, ...[...new Set([...KM, ...(f.get(far.key) ? [f.get(far.key)] : [])])].map((v) => ({ value: v, label: `${Number(v).toLocaleString('vi-VN')} km` }))]} />}
       </div></Group>}
     </>
@@ -96,7 +96,7 @@ export function Chosen({ f }: { f: Filters }) {
   const chosen = picked(f);
   if (!all || !chosen.length) return null;
   const name = (k: string, v: string) => {
-    if (k === 'place') return `Gần ${f.catalogue?.places.find((p) => p.key === v)?.label ?? v}`;
+    if (k === 'place') return `Gần ${placeOf(v, f.catalogue?.places ?? [])?.label ?? v}`;
     const c = all.find((x) => x.key === k);
     if (!c) return v;
     if (c.kind !== 'number') return c.options?.find((o) => o.value === v)?.label ?? v;

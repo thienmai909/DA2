@@ -15,6 +15,8 @@ export class NeedsDto {
 export class SearchDto extends NeedsDto {
   @Optional() @IsIn(Object.keys(SORTS)) sort?: Sort;
   @Optional() @IsInt() @Min(1) @Max(1000) page?: number;
+  /** true: trả thêm pins, vị trí của mọi căn khớp chứ không chỉ căn ở trang này */
+  @Optional() @IsBoolean() map?: boolean;
   /** false: bỏ căn tài trợ, dùng cho các danh sách tự nhận là xếp hạng khách quan */
   @Optional() @IsBoolean() ads?: boolean;
 }

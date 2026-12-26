@@ -108,7 +108,8 @@ Mật khẩu băm bằng scrypt. Phiên đăng nhập là JWT 12 giờ trong coo
 
 - Đang dùng cổng thanh toán giả lập, API từ chối khởi động với cổng này khi `NODE_ENV=production`. VNPay đã viết xong nhưng chưa thử với VNPay thật vì chưa có khóa.
 - Video chỉ nhận liên kết https tới tệp `.mp4`, chưa tải tệp lên được.
-- Khoảng cách là đường chim bay. Chọn điểm trung tâm từ danh sách, chưa có bản đồ.
+- Khoảng cách là đường chim bay. Điểm trung tâm chọn từ danh sách có sẵn hoặc chọn trên bản đồ (địa chỉ trang ghi `place=vĩ độ,kinh độ`).
+- Bản đồ dùng Leaflet, nền của OpenStreetMap, không cần khóa. Nền miễn phí chỉ hợp với lượng truy cập nhỏ và bắt buộc ghi nguồn; web đông khách thì đặt `NEXT_PUBLIC_MAP_TILES` sang nhà cung cấp có hợp đồng rồi dựng lại web. Tìm theo địa chỉ dùng Nominatim, chỉ gọi khi bấm nút. Mã ở `apps/web/components/map.tsx`, `homes-map.tsx`, `point-map.tsx`.
 - Chấm điểm chạy trong bộ nhớ sau khi CSDL lọc, hợp với quy mô vài nghìn căn.
 - Chưa có xác minh email, quên mật khẩu và gửi thông báo.
 - `npm audit` báo 4 cảnh báo mức cao ở `effect` và `mysql2`. Cả hai đi theo công cụ dòng lệnh Prisma 7, API không gọi tới chúng khi chạy. Bản sửa cần chuyển sang Prisma 8, là thay đổi lớn.

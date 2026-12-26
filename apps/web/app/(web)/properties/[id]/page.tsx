@@ -1,5 +1,6 @@
 'use client';
 import { Count } from '@/components/count';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -7,6 +8,7 @@ import { Calendar } from '@/components/calendar';
 import { useSession } from '@/components/session';
 import { Gallery, Viewer } from '@/components/gallery';
 import { HOME_GRID, HomeCard } from '@/components/home-card';
+import { WhenNear } from '@/components/when-near';
 import { Missing } from '@/components/missing';
 import { useWide } from '@/components/popup';
 import { ErrorNote, Loading, Stars } from '@/components/ui';
@@ -17,6 +19,8 @@ import { MAX_COMPARE, toggleCompare, useCompare } from '@/lib/compare';
 import { runSearch, useCatalogue } from '@/lib/search';
 import type { Booking, Property, Range, SearchItem } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
+
+const SpotMap = dynamic(() => import('@/components/map').then((m) => m.SpotMap), { ssr: false, loading: () => <div className="wait size-full" /> });
 
 interface Quote { available: boolean; nights: number; subtotal: number; cleaningFee: number; total: number; depositAmount: number }
 interface Review { id: string; rating: number; comment: string; hostReply: string | null; createdAt: string; guest: { fullName: string } }
@@ -150,7 +154,7 @@ function Detail() {
       <Gallery media={photos} title={p.title} />
     <div className="grid grid-cols-1 gap-8 pt-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
       <div className="grid h-fit grid-cols-1 gap-8">
-        <Parts items={[['tong-quan', 'Tổng quan'], ...(tours.length ? [['xem-360', tours.some((m) => m.kind === 'PANORAMA') ? 'Xem 360°' : 'Video'] as [string, string]] : []), ['lich-trong', 'Lịch trống', 'max-md:hidden!'], ['quy-dinh', 'Quy định'], ['danh-gia', 'Đánh giá']]} />
+        <Parts items={[['tong-quan', 'Tổng quan'], ...(tours.length ? [['xem-360', tours.some((m) => m.kind === 'PANORAMA') ? 'Xem 360°' : 'Video'] as [string, string]] : []), ['lich-trong', 'Lịch trống', 'max-md:hidden!'], ['vi-tri', 'Vị trí'], ['quy-dinh', 'Quy định'], ['danh-gia', 'Đánh giá']]} />
         <section id="tong-quan" className="-mt-3 scroll-mt-14">
           <ul className="grid grid-cols-3 gap-x-3 gap-y-4 rounded-[18px] bg-foam p-5 sm:grid-cols-5"><Fact value={String(p.maxGuests)} label="khách tối đa" /><Fact value={String(p.bedrooms)} label="phòng ngủ" /><Fact value={String(p.beds)} label="giường" /><Fact value={String(p.bathrooms)} label="phòng tắm" />{p.areaM2 === null ? <Fact value="Chưa rõ" label="diện tích" /> : <Fact value={p.areaM2.toLocaleString('vi-VN')} label="mét vuông" />}</ul>
           <p className="mt-5 max-w-[72ch] whitespace-pre-line">{p.description}</p>
@@ -159,11 +163,15 @@ function Detail() {
         </section>
         {tours.length > 0 && <Box title={tours.some((m) => m.kind === 'PANORAMA') ? 'Xem 360° và video' : 'Video'} id="xem-360"><Viewer media={tours} title={p.title} /></Box>}
         <Box title="Lịch trống" id="lich-trong" className="max-md:hidden">{wide && <Calendar months={2} busy={calendar.data ?? []} checkIn={checkIn} checkOut={checkOut} onChange={pick} />}</Box>
+        <Box title="Vị trí" id="vi-tri">
+          <p>{place(p)}</p>
+          <WhenNear className="mt-3 h-72 sm:h-96"><SpotMap at={p} label={`Bản đồ vị trí ${p.title}`} /></WhenNear>
+          <a className="btn-quiet mt-3" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}>Chỉ đường bằng Google Maps</a>
+        </Box>
         <Box title="Quy định" id="quy-dinh"><dl>
           <Row name="Sức chứa">Tối đa {p.maxGuests} khách, tính cả trẻ em</Row>
           <Row name="Đặt cọc">{p.depositPercent}% tổng tiền để giữ chỗ, phần còn lại trả khi nhận phòng</Row>
           <Row name="Hủy đơn">Trước ngày nhận phòng từ 7 ngày: hoàn đủ tiền cọc. Từ 3 đến 6 ngày: hoàn một nửa. Muộn hơn: không hoàn cọc.</Row>
-          <Row name="Vị trí">{place(p)}<br /><a className="inline-flex min-h-11 items-center font-bold text-sea underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${p.latitude},${p.longitude}`}>Mở Google Maps</a></Row>
         </dl></Box>
         <Box title="Đánh giá từ khách đã ở" id="danh-gia">
           <ErrorNote text={reviews.error} />
