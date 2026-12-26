@@ -24,32 +24,58 @@ function check(key: string, value: string, limit?: Limit): string {
   if (TEXT.includes(key)) { const n = value.trim().length; return n < limit.min || n > limit.max ? `Cần từ ${limit.min} đến ${group(limit.max)} ký tự, đang có ${n}` : ''; }
   return Number(value) < limit.min || Number(value) > limit.max ? `Cần từ ${group(limit.min)} đến ${group(limit.max)}` : '';
 }
+/** Bản nháp của căn đang thêm, để lỡ đóng trang vẫn làm tiếp được. Ảnh đang tải dở không giữ. */
+interface Draft { values: Values; has: string[]; shots: Pick<Shot, 'kind' | 'url' | 'caption'>[]; host: string }
+function stored<T>(key: string): T | null { try { return JSON.parse(localStorage.getItem(key) ?? 'null') as T | null; } catch { return null; } }
+const keep = (key: string, value: string | null) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* trình duyệt chặn lưu thì thôi */ } };
+const LAST_HOST = 'chu-nha-vua-chon';
+
 const Section = ({ title, text, children }: { title: string; text?: string; children: ReactNode }) => <section className="panel grid gap-4"><div><h2 className="text-xl!">{title}</h2>{text && <p className="text-mute">{text}</p>}</div>{children}</section>;
 
 /** Biểu mẫu căn nhà, dùng chung cho chủ nhà và quản trị viên. hosts chỉ có khi quản trị viên thêm căn hộ chủ nhà. */
-export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; hosts?: HostRow[]; saved?: (p: Property) => void; back: string }) {
+export function HomeForm({ initial, from, hosts, saved, back }: { initial?: Property; /** Căn được nhân bản: chép mọi thứ trừ tên và ảnh */ from?: Property; hosts?: HostRow[]; saved?: (p: Property) => void; back: string }) {
   const setup = useLoad<Setup>('/home-form');
-  const [values, setValues] = useState<Values>(() => ({
-    type: initial?.type ?? 'HOMESTAY', point: initial ? `${initial.latitude}, ${initial.longitude}` : '', cleaningFee: '0', depositPercent: '30',
-    ...Object.fromEntries([...TEXT, ...COUNTS, ...MONEY, 'depositPercent'].flatMap((k) => { const v = initial?.[k as keyof Property]; return v === undefined || v === null ? [] : [[k, String(v)]]; })),
+  const model = initial ?? from;
+  const draftKey = hosts ? 'nhap-can-quan-tri' : 'nhap-can';
+  const [draft, setDraft] = useState(() => (model ? null : stored<Draft>(draftKey)));
+  const [values, setValues] = useState<Values>(() => draft?.values ?? ({
+    type: model?.type ?? 'HOMESTAY', point: model ? `${model.latitude}, ${model.longitude}` : '', cleaningFee: '0', depositPercent: '30',
+    ...Object.fromEntries([...TEXT, ...COUNTS, ...MONEY, 'depositPercent'].flatMap((k) => { const v = from && k === 'title' ? null : model?.[k as keyof Property]; return v === undefined || v === null ? [] : [[k, String(v)]]; })),
   }));
-  const [has, setHas] = useState(() => new Set(initial?.amenities.map((a) => a.code)));
-  const [shots, setShots] = useState<Shot[]>(() => initial?.media.map(shotOf) ?? []);
-  const [host, setHost] = useState('');
+  const [has, setHas] = useState(() => new Set(draft?.has ?? model?.amenities.map((a) => a.code)));
+  const [shots, setShots] = useState<Shot[]>(() => (draft?.shots ?? initial?.media)?.map(shotOf) ?? []);
+  // Chủ nhà: của căn được nhân bản, rồi tới người vừa chọn lần trước, hoặc người duy nhất
+  const [host, setHost] = useState(() => {
+    const active = hosts?.filter((h) => h.active).map((h) => h.id) ?? [];
+    return [draft?.host, from?.host.id, stored<string>(LAST_HOST)].find((id) => id && active.includes(id)) ?? (active.length === 1 ? active[0]! : '');
+  });
   const [publish, setPublish] = useState(true);
   const [errors, setErrors] = useState<Values>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Property | null>(null);
-  const [place, setPlace] = useState(initial ? { latitude: initial.latitude, longitude: initial.longitude, text: `${initial.latitude}, ${initial.longitude}` } : null);
+  const [place, setPlace] = useState(model ? { latitude: model.latitude, longitude: model.longitude, text: `${model.latitude}, ${model.longitude}` } : null);
   const dirty = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const limits = setup.data?.limits ?? {};
   useEffect(() => {
-    const stay = (e: BeforeUnloadEvent) => { if (dirty.current) e.preventDefault(); };
+    const stay = (e: BeforeUnloadEvent) => { if (dirty.current && model) e.preventDefault(); };
     addEventListener('beforeunload', stay);
     return () => removeEventListener('beforeunload', stay);
-  }, []);
+  }, [model]);
+  useEffect(() => {
+    if (model || !dirty.current) return;
+    const t = setTimeout(() => keep(draftKey, JSON.stringify({ values, has: [...has], shots: shots.filter((s) => s.url).map(({ kind, url, caption }) => ({ kind, url, caption })), host } satisfies Draft)), 400);
+    return () => clearTimeout(t);
+  }, [model, draftKey, values, has, shots, host]);
+  /** Câu mô tả ghép từ những gì đã điền, để có sẵn khung rồi viết thêm */
+  function describe() {
+    const names = setup.data!.amenities.filter((a) => has.has(a.code)).map((a) => a.name.toLowerCase());
+    const room = [['bedrooms', 'phòng ngủ'], ['beds', 'giường'], ['bathrooms', 'phòng tắm']].filter(([k]) => values[k!]).map(([k, t]) => `${values[k!]} ${t}`).join(', ');
+    const lines = [`${values.title?.trim() || (values.type === 'VILLA' ? 'Villa' : 'Homestay')} cho thuê nguyên căn${values.city ? ` tại ${values.city}` : ''}${room ? `, gồm ${room}` : ''}${values.maxGuests ? `, đón tối đa ${values.maxGuests} khách` : ''}.`];
+    if (names.length) lines.push(`Căn nhà có ${names.join(', ')}.`);
+    set('description', lines.join(' '));
+  }
 
   const touch = () => { dirty.current = true; setDone(null); };
   function set(key: string, value: string) { touch(); setValues((v) => ({ ...v, [key]: value })); if (errors[key]) setErrors((e) => ({ ...e, [key]: '' })); }
@@ -87,6 +113,8 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
     try {
       const p = await api<Property>(initial ? `/properties/${initial.id}` : hosts ? '/admin/properties' : '/properties', { method: initial ? 'PATCH' : 'POST', body });
       dirty.current = false;
+      if (!model) keep(draftKey, null);
+      if (hosts) keep(LAST_HOST, JSON.stringify(host));
       setDone(p);
       setShots((now) => now.filter((s) => s.url));
       saved?.(p);
@@ -118,13 +146,15 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
   const waiting = shots.some((s) => s.busy);
   return (
     <form ref={form} onSubmit={submit} noValidate className="grid gap-5">
+      {draft && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-pale px-4 py-3"><p>Đang làm tiếp căn bạn điền dở lần trước.</p><button type="button" className="btn-quiet" onClick={() => { keep(draftKey, null); dirty.current = false; setDraft(null); location.reload(); }}>Bỏ, điền lại từ đầu</button></div>}
       <Section title="Thông tin chính">
         <div className="grid gap-4 sm:grid-cols-2">
           {hosts && <div className="sm:col-span-2"><Select label="Chủ nhà" wrong={errors.hostId ? 'hostId-ghi' : undefined} value={host} onChange={(v) => { touch(); setHost(v); setErrors((e) => ({ ...e, hostId: '' })); }} options={[{ value: '', label: 'Chọn chủ nhà' }, ...hosts.filter((h) => h.active).map((h) => ({ value: h.id, label: `${h.fullName}, ${h.email}` }))]} />{errors.hostId ? note('hostId') : <p className="mt-1 text-sm text-mute">Chưa có tài khoản? <Link className="text-sea underline underline-offset-4" href="/admin/hosts">Thêm chủ nhà</Link></p>}</div>}
-          {text('title', '', initial ? undefined : 'Ví dụ: Villa Đồi Thông')}
+          {text('title', '', initial ? undefined : from ? `Căn gốc: ${from.title}` : 'Ví dụ: Villa Đồi Thông')}
           <Select label="Loại nhà" value={values.type} onChange={(v) => set('type', v)} options={[{ value: 'HOMESTAY', label: 'Homestay' }, { value: 'VILLA', label: 'Villa' }]} />
         </div>
-        <div><label className="label" htmlFor="description">{limits.description?.label}</label><textarea {...aria('description', true)} rows={6} className="field" value={values.description ?? ''} onChange={(e) => set('description', e.target.value)} />{note('description', `${(values.description ?? '').trim().length} ký tự. Nên nói căn nhà hợp với ai, có gì đặc biệt, cách đi lại.`)}</div>
+        <div><label className="label" htmlFor="description">{limits.description?.label}</label><textarea {...aria('description', true)} rows={6} className="field" value={values.description ?? ''} onChange={(e) => set('description', e.target.value)} />{note('description', `${(values.description ?? '').trim().length} ký tự. Nên nói căn nhà hợp với ai, có gì đặc biệt, cách đi lại.`)}
+          {!(values.description ?? '').trim() && <button type="button" className="btn-quiet mt-2" onClick={describe}>Viết giúp từ thông tin đã điền</button>}</div>
       </Section>
       <Section title="Vị trí">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

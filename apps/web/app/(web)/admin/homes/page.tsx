@@ -4,11 +4,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { AdminHead } from '@/components/admin-shell';
 import { Photo } from '@/components/photo';
+import { PriceEdit } from '@/components/price-edit';
 import { Select } from '@/components/select';
 import { Empty, ErrorNote, HomeTag, Loading, Pages } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { ask } from '@/lib/ask';
-import { money, PROPERTY_STATUS, TYPE } from '@/lib/format';
+import { PROPERTY_STATUS, TYPE } from '@/lib/format';
 import { type HomeAction, removeHomes, setStatus } from '@/lib/homes';
 import type { AdminHome, HomeList } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
@@ -73,19 +74,19 @@ function Homes() {
       {note && <p role="status" className="mb-4 rounded-2xl bg-pale px-4 py-3 font-medium">{note}</p>}
       {!data ? !loadError && <Loading /> : !data.items.length ? <Empty text={filtered ? 'Không có căn nào khớp với các lựa chọn này.' : 'Chưa có căn nào. Thêm từng căn, hoặc nhập cả danh sách từ Excel.'}>{filtered ? <button type="button" className="btn-quiet" onClick={() => { setText(''); router.replace('/admin/homes', { scroll: false }); }}>Bỏ hết lựa chọn</button> : <Link className="btn" href="/admin/homes/new">Thêm căn đầu tiên</Link>}</Empty>
         : <><label className="mb-2 inline-flex min-h-11 cursor-pointer items-center gap-2.5 pl-4"><input type="checkbox" checked={all} onChange={(e) => pick(data.items, e.target.checked)} />Chọn {data.items.length} căn ở trang này</label>
-        <table className="data"><thead><tr><th>Căn nhà</th><th>Chủ nhà</th><th className="num">Giá một đêm</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+        <table className="data"><thead><tr><th>Căn nhà</th><th className="num">Giá một đêm</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
           <tbody>{data.items.map((h) => (
             <tr key={h.id} aria-busy={busy === h.id} data-picked={picked.has(h.id) ? '' : undefined}>
               <td><span className="flex min-w-0 items-center gap-3"><label className="-m-2 grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`Chọn ${h.title}`} checked={picked.has(h.id)} onChange={(e) => pick([h], e.target.checked)} /></label><span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-foam">{h.cover && <Photo src={h.cover} sizes="56px" />}</span>
                 <span className="min-w-0"><Link href={`/admin/homes/${h.id}`} className="font-semibold underline decoration-cadet underline-offset-4 hover:text-sea">{h.title}</Link>{h.isSample && <span className="ml-2 rounded-full bg-foam px-2 py-0.5 text-xs whitespace-nowrap text-mute">Mẫu</span>}
-                  <span className="block text-sm text-mute">{TYPE[h.type]} tại {h.city}, {h.bedrooms} phòng ngủ, {h.maxGuests}&nbsp;khách</span>{h.issues.length > 0 && <span className="block text-sm text-coral-ink">{h.issues[0]}{h.issues.length > 1 && `, và ${h.issues.length - 1} điểm khác`}</span>}</span></span></td>
-              <td data-label="Chủ nhà"><span>{h.hostName}</span></td>
-              <td data-label="Giá một đêm" className="num">{money(h.basePrice)}</td>
+                  <span className="block text-sm text-mute">{TYPE[h.type]} tại {h.city}, {h.bedrooms} phòng ngủ, {h.maxGuests}&nbsp;khách</span><span className="block text-sm text-mute">Chủ nhà: {h.hostName}</span>{h.issues.length > 0 && <span className="block text-sm text-coral-ink">{h.issues[0]}{h.issues.length > 1 && `, và ${h.issues.length - 1} điểm khác`}</span>}</span></span></td>
+              <td data-label="Giá một đêm" className="num"><PriceEdit home={h} saved={(said) => { setNote(said); reload(); }} /></td>
               <td data-label="Trạng thái"><HomeTag status={h.status} /></td>
-              <td><span className="flex justify-end gap-1.5 max-md:flex-wrap max-md:pt-1">
+              <td><span className="flex flex-wrap justify-end gap-1.5 max-md:pt-1 xl:flex-nowrap">
                 {h.status === 'PENDING' && <><button type="button" className="btn min-h-10! px-4!" disabled={!!busy} onClick={() => status([h], 'APPROVED')}>Duyệt</button><button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status([h], 'REJECTED')}>Từ chối</button></>}
                 {h.status === 'APPROVED' && <button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status([h], 'HIDDEN')}>Ẩn</button>}
                 {(h.status === 'HIDDEN' || h.status === 'REJECTED') && <button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status([h], 'APPROVED')}>Hiện lại</button>}
+                <Link className="btn-quiet min-h-10! whitespace-nowrap" aria-label={`Nhân bản ${h.title}`} href={`/admin/homes/new?from=${h.id}`}>Nhân bản</Link>
                 <button type="button" className="btn-quiet min-h-10! text-coral-ink" disabled={!!busy} aria-label={`Xóa ${h.title}`} onClick={() => remove([h])}>Xóa</button>
               </span></td>
             </tr>))}</tbody></table></>}

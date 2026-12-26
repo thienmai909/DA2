@@ -31,6 +31,8 @@ Mỗi căn phải thuộc về một chủ nhà, vì đơn đặt phòng, hoa h�
 2. Nhập họ tên, email và mật khẩu tạm từ 8 ký tự. Số điện thoại không bắt buộc, nhưng nên có: khách đặt phòng xem được số này trong trang chi tiết đơn.
 3. Gửi email và mật khẩu tạm riêng cho chủ nhà.
 
+Gõ sai thì bấm **Sửa** ở dòng của chủ nhà. Tài khoản chưa có căn và chưa có giao dịch nào thì xóa được.
+
 Nếu mọi căn đều của bạn thì chỉ cần một tài khoản. Chủ nhà của một căn không đổi được sau khi tạo, nên hãy chọn đúng từ đầu.
 
 ## 3. Cách một: thêm từng căn
@@ -40,6 +42,10 @@ Vào **Quản trị, Căn nhà, Thêm căn**. Biểu mẫu chia thành sáu ph�
 - **Tọa độ.** Mở Google Maps, bấm chuột phải vào đúng vị trí căn nhà, bấm dòng số đầu tiên để chép rồi dán vào ô. Dán liên kết Google Maps đầy đủ cũng được, liên kết rút gọn thì không. Hệ chuyên gia và mục "Khoảng cách" của bộ lọc dùng tọa độ này.
 - **Tiện ích.** Hãy chọn đủ. Đây là phần ảnh hưởng nhiều nhất tới việc căn có được gợi ý hay không.
 - **Ảnh.** Kéo thả nhiều ảnh cùng lúc. Ảnh đầu tiên là ảnh đại diện, kéo để đổi thứ tự.
+- **Viết giúp.** Điền xong tên, nơi, số phòng và tiện ích rồi bấm **Viết giúp từ thông tin đã điền** dưới ô Mô tả để có sẵn vài câu, sau đó viết thêm.
+- **Bản nháp.** Đang điền mà lỡ đóng trang thì lần sau mở lại vẫn còn, kể cả ảnh đã tải xong.
+- **Căn gần giống nhau.** Trong danh sách căn, bấm **Nhân bản**. Mọi thông tin được chép sang, trừ tên và ảnh.
+- **Trùng tên.** Hai căn cùng thành phố không được cùng tên, không phân biệt dấu và chữ hoa. Biểu mẫu và Excel dùng chung quy tắc này.
 - **Cho khách thấy ngay.** Đang chọn thì căn hiện trên web ngay khi lưu. Bỏ chọn thì căn nằm ở mục Chờ duyệt.
 
 ## 4. Cách hai: nhập từ Excel
@@ -79,6 +85,10 @@ Mỗi lần nhập tối đa 2.000 dòng và 5 MB, nhận tệp `.xlsx` và `.cs
 | Ảnh | Nên có | Liên kết https tới tệp ảnh, mỗi liên kết một dòng trong ô (Alt + Enter). Ảnh đầu là ảnh đại diện. Chưa có liên kết thì để trống rồi tải ảnh từ máy lên trong trang sửa căn. | https://example.com/anh-1.jpg |
 | Ảnh 360 | Không bắt buộc | Liên kết https tới ảnh 360 độ, ảnh rộng gấp đôi chiều cao | (để trống) |
 | Video | Không bắt buộc | Liên kết https tới tệp video .mp4 | (để trống) |
+
+### Sửa giá một căn
+
+Ở **Quản trị, Căn nhà**, bấm vào giá của căn, gõ giá mới rồi nhấn Enter.
 
 ### Sửa nhiều căn một lúc, ví dụ đổi giá dịp lễ
 

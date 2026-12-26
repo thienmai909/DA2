@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { AdminHead } from '@/components/admin-shell';
 import { HomeForm } from '@/components/home-form';
 import { ErrorNote, HomeTag, Loading } from '@/components/ui';
@@ -11,8 +11,11 @@ import type { HostRow, Property } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 
 function New() {
-  const { data, error } = useLoad<HostRow[]>('/admin/hosts');
-  return <><AdminHead title="Thêm căn" text="Mỗi căn thuộc về một chủ nhà. Muốn thêm nhiều căn một lúc thì nhập từ Excel."><Link className="btn-quiet" href="/admin/import">Nhập từ Excel</Link></AdminHead>{data ? <HomeForm hosts={data} back="/admin/homes" /> : error ? <ErrorNote text={error} /> : <Loading />}</>;
+  const from = useSearchParams().get('from');
+  const { data, error: hostError } = useLoad<HostRow[]>('/admin/hosts');
+  const twin = useLoad<Property>(from ? `/properties/${from}` : null);
+  const error = hostError || twin.error;
+  return <><AdminHead title={twin.data ? `Nhân bản ${twin.data.title}` : 'Thêm căn'} text={from ? 'Mọi thông tin đã được chép sang, trừ tên và ảnh. Đặt tên mới, sửa chỗ khác nhau rồi lưu.' : 'Mỗi căn thuộc về một chủ nhà. Muốn thêm nhiều căn một lúc thì nhập từ Excel.'}><Link className="btn-quiet" href="/admin/import">Nhập từ Excel</Link></AdminHead>{data && (!from || twin.data) ? <HomeForm key={from} hosts={data} from={twin.data ?? undefined} back="/admin/homes" /> : error ? <ErrorNote text={error} /> : <Loading />}</>;
 }
 function Edit({ id }: { id: string }) {
   const { data, error: loadError, setData } = useLoad<Property>(`/properties/${id}`);
@@ -33,6 +36,7 @@ function Edit({ id }: { id: string }) {
     <>
       <AdminHead title={data.title} text={<span className="flex flex-wrap items-center gap-3"><HomeTag status={data.status} />Thuộc về {data.host.fullName}</span>}>
         <Link className="btn-quiet" href={`/properties/${id}`}>Xem trang khách thấy</Link>
+        <Link className="btn-quiet" href={`/admin/homes/new?from=${id}`}>Nhân bản</Link>
         <button type="button" className="btn-quiet text-coral-ink" onClick={remove}>Xóa căn</button>
         {data.status === 'PENDING' && <button type="button" className="btn-quiet" onClick={() => status('REJECTED')}>Từ chối</button>}
         {data.status === 'APPROVED' ? <button type="button" className="btn-quiet" onClick={() => status('HIDDEN')}>Ẩn căn</button> : <button type="button" className="btn" onClick={() => status('APPROVED')}>{data.status === 'PENDING' ? 'Duyệt' : 'Hiện lại'}</button>}
@@ -43,4 +47,4 @@ function Edit({ id }: { id: string }) {
     </>
   );
 }
-export default function Page() { const { id } = useParams<{ id: string }>(); return id === 'new' ? <New /> : <Edit id={id} />; }
+export default function Page() { const { id } = useParams<{ id: string }>(); return id === 'new' ? <Suspense><New /></Suspense> : <Edit id={id} />; }
