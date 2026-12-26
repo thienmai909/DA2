@@ -1,7 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested, type ValidationArguments, ValidateBy } from 'class-validator';
+import { readMapUrl } from './map-url.js';
 
 /** Giới hạn của từng thông tin, dùng chung cho kiểm tra đầu vào, tệp mẫu và tài liệu. */
 export const LIMITS = {
@@ -9,6 +10,7 @@ export const LIMITS = {
   description: { label: 'Mô tả', min: 20, max: 5000 },
   address: { label: 'Địa chỉ', min: 5, max: 200 },
   city: { label: 'Thành phố', min: 2, max: 60 },
+  mapUrl: { label: 'Liên kết Google Maps', min: 0, max: 2000 },
   bedrooms: { label: 'Phòng ngủ', min: 1, max: 30 },
   beds: { label: 'Số giường', min: 1, max: 60 },
   bathrooms: { label: 'Phòng tắm', min: 1, max: 30 },
@@ -26,7 +28,7 @@ const Text = (key: 'title' | 'description' | 'address' | 'city') => {
   const message = `${label}: cần từ ${min} đến ${vn(max)} ký tự`;
   return applyDecorators(Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.normalize('NFC').trim() : value)), IsString({ message }), Length(min, max, { message }));
 };
-const Whole = (key: Exclude<keyof typeof LIMITS, 'title' | 'description' | 'address' | 'city'>) => {
+const Whole = (key: Exclude<keyof typeof LIMITS, 'title' | 'description' | 'address' | 'city' | 'mapUrl'>) => {
   const { label, min, max } = LIMITS[key];
   const message = `${label}: cần số nguyên từ ${vn(min)} đến ${vn(max)}`;
   return applyDecorators(IsInt({ message }), Min(min, { message }), Max(max, { message }));
@@ -34,6 +36,16 @@ const Whole = (key: Exclude<keyof typeof LIMITS, 'title' | 'description' | 'addr
 const Degree = (label: string, max: number) => {
   const message = `${label}: cần số từ -${max} đến ${max}`;
   return applyDecorators(IsNumber({}, { message }), Min(-max, { message }), Max(max, { message }));
+};
+
+/** Để trống thì thành null, đúng thì đưa về một cách viết, sai thì giữ nguyên để báo lỗi */
+const MapUrl = () => {
+  const { label, max } = LIMITS.mapUrl;
+  const wrong = (v: unknown) => { if (typeof v !== 'string' || v.length > max) return 'không hợp lệ'; const r = readMapUrl(v); return 'error' in r ? r.error : ''; };
+  return applyDecorators(
+    Transform(({ value }: { value: unknown }) => { if (typeof value !== 'string') return value; if (!value.trim()) return null; const r = readMapUrl(value); return 'url' in r ? r.url : value; }),
+    ValidateBy({ name: 'mapUrl', validator: { validate: (v) => !wrong(v), defaultMessage: (a?: ValidationArguments) => `${label}: ${wrong(a?.value)}` } }),
+  );
 };
 
 export class MediaDto {
@@ -51,6 +63,7 @@ export class PropertyDto {
   @Text('city') city: string;
   @Degree('Vĩ độ', 90) latitude: number;
   @Degree('Kinh độ', 180) longitude: number;
+  @IsOptional() @MapUrl() mapUrl?: string | null;
   @Whole('bedrooms') bedrooms: number;
   @Whole('beds') beds: number;
   @Whole('bathrooms') bathrooms: number;

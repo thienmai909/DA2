@@ -16,7 +16,7 @@ const TEXT = ['title', 'description', 'address', 'city'];
 const COUNTS = ['bedrooms', 'beds', 'bathrooms', 'maxGuests', 'areaM2'];
 const OPTIONAL = ['areaM2', 'weekendPrice'];
 const MONEY = ['basePrice', 'weekendPrice', 'cleaningFee'];
-const KEYS = ['title', 'city', 'address', 'point', ...COUNTS, ...MONEY, 'depositPercent', 'description'];
+const KEYS = ['title', 'city', 'address', 'point', 'mapUrl', ...COUNTS, ...MONEY, 'depositPercent', 'description'];
 type Values = Record<string, string>;
 
 function check(key: string, value: string, limit?: Limit): string {
@@ -42,7 +42,7 @@ export function HomeForm({ initial, from, hosts, saved, back }: { initial?: Prop
   const draftKey = hosts ? 'nhap-can-quan-tri' : 'nhap-can';
   const [draft, setDraft] = useState(() => (model ? null : stored<Draft>(draftKey)));
   const [values, setValues] = useState<Values>(() => draft?.values ?? ({
-    type: model?.type ?? 'HOMESTAY', point: model ? `${model.latitude}, ${model.longitude}` : '', cleaningFee: '0', depositPercent: '30',
+    type: model?.type ?? 'HOMESTAY', point: model ? `${model.latitude}, ${model.longitude}` : '', cleaningFee: '0', depositPercent: '30', mapUrl: initial?.mapUrl ?? '',
     ...Object.fromEntries([...TEXT, ...COUNTS, ...MONEY, 'depositPercent'].flatMap((k) => { const v = from && k === 'title' ? null : model?.[k as keyof Property]; return v === undefined || v === null ? [] : [[k, String(v)]]; })),
   }));
   const [has, setHas] = useState(() => new Set(draft?.has ?? model?.amenities.map((a) => a.code)));
@@ -91,6 +91,12 @@ export function HomeForm({ initial, from, hosts, saved, back }: { initial?: Prop
     try { const p = { ...(await api<{ latitude: number; longitude: number }>('/home-form/point', { body: { text } })), text }; setPlace(p); setErrors((e) => ({ ...e, point: '' })); return p; }
     catch (e) { setPlace(null); setErrors((o) => ({ ...o, point: errorText(e).replace(/^Tọa độ: /, '') })); return null; }
   }
+  /** Liên kết đầy đủ có sẵn tọa độ, nên ô tọa độ còn trống thì điền luôn. Liên kết rút gọn thì không có, bỏ qua. */
+  async function fromLink() {
+    const link = (values.mapUrl ?? '').trim();
+    if (!link || (values.point ?? '').trim()) return;
+    try { const p = await api<{ latitude: number; longitude: number }>('/home-form/point', { body: { text: link } }); const text = `${p.latitude}, ${p.longitude}`; set('point', text); setPlace({ ...p, text }); } catch { /* liên kết không kèm tọa độ */ }
+  }
   /** Vẽ xong mọi dòng lỗi rồi mới tìm ô sai đầu tiên, nếu không trang có thể dừng ở một ô phía dưới */
   function fail(list: (old: Values) => Values, text: string) {
     flushSync(() => { setErrors(list); setError(text); });
@@ -107,7 +113,7 @@ export function HomeForm({ initial, from, hosts, saved, back }: { initial?: Prop
     if (Object.keys(wrong).length || !point) return fail((o) => ({ point: o.point ?? '', ...wrong }), 'Còn ô chưa đúng, xem các dòng chữ đỏ.');
     setErrors({});
     const body = {
-      ...Object.fromEntries(TEXT.map((k) => [k, values[k]!.trim()])), type: values.type, latitude: point.latitude, longitude: point.longitude,
+      ...Object.fromEntries(TEXT.map((k) => [k, values[k]!.trim()])), type: values.type, latitude: point.latitude, longitude: point.longitude, mapUrl: (values.mapUrl ?? '').trim() || null,
       ...Object.fromEntries([...COUNTS, ...MONEY, 'depositPercent'].map((k) => [k, values[k] ? Number(values[k]) : null])),
       amenities: [...has], media: shots.filter((s) => s.url).map(({ kind, url, caption }) => ({ kind, url, caption })), ...(hosts && { hostId: host, publish }),
     };
@@ -166,6 +172,8 @@ export function HomeForm({ initial, from, hosts, saved, back }: { initial?: Prop
           <div className="sm:col-span-2"><PointMap at={place && place.text === (values.point ?? '').trim() ? place : null} address={values.address ?? ''} city={values.city ?? ''} pick={(p) => { const text = `${p.latitude}, ${p.longitude}`; set('point', text); setPlace({ ...p, text }); }} /></div>
           <div className="sm:col-span-2"><label className="label" htmlFor="point">Tọa độ</label><input {...aria('point', true)} className="field" value={values.point ?? ''} placeholder="11.9320, 108.4300" onChange={(e) => set('point', e.target.value)} onBlur={() => { if (values.point) void locate(); }} />
             {note('point', place && place.text === (values.point ?? '').trim() ? <>Vĩ độ {place.latitude}, kinh độ {place.longitude}. <a className="text-sea underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${place.latitude},${place.longitude}`}>Xem trên Google Maps</a></> : 'Tự điền khi bạn đặt ghim. Có sẵn tọa độ hoặc liên kết Google Maps thì dán vào đây.')}</div>
+          <div className="sm:col-span-2"><label className="label" htmlFor="mapUrl">{limits.mapUrl?.label} (không bắt buộc)</label><input {...aria('mapUrl', true)} className="field" value={values.mapUrl ?? ''} placeholder="https://maps.app.goo.gl/…" onChange={(e) => set('mapUrl', e.target.value)} onBlur={() => void fromLink()} />
+            {note('mapUrl', <>Dán liên kết để khách được chỉ đường tới đúng địa điểm có tên. Trong Google Maps, mở căn nhà, bấm Chia sẻ rồi sao chép liên kết. {(values.title ?? '').trim() && <a className="text-sea underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([values.title, values.address, values.city].map((v) => v?.trim()).filter(Boolean).join(', '))}`}>Tìm căn này trên Google Maps</a>}</>)}</div>
         </div>
       </Section>
       <Section title="Sức chứa"><div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{COUNTS.map((k) => number(k, '', k === 'areaM2' ? 'Chưa biết thì để trống' : undefined))}</div></Section>

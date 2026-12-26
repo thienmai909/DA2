@@ -596,6 +596,21 @@ describe('quản trị dữ liệu căn', () => {
     assert.equal((await db.property.findUniqueOrThrow({ where: { id: made.id } })).areaM2, null);
     await db.property.deleteMany({ where: { id: { in: [made.id, byHand.body.id] } } });
   });
+  it('liên kết Google Maps: lưu, bỏ, chặn trang khác, nhập Excel', async () => {
+    const hostId = (await db.user.findUniqueOrThrow({ where: { email: 'host2@test.vn' } })).id;
+    const p = (await call('POST', '/admin/properties', { ...home, title: 'Nhà Có Liên Kết', hostId, publish: true, mapUrl: 'Nhà\nhttps://maps.app.goo.gl/Abc1' }, admin)).body;
+    assert.equal(p.mapUrl, 'https://maps.app.goo.gl/Abc1');
+    assert.equal((await call('GET', `/properties/${p.id}`)).body.mapUrl, p.mapUrl);
+    const bad = await call('PATCH', `/properties/${p.id}`, { mapUrl: 'https://evil.com/maps/place/x' }, host2);
+    assert.equal(bad.status, 400);
+    assert.match(JSON.stringify(bad.body), /Liên kết Google Maps: chỉ nhận/);
+    assert.equal((await call('PATCH', `/properties/${p.id}`, { title: 'Nhà Có Liên Kết 2' }, host2)).body.mapUrl, p.mapUrl);
+    assert.equal((await call('PATCH', `/properties/${p.id}`, { mapUrl: '' }, host2)).body.mapUrl, null);
+    const see = async (mapUrl: string) => (await send('/admin/import/preview', 'x.xlsx', sheet([row({ id: p.id, mapUrl })]))).body.rows[0];
+    assert.deepEqual((await see('https://goo.gl/maps/x1')).changes, [{ label: 'Liên kết Google Maps', from: 'không có', to: 'https://goo.gl/maps/x1' }]);
+    assert.equal((await see('https://evil.com')).action, 'error');
+    await db.property.delete({ where: { id: p.id } });
+  });
   it('xuất ra, sửa rồi nhập lại chỉ đổi đúng chỗ đã sửa', async () => {
     const rows = readXlsx((await get('/admin/import/export')).bytes);
     const col = (k: Key) => COLUMNS.findIndex((c) => c.key === k);

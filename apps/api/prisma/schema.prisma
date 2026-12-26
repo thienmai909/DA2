@@ -181,6 +181,8 @@ model Property {
   city           String
   latitude       Float
   longitude      Float
+  /// Liên kết tới địa điểm có tên trên Google Maps, để khách được chỉ đường tới đúng nơi
+  mapUrl         String?
   bedrooms       Int
   beds           Int
   bathrooms      Int

@@ -4,7 +4,7 @@ export interface Amenity { code: string; name: string; group: string }
 export interface Media { id?: string; kind: 'IMAGE' | 'PANORAMA' | 'VIDEO'; url: string; caption: string }
 export interface Property {
   id: string; hostId: string; title: string; description: string; type: 'HOMESTAY' | 'VILLA'; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
-  address: string; city: string; latitude: number; longitude: number; bedrooms: number; beds: number; bathrooms: number; maxGuests: number; areaM2: number | null;
+  address: string; city: string; latitude: number; longitude: number; /** Địa điểm có tên trên Google Maps */ mapUrl?: string | null; bedrooms: number; beds: number; bathrooms: number; maxGuests: number; areaM2: number | null;
   basePrice: number; weekendPrice: number | null; cleaningFee: number; depositPercent: number; ratingAvg: number; ratingCount: number;
   amenities: Amenity[]; media: Media[]; host: { id: string; fullName: string };
   /** Điểm nên xem lại, chỉ chủ nhà và quản trị viên nhận được */ issues?: string[];

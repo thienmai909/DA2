@@ -24,7 +24,7 @@ Ghi lúc 22:00 ngày 26/12/2026. Giao diện VivaStay đã gộp vào `main` và
 
 - Luật có nhiều điều kiện, luật loại căn và luật suy ra vẫn phải sửa bằng JSON. Luật cộng điểm thường gặp đã có biểu mẫu.
 - Nhật ký có lưu nội dung luật trước và sau khi sửa, nhưng trang Nhật ký mới chỉ cho biết phần nào đã đổi.
-- Ảnh HEIC từ iPhone và liên kết Google Maps rút gọn (`maps.app.goo.gl`) chưa đọc được. Đổi ảnh sang JPG, và dán tọa độ thay cho liên kết.
+- Ảnh HEIC từ iPhone và chưa đọc được, cần đổi sang JPG. Liên kết Google Maps rút gọn (`maps.app.goo.gl`) dùng được để chỉ đường, nhưng web không lấy được tọa độ từ đó.
 - Video chỉ nhận liên kết tới tệp `.mp4`, chưa tải tệp lên được.
 - Xác minh email, quên mật khẩu, gửi thông báo khi đơn đổi trạng thái.
 - Đưa web lên máy chủ thật.

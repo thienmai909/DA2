@@ -31,7 +31,7 @@ export const toView = ({ amenities, media, ...p }: PropertyRow) => ({
 /** Kể lại những gì vừa đổi để ghi nhật ký. Trả về chuỗi rỗng khi không đổi gì. */
 function changesOf(a: PropertyRow, b: PropertyRow) {
   const say = (v: unknown) => (v === null ? 'trống' : typeof v === 'number' ? v.toLocaleString('vi-VN') : String(v));
-  const out = (Object.keys(LIMITS) as (keyof typeof LIMITS)[]).filter((k) => a[k] !== b[k]).map((k) => (k === 'description' ? LIMITS[k].label : `${LIMITS[k].label} từ ${say(a[k])} thành ${say(b[k])}`));
+  const out = (Object.keys(LIMITS) as (keyof typeof LIMITS)[]).filter((k) => a[k] !== b[k]).map((k) => (k === 'description' || k === 'mapUrl' ? LIMITS[k].label : `${LIMITS[k].label} từ ${say(a[k])} thành ${say(b[k])}`));
   if (a.type !== b.type) out.push('Loại nhà');
   if (a.latitude !== b.latitude || a.longitude !== b.longitude) out.push('Tọa độ');
   if (a.amenities.map((x) => x.amenityCode).sort().join() !== b.amenities.map((x) => x.amenityCode).sort().join()) out.push('Tiện ích');

@@ -166,7 +166,8 @@ function Detail() {
         <Box title="Vị trí" id="vi-tri">
           <p>{place(p)}</p>
           <WhenNear className="mt-3 h-72 sm:h-96"><SpotMap at={p} label={`Bản đồ vị trí ${p.title}`} /></WhenNear>
-          <a className="btn-quiet mt-3" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}>Chỉ đường bằng Google Maps</a>
+          {/* Có liên kết thì mở đúng địa điểm có tên, chưa có thì chỉ đường tới tọa độ */}
+          <a className="btn-quiet mt-3" target="_blank" rel="noreferrer" href={p.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}>{p.mapUrl ? 'Mở địa điểm trên Google Maps' : 'Chỉ đường bằng Google Maps'}</a>
         </Box>
         <Box title="Quy định" id="quy-dinh"><dl>
           <Row name="Sức chứa">Tối đa {p.maxGuests} khách, tính cả trẻ em</Row>

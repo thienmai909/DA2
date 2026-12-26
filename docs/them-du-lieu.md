@@ -40,6 +40,7 @@ Nếu mọi căn đều của bạn thì chỉ cần một tài khoản. Chủ n
 Vào **Quản trị, Căn nhà, Thêm căn**. Biểu mẫu chia thành sáu phần: thông tin chính, vị trí, sức chứa, giá, tiện ích, ảnh và video. Ô nào sai sẽ có dòng chữ đỏ ngay bên dưới.
 
 - **Tọa độ.** Chạm lên bản đồ để đặt ghim vào căn nhà, kéo ghim để chỉnh, ô tọa độ tự điền. Nút **Tìm theo địa chỉ** đưa ghim tới gần đúng chỗ, nhớ kiểm tra lại. Cách khác: mở Google Maps, bấm chuột phải vào đúng vị trí căn nhà, bấm dòng số đầu tiên để chép rồi dán vào ô. Dán liên kết Google Maps đầy đủ cũng được, liên kết rút gọn thì không. Hệ chuyên gia và mục "Khoảng cách" của bộ lọc dùng tọa độ này.
+- **Liên kết Google Maps.** Không bắt buộc. Dán liên kết lấy từ nút Chia sẻ của địa điểm, kể cả liên kết rút gọn, thì nút ở trang chi tiết mở đúng địa điểm có tên đó. Để trống thì khách được chỉ đường theo tọa độ.
 - **Tiện ích.** Hãy chọn đủ. Đây là phần ảnh hưởng nhiều nhất tới việc căn có được gợi ý hay không.
 - **Ảnh.** Kéo thả nhiều ảnh cùng lúc. Ảnh đầu tiên là ảnh đại diện, kéo để đổi thứ tự.
 - **Viết giúp.** Điền xong tên, nơi, số phòng và tiện ích rồi bấm **Viết giúp từ thông tin đã điền** dưới ô Mô tả để có sẵn vài câu, sau đó viết thêm.
@@ -71,6 +72,7 @@ Mỗi lần nhập tối đa 2.000 dòng và 5 MB, nhận tệp `.xlsx` và `.cs
 | Thành phố | Bắt buộc | Tên thành phố hoặc điểm du lịch. "Da Lat", "TP. Đà Lạt" đều được đưa về "Đà Lạt". | Đà Lạt |
 | Địa chỉ | Bắt buộc | Từ 5 đến 200 ký tự | 12 Trần Hưng Đạo, Phường 3 |
 | Tọa độ | Bắt buộc | Trong Google Maps, bấm chuột phải vào vị trí căn nhà rồi bấm dòng số đầu tiên để chép. Vĩ độ đứng trước. | 11.93200, 108.43000 |
+| Liên kết Google Maps | Không bắt buộc | Để khách được chỉ đường tới đúng địa điểm có tên. Trong Google Maps, mở căn nhà, bấm Chia sẻ rồi sao chép liên kết. Khi sửa căn, ghi "không" để bỏ liên kết cũ. | https://maps.app.goo.gl/AbCd1234 |
 | Phòng ngủ | Bắt buộc | Từ 1 đến 30 | 5 |
 | Số giường | Bắt buộc | Từ 1 đến 60 | 7 |
 | Phòng tắm | Bắt buộc | Từ 1 đến 30 | 4 |

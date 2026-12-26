@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { amenityIndex, columnOf, COLUMNS, readAmenities, readLinks, readPoint, whole } from '../admin/columns.js';
 import { readCsv, readXlsx, writeXlsx } from '../common/sheet.js';
+import { readMapUrl } from '../properties/map-url.js';
 import { canonicalCity, plain } from '../properties/quality.js';
 import { amenities } from '../seed/data.js';
 
@@ -17,6 +18,11 @@ describe('đọc ô trong tệp nhập', () => {
     assert.deepEqual(readPoint(`11°55'55.2"N 108°25'48.0"E`), want);
     assert.match(readPoint('108.43, 11.932') as string, /đảo/);
     for (const t of ['Đà Lạt', '11.932', 'https://maps.app.goo.gl/abc', '11,9404']) assert.equal(typeof readPoint(t), 'string', t);
+  });
+  it('liên kết địa điểm chỉ nhận của Google Maps', () => {
+    const ok = { 'https://maps.app.goo.gl/AbC-1': 'https://maps.app.goo.gl/AbC-1', 'Villa Đồi Thông\nhttp://maps.app.goo.gl/AbC1?g_st=ic': 'https://maps.app.goo.gl/AbC1?g_st=ic', 'goo.gl/maps/xyz': 'https://goo.gl/maps/xyz', 'https://www.google.com/maps/place/Villa+X/@11.9,108.4,17z': 'https://www.google.com/maps/place/Villa+X/@11.9,108.4,17z', 'https://maps.google.com/?cid=123': 'https://maps.google.com/?cid=123' };
+    for (const [t, url] of Object.entries(ok)) assert.deepEqual(readMapUrl(t), { url }, t);
+    for (const t of ['Đà Lạt', 'https://maps.app.goo.gl.evil.com/a', 'https://evil.com/maps/place/x', 'https://google.com@evil.com/maps/place/x', 'https://www.google.com/url?q=https://evil.com', 'javascript:alert(1)//google.com/maps/place/x', 'https://www.google.com:8443/maps/place/x', 'https://www.google.com/maps/@11.9,108.4,17z', 'https://goo.gl/abc', 'https://maps.app.goo.gl/']) assert.ok('error' in readMapUrl(t), t);
   });
   it('tiện ích viết bằng tên, mã, tên gọi khác, kể cả tên có dấu phẩy', () => {
     const index = amenityIndex(amenities);

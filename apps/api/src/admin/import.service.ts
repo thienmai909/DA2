@@ -6,6 +6,7 @@ import { audit } from '../common/audit.js';
 import { PrismaService, type Tx } from '../common/prisma.service.js';
 import { readCsv, readXlsx, type Sheet, SheetError, writeXlsx } from '../common/sheet.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { readMapUrl } from '../properties/map-url.js';
 import { PropertyDto, UpdatePropertyDto } from '../properties/properties.dto.js';
 import { canonicalCity, homeKey, issuesOf, measure, plain } from '../properties/quality.js';
 import { type AmenityIndex, amenityIndex, columnOf, COLUMNS, isNone, type Key, LABEL, readAmenities, readLinks, readPoint, REQUIRED, whole } from './columns.js';
@@ -174,6 +175,10 @@ export class ImportService {
       if (n === null) problems.push(`${LABEL[key]}: "${text.slice(0, 30)}" không phải số nguyên`); else data[key] = n;
     }
     if (get.point) { const p = readPoint(get.point); if (typeof p === 'string') problems.push(p); else Object.assign(data, p); }
+    if (get.mapUrl) {
+      const r = isNone(get.mapUrl) ? { url: null } : readMapUrl(get.mapUrl);
+      if ('error' in r) problems.push(`${LABEL.mapUrl}: ${r.error}`); else data.mapUrl = r.url;
+    }
     if (get.amenities) {
       const { codes, unknown } = isNone(get.amenities) ? { codes: [], unknown: [] } : readAmenities(get.amenities, ctx.index);
       if (unknown.length) problems.push(`Tiện ích chưa có trên web: ${unknown.join(', ')}. Sửa lại theo trang tính Tiện ích, hoặc thêm ở mục Tiện ích trước khi nhập.`);
@@ -229,6 +234,7 @@ export class ImportService {
       if (data.type) say(LABEL.type, TYPE_LABEL[before.type], TYPE_LABEL[data.type]);
       for (const key of NUMBERS) if (data[key] !== undefined) say(LABEL[key], before[key] === null ? 'không có' : vn(before[key]), data[key] === null ? 'không có' : vn(data[key]));
       if (data.latitude !== undefined) say(LABEL.point, `${before.latitude}, ${before.longitude}`, `${data.latitude}, ${data.longitude}`);
+      if (data.mapUrl !== undefined) say(LABEL.mapUrl, short(before.mapUrl ?? 'không có'), short(data.mapUrl ?? 'không có'));
       const names = (codes: string[]) => codes.map((c) => ctx.names.get(c) ?? c).join(', ') || 'không có';
       if (data.amenities) say(LABEL.amenities, names(before.amenities.map((a) => a.amenityCode)), names(data.amenities));
       for (const key of ['images', 'panoramas', 'videos'] as const) if (urlsOf(before, KINDS[key]).join() !== (media[key] ?? []).join()) changes.push({ label: LABEL[key], from: `${urlsOf(before, KINDS[key]).length} liên kết`, to: `${media[key]!.length} liên kết` });

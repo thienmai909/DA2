@@ -23,6 +23,7 @@ export const COLUMNS = [
   { key: 'city', label: 'Thành phố', alias: ['tinh thanh', 'noi den', 'dia diem'], need: 'Bắt buộc', width: 16, help: 'Tên thành phố hoặc điểm du lịch. "Da Lat", "TP. Đà Lạt" đều được đưa về "Đà Lạt".', example: 'Đà Lạt' },
   { key: 'address', label: 'Địa chỉ', need: 'Bắt buộc', width: 34, help: `Từ ${LIMITS.address.min} đến ${LIMITS.address.max} ký tự`, example: '12 Trần Hưng Đạo, Phường 3' },
   { key: 'point', label: 'Tọa độ', alias: ['toa do google maps', 'vi do kinh do', 'vi tri'], need: 'Bắt buộc', width: 24, help: 'Trong Google Maps, bấm chuột phải vào vị trí căn nhà rồi bấm dòng số đầu tiên để chép. Vĩ độ đứng trước.', example: '11.93200, 108.43000' },
+  { key: 'mapUrl', label: 'Liên kết Google Maps', alias: ['link google maps', 'google maps', 'link map', 'link ban do'], need: 'Không bắt buộc', width: 34, help: 'Để khách được chỉ đường tới đúng địa điểm có tên. Trong Google Maps, mở căn nhà, bấm Chia sẻ rồi sao chép liên kết. Khi sửa căn, ghi "không" để bỏ liên kết cũ.', example: 'https://maps.app.goo.gl/AbCd1234' },
   { key: 'bedrooms', label: 'Phòng ngủ', alias: ['so phong ngu'], need: 'Bắt buộc', width: 11, help: range('bedrooms'), example: '5' },
   { key: 'beds', label: 'Số giường', alias: ['giuong'], need: 'Bắt buộc', width: 11, help: range('beds'), example: '7' },
   { key: 'bathrooms', label: 'Phòng tắm', alias: ['so phong tam', 'phong ve sinh'], need: 'Bắt buộc', width: 11, help: range('bathrooms'), example: '4' },
