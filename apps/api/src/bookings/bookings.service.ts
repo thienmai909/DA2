@@ -6,6 +6,7 @@ import { audit } from '../common/audit.js';
 import { commissionOf, commissionView, currentBps } from '../common/commission.js';
 import { daysBetween, formatDate, parseStay, today } from '../common/dates.js';
 import { isOverlap } from '../common/db-errors.js';
+import { lockHome, QUEUE } from '../common/lock-home.js';
 import { env } from '../common/env.js';
 import { quote } from '../common/pricing.js';
 import { PrismaService, type Tx } from '../common/prisma.service.js';
@@ -40,16 +41,19 @@ export class BookingsService {
 
     await this.expireHolds(property.id);
     try {
-      const { id } = await this.db.booking.create({
-        data: {
+      const commissionBps = await currentBps(this.db, property.hostId);
+      const { id } = await this.db.$transaction(async (tx) => {
+        // Căn có thể vừa bị ẩn hoặc xóa trong lúc đợi tới lượt
+        if (!(await lockHome(tx, property.id)) || !(await tx.property.count({ where: { id: property.id, status: 'APPROVED' } }))) throw new NotFoundException('Căn này vừa ngừng nhận khách');
+        return tx.booking.create({ data: {
           code: newCode(), propertyId: property.id, guestId: user.id, checkIn: from, checkOut: to, guests: dto.guests, note: dto.note ?? '', ...price,
-          commissionBps: await currentBps(this.db, property.hostId),
+          commissionBps,
           holdExpiresAt: new Date(Date.now() + env.holdMinutes * 60_000),
           // Ràng buộc EXCLUDE trên Occupancy quyết định ai đặt được khi nhiều người đặt cùng lúc
           occupancy: { create: { propertyId: property.id, startDate: from, endDate: to } },
           events: { create: { to: 'PENDING_DEPOSIT', actorId: user.id, reason: 'Khách tạo đơn' } },
-        },
-      });
+        } });
+      }, QUEUE);
       return this.get(id, user);
     } catch (e) {
       if (isOverlap(e)) throw new ConflictException('Căn này vừa có người đặt trong khoảng ngày bạn chọn');

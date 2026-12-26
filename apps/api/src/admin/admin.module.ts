@@ -1,8 +1,10 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, Patch, Post, Query, StreamableFile, UploadedFile, UseFilters, UseInterceptors } from '@nestjs/common';
+import { OmitType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { type CurrentUser, Roles, User } from '../auth/auth.guard.js';
 import { today, formatDate } from '../common/dates.js';
+import { IdPipe } from '../common/id.pipe.js';
 import { PropertyDto } from '../properties/properties.dto.js';
 import { PropertiesModule } from '../properties/properties.module.js';
 import { PropertiesService } from '../properties/properties.service.js';
@@ -36,6 +38,9 @@ export class HostDto {
   @IsOptional() @Matches(/^0\d{9}$/, { message: 'Số điện thoại gồm 10 số, bắt đầu bằng 0' }) phone?: string;
   @IsString() @Length(8, 200, { message: 'Mật khẩu cần từ 8 ký tự' }) password: string;
 }
+export class HostEditDto extends OmitType(HostDto, ['password', 'phone']) {
+  @IsOptional() @Matches(/^0\d{9}$/, { message: 'Số điện thoại gồm 10 số, bắt đầu bằng 0' }) phone?: string | null;
+}
 export class AmenityEditDto {
   @Transform(trim) @IsString() @Length(2, 40, { message: 'Tên tiện ích cần từ 2 tới 40 ký tự' }) name: string;
   @Transform(trim) @IsString() @Length(2, 40, { message: 'Tên nhóm cần từ 2 tới 40 ký tự' }) group: string;
@@ -66,6 +71,8 @@ export class AdminController {
 
   @Get('hosts') hosts() { return this.admin.hosts(); }
   @Post('hosts') addHost(@User() user: CurrentUser, @Body() dto: HostDto) { return this.admin.addHost(user.id, dto); }
+  @Patch('hosts/:id') editHost(@User() user: CurrentUser, @Param('id', IdPipe) id: string, @Body() dto: HostEditDto) { return this.admin.editHost(user.id, id, dto); }
+  @Delete('hosts/:id') @HttpCode(204) removeHost(@User() user: CurrentUser, @Param('id', IdPipe) id: string) { return this.admin.removeHost(user.id, id); }
 
   @Get('amenities') amenities() { return this.admin.amenities(); }
   @Post('amenities') addAmenity(@User() user: CurrentUser, @Body() dto: AmenityDto) { return this.admin.addAmenity(user.id, dto); }

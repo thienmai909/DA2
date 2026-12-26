@@ -6,12 +6,13 @@ import { audit } from '../common/audit.js';
 import { addDays, daysBetween, formatDate, parseDate, parseStay, today } from '../common/dates.js';
 import { isOverlap } from '../common/db-errors.js';
 import { env } from '../common/env.js';
+import { lockHome, QUEUE } from '../common/lock-home.js';
 import { quote } from '../common/pricing.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { BlockDto, PropertyDto, UpdatePropertyDto } from './properties.dto.js';
 import { LIMITS } from './properties.dto.js';
-import { canonicalCity, CITIES, issuesOf, measure } from './quality.js';
+import { canonicalCity, CITIES, homeKey, issuesOf, measure } from './quality.js';
 
 export const propertyInclude = {
   amenities: { include: { amenity: true } },
@@ -26,6 +27,17 @@ export const toView = ({ amenities, media, ...p }: PropertyRow) => ({
   amenities: amenities.map((a) => a.amenity),
   media: media.map(({ id, kind, url, caption }) => ({ id, kind, url, caption })),
 });
+
+/** Kể lại những gì vừa đổi để ghi nhật ký. Trả về chuỗi rỗng khi không đổi gì. */
+function changesOf(a: PropertyRow, b: PropertyRow) {
+  const say = (v: unknown) => (v === null ? 'trống' : typeof v === 'number' ? v.toLocaleString('vi-VN') : String(v));
+  const out = (Object.keys(LIMITS) as (keyof typeof LIMITS)[]).filter((k) => a[k] !== b[k]).map((k) => (k === 'description' ? LIMITS[k].label : `${LIMITS[k].label} từ ${say(a[k])} thành ${say(b[k])}`));
+  if (a.type !== b.type) out.push('Loại nhà');
+  if (a.latitude !== b.latitude || a.longitude !== b.longitude) out.push('Tọa độ');
+  if (a.amenities.map((x) => x.amenityCode).sort().join() !== b.amenities.map((x) => x.amenityCode).sort().join()) out.push('Tiện ích');
+  if (a.media.map((m) => m.url + m.caption).join() !== b.media.map((m) => m.url + m.caption).join()) out.push('Ảnh và video');
+  return out.join('; ');
+}
 
 /** Điều kiện CSDL: khoảng chiếm chỗ giao với [from, to), bỏ qua đơn chờ cọc đã quá hạn. */
 export const activeOverlap = (from: Date, to: Date): Prisma.OccupancyWhereInput => ({
@@ -62,10 +74,16 @@ export class PropertiesService {
     return canonicalCity(name, (await this.db.property.findMany({ distinct: ['city'], select: { city: true } })).map((p) => p.city));
   }
 
+  private async checkTwin(p: { title: string; city: string }, id?: string) {
+    const twin = (await this.db.property.findMany({ where: { id: { not: id } }, select: { title: true, city: true } })).some((x) => homeKey(x) === homeKey(p));
+    if (twin) throw new ConflictException(`${LIMITS.title.label}: đã có căn cùng tên ở ${p.city}, hãy đặt tên khác`);
+  }
+
   /** by: mã quản trị viên khi quản trị viên thêm hộ chủ nhà, để ghi nhật ký. */
   async create(hostId: string, { amenities, media, ...data }: PropertyDto, { status = 'PENDING', by }: { status?: 'PENDING' | 'APPROVED'; by?: string } = {}) {
     await this.checkAmenities(amenities);
     data.city = await this.city(data.city);
+    await this.checkTwin(data);
     return this.db.$transaction(async (tx) => {
       const p = await tx.property.create({
         data: { ...data, status, hostId, amenities: { create: amenities.map((amenityCode) => ({ amenityCode })) }, media: { create: media.map((m, sort) => ({ ...m, sort })) } },
@@ -77,10 +95,13 @@ export class PropertiesService {
   }
 
   async update(id: string, user: CurrentUser, { amenities, media, ...data }: UpdatePropertyDto) {
-    const { hostId } = await this.owned(id, user);
+    const old = await this.owned(id, user);
     if (amenities) await this.checkAmenities(amenities);
     if (data.city) data.city = await this.city(data.city);
+    const named = { title: data.title ?? old.title, city: data.city ?? old.city };
+    if (homeKey(named) !== homeKey(old)) await this.checkTwin(named, id);
     return this.db.$transaction(async (tx) => {
+      const before = await tx.property.findUniqueOrThrow({ where: { id }, include: propertyInclude });
       const p = await tx.property.update({
         where: { id },
         data: {
@@ -90,7 +111,8 @@ export class PropertiesService {
         },
         include: propertyInclude,
       });
-      if (hostId !== user.id) await audit(tx, user.id, 'property.update', p.title, {});
+      const changed = changesOf(before, p);
+      if (old.hostId !== user.id && changed) await audit(tx, user.id, 'property.update', p.title, { changed });
       return { ...toView(p), issues: issuesOf(measure(p)) };
     });
   }
@@ -162,7 +184,7 @@ export class PropertiesService {
     const endDate = parseDate(dto.endDate);
     if (endDate <= startDate || startDate < today()) throw new BadRequestException('Khoảng ngày không hợp lệ');
     try {
-      const { id: blockId } = await this.db.occupancy.create({ data: { propertyId: id, startDate, endDate, note: dto.note ?? '' } });
+      const { id: blockId } = await this.db.$transaction(async (tx) => { await lockHome(tx, id); return tx.occupancy.create({ data: { propertyId: id, startDate, endDate, note: dto.note ?? '' } }); }, QUEUE);
       return { id: blockId };
     } catch (e) {
       if (isOverlap(e)) throw new ConflictException('Khoảng ngày này đã có đơn đặt hoặc đã khóa');
@@ -176,7 +198,7 @@ export class PropertiesService {
   }
 
   private async owned(id: string, user: CurrentUser) {
-    const p = await this.db.property.findUnique({ where: { id }, select: { hostId: true } });
+    const p = await this.db.property.findUnique({ where: { id }, select: { hostId: true, title: true, city: true } });
     if (!p) throw new NotFoundException('Không tìm thấy căn này');
     if (p.hostId !== user.id && user.role !== 'ADMIN') throw new ForbiddenException('Đây không phải căn của bạn');
     return p;

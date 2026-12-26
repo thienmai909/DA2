@@ -26,5 +26,5 @@ export const PAYMENT_KIND = { DEPOSIT: 'Tiền cọc', AD: 'Quảng cáo', REFUN
 export const LOG: Record<string, string> = {
   'commission.default': 'Đổi hoa hồng chung', 'commission.host': 'Đổi hoa hồng riêng', 'settlement.create': 'Đối soát', 'settlement.void': 'Hủy đối soát',
   'ad_package.save': 'Lưu gói quảng cáo', 'ad.stop': 'Dừng quảng cáo', 'payment.refunded': 'Hoàn khoản trả thừa', 'booking.refunded': 'Hoàn tiền cọc',
-  'property.create': 'Thêm căn', 'property.delete': 'Xóa hẳn căn', 'property.update': 'Sửa căn', 'property.import': 'Nhập từ tệp', 'property.sample': 'Căn mẫu', 'property.status': 'Đổi trạng thái căn', 'host.create': 'Thêm chủ nhà', 'amenity.save': 'Lưu tiện ích', 'amenity.delete': 'Xóa tiện ích', 'rule.save': 'Lưu luật', 'rule.delete': 'Xóa luật',
+  'property.create': 'Thêm căn', 'property.delete': 'Xóa hẳn căn', 'property.update': 'Sửa căn', 'property.import': 'Nhập từ tệp', 'property.sample': 'Căn mẫu', 'property.status': 'Đổi trạng thái căn', 'host.create': 'Thêm chủ nhà', 'host.update': 'Sửa chủ nhà', 'host.delete': 'Xóa chủ nhà', 'amenity.save': 'Lưu tiện ích', 'amenity.delete': 'Xóa tiện ích', 'rule.save': 'Lưu luật', 'rule.delete': 'Xóa luật',
 };

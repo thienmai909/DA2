@@ -665,9 +665,10 @@ describe('quản trị dữ liệu căn', () => {
     assert.deepEqual((await bulk([a], 'DELETE')).body, { found: 0, done: 0, kept: [] });
     // Đặt phòng đúng lúc đang xóa: hoặc xóa được, hoặc có đơn, không bao giờ cả hai
     await bulk([keep], 'APPROVED');
-    const [booked, gone] = await Promise.all([book(guest2, keep, 300, 302), bulk([keep], 'DELETE')]);
-    assert.equal(booked.status === 201, gone.body.done === 0, JSON.stringify([booked, gone.body]));
-    assert.ok(booked.status < 500, JSON.stringify(booked.body));
+    const [gone, ...booked] = await Promise.all([bulk([keep], 'DELETE'), ...Array.from({ length: 6 }, () => book(guest2, keep, 300, 302))]);
+    const won = booked.filter((r) => r.status === 201).length;
+    assert.deepEqual([won, gone!.body.done], won ? [1, 0] : [0, 1], JSON.stringify(booked.map((r) => r.body)));
+    assert.ok(booked.every((r) => [201, 404, 409].includes(r.status)), booked.map((r) => r.status).join());
     await db.booking.deleteMany({ where: { propertyId: keep } });
     await db.property.deleteMany({ where: { id: keep } });
   });
@@ -686,6 +687,42 @@ describe('quản trị dữ liệu căn', () => {
     assert.equal((await call('POST', '/admin/hosts', dto, admin)).status, 201);
     assert.equal((await call('POST', '/admin/hosts', dto, admin)).status, 409);
     assert.equal((await call('POST', '/auth/login', { email: 'chunhamoi@test.vn', password: 'matkhau-tam' })).body.user.role, 'HOST');
+  });
+  it('sửa và xóa chủ nhà: chỉ xóa được tài khoản chưa có gì', async () => {
+    const list = async () => (await call('GET', '/admin/hosts', undefined, admin)).body as { id: string; email: string; fullName: string; phone: string | null }[];
+    const of = async (email: string) => (await list()).find((h) => h.email === email)!;
+    const fresh = await of('chunhamoi@test.vn');
+    assert.equal((await call('PATCH', `/admin/hosts/${fresh.id}`, { fullName: 'Chủ Nhà Đã Sửa', email: 'SuaRoi@Test.vn', phone: '0900000001' }, admin)).status, 200);
+    assert.deepEqual([(await of('suaroi@test.vn')).fullName, (await of('suaroi@test.vn')).phone], ['Chủ Nhà Đã Sửa', '0900000001']);
+    assert.equal((await call('POST', '/auth/login', { email: 'suaroi@test.vn', password: 'matkhau-tam' })).status, 200);
+    assert.equal((await call('PATCH', `/admin/hosts/${fresh.id}`, { fullName: 'Chủ Nhà Đã Sửa', email: 'host@test.vn' }, admin)).status, 409);
+    assert.equal((await call('PATCH', `/admin/hosts/${fresh.id}`, { fullName: 'X', email: 'sai' }, admin)).status, 400);
+    const adminId = (await db.user.findUniqueOrThrow({ where: { email: 'admin@test.vn' } })).id;
+    assert.equal((await call('DELETE', `/admin/hosts/${adminId}`, undefined, admin)).status, 404, 'không đụng tới tài khoản không phải chủ nhà');
+    const busy = await call('DELETE', `/admin/hosts/${(await of('host@test.vn')).id}`, undefined, admin);
+    assert.equal(busy.status, 400);
+    assert.match(busy.body.message, /đang có \d+ căn/);
+    assert.equal((await call('DELETE', `/admin/hosts/${fresh.id}`, undefined, host)).status, 403);
+    assert.equal((await call('DELETE', `/admin/hosts/${fresh.id}`, undefined, admin)).status, 204);
+    assert.equal(await of('suaroi@test.vn'), undefined);
+  });
+  it('biểu mẫu và Excel cùng một quy tắc trùng tên; nhật ký ghi rõ đã đổi gì', async () => {
+    const hostId = (await db.user.findUniqueOrThrow({ where: { email: 'host2@test.vn' } })).id;
+    const a = (await call('POST', '/admin/properties', { ...home, title: 'Nhà Quy Tắc Một', hostId, publish: true }, admin)).body.id, b = (await call('POST', '/admin/properties', { ...home, title: 'Nhà Quy Tắc Hai', hostId, publish: true }, admin)).body.id;
+    const twin = await call('POST', '/admin/properties', { ...home, title: 'nha quy tac MOT', city: 'Đà Lạt', hostId, publish: true }, admin);
+    assert.equal(twin.status, 409);
+    assert.match(twin.body.message, /^Tên căn: đã có căn cùng tên/);
+    assert.equal((await call('POST', '/admin/properties', { ...home, title: 'Nhà Quy Tắc Một', city: 'Huế', hostId, publish: true }, admin)).status, 201);
+    assert.equal((await call('PATCH', `/properties/${b}`, { title: 'Nhà Quy Tắc Một' }, admin)).status, 409);
+    assert.equal((await call('PATCH', `/properties/${b}`, { title: 'NHÀ QUY TẮC HAI' }, admin)).status, 200, 'viết hoa lại tên của chính nó');
+    const p = (await send('/admin/import/preview', 'x.xlsx', sheet([row({ id: b, title: 'Nhà Quy Tắc Một' })]))).body;
+    assert.match(p.rows[0].problems[0], /đã có căn cùng tên/);
+    assert.equal((await call('PATCH', `/properties/${a}`, { basePrice: 1_350_000, weekendPrice: 1_500_000 }, admin)).status, 200);
+    assert.equal((await call('PATCH', `/properties/${a}`, { basePrice: 1_350_000 }, admin)).status, 200);
+    const logs = await db.auditLog.findMany({ where: { action: 'property.update', target: 'Nhà Quy Tắc Một' } });
+    assert.deepEqual(logs.map((l) => l.detail), [{ changed: 'Giá ngày thường từ 1.200.000 thành 1.350.000; Giá cuối tuần từ trống thành 1.500.000' }]);
+    assert.equal((await call('PATCH', `/properties/${a}`, { basePrice: 10 }, admin)).status, 400);
+    await db.property.deleteMany({ where: { title: { in: ['Nhà Quy Tắc Một', 'NHÀ QUY TẮC HAI'] } } });
   });
   it('hệ chuyên gia tự kiểm tra: bộ luật gốc sạch, luật lỗi bị chỉ ra', async () => {
     const h = (await call('GET', '/admin/rules/health', undefined, admin)).body;

@@ -7,7 +7,7 @@ import { PrismaService, type Tx } from '../common/prisma.service.js';
 import { readCsv, readXlsx, type Sheet, SheetError, writeXlsx } from '../common/sheet.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PropertyDto, UpdatePropertyDto } from '../properties/properties.dto.js';
-import { canonicalCity, issuesOf, measure, plain } from '../properties/quality.js';
+import { canonicalCity, homeKey, issuesOf, measure, plain } from '../properties/quality.js';
 import { type AmenityIndex, amenityIndex, columnOf, COLUMNS, isNone, type Key, LABEL, readAmenities, readLinks, readPoint, REQUIRED, whole } from './columns.js';
 
 export const MAX_ROWS = 2000;
@@ -140,7 +140,7 @@ export class ImportService {
     const context = {
       index: amenityIndex(amenities), names: new Map(amenities.map((a) => [a.code, a.name])), hosts: new Map(hosts.map((h) => [h.email.toLowerCase(), h])),
       cities: [...new Set(existing.map((p) => p.city))], homes: new Map(homes.map((h) => [h.id, h])),
-      taken: new Map(existing.map((p) => [`${plain(p.title)}|${plain(p.city)}`, 'trên web'])), seen: new Map<string, number>(),
+      taken: new Map(existing.map((p) => [homeKey(p), 'trên web'])), seen: new Map<string, number>(),
     };
     const rows = texts.map((t) => this.row(t.line, t.get, context));
     const totals = { create: 0, update: 0, same: 0, skip: 0, error: 0 };
@@ -215,6 +215,14 @@ export class ImportService {
     const warnings = issuesOf(measure(after));
 
     if (before) {
+      // Đổi tên trùng với căn khác thì báo lỗi, giống khi sửa trong biểu mẫu
+      const now = homeKey(shown);
+      if (now !== homeKey(before)) {
+        const where = ctx.taken.get(now);
+        if (where) { problems.push(`Tên căn: đã có căn cùng tên ở ${shown.city} ${where}`); return done('error', shown); }
+        ctx.taken.delete(homeKey(before));
+        ctx.taken.set(now, `tại dòng ${line} của tệp này`);
+      }
       const say = (label: string, from: string, to: string) => { if (from !== to) changes.push({ label, from, to }); };
       const short = (s: string) => (s.length > 90 ? `${s.slice(0, 90)}…` : s);
       for (const key of ['title', 'address', 'city', 'description'] as const) if (data[key] !== undefined && data[key] !== before[key]) say(LABEL[key], short(before[key]), short(data[key]));
@@ -226,7 +234,7 @@ export class ImportService {
       for (const key of ['images', 'panoramas', 'videos'] as const) if (urlsOf(before, KINDS[key]).join() !== (media[key] ?? []).join()) changes.push({ label: LABEL[key], from: `${urlsOf(before, KINDS[key]).length} liên kết`, to: `${media[key]!.length} liên kết` });
       return changes.length ? done('update', { ...shown, id: before.id, data, before, warnings }) : done('same', shown);
     }
-    const key = `${plain(data.title!)}|${plain(data.city!)}`;
+    const key = homeKey(shown);
     const where = ctx.taken.get(key);
     if (where) { problems.push(`Đã có căn cùng tên ở ${data.city} ${where}. Muốn sửa căn đó thì điền Mã căn.`); return done('skip', shown); }
     ctx.taken.set(key, `tại dòng ${line} của tệp này`);

@@ -13,6 +13,9 @@ export function canonicalCity(city: string, existing: string[] = []) {
   return ALIAS[key] ?? ALIAS[bare] ?? [...CITIES, ...existing].find((c) => plain(c) === key || plain(c) === bare) ?? clean;
 }
 
+/** Hai căn bị coi là một khi cùng tên trong cùng thành phố, không phân biệt dấu và chữ hoa. Dùng chung cho biểu mẫu và tệp Excel. */
+export const homeKey = (p: { title: string; city: string }) => `${plain(p.title)}|${plain(p.city)}`;
+
 export interface Quality {
   latitude: number; longitude: number; bedrooms: number; beds: number; maxGuests: number; areaM2?: number | null; basePrice: number; weekendPrice?: number | null;
   /** Số ký tự mô tả, số tiện ích, số ảnh thường */

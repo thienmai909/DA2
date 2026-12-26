@@ -76,6 +76,32 @@ export class AdminService {
     const rows = await this.db.user.findMany({ where: { role: 'HOST' }, orderBy: { fullName: 'asc' }, select: { id: true, fullName: true, email: true, phone: true, active: true, createdAt: true, _count: { select: { properties: true } } } });
     return rows.map(({ _count, ...h }) => ({ ...h, homes: _count.properties }));
   }
+  async editHost(adminId: string, id: string, { fullName, email, phone = null }: { fullName: string; email: string; phone?: string | null }) {
+    const old = await this.db.user.findFirst({ where: { id, role: 'HOST' } });
+    if (!old) throw new NotFoundException('Không tìm thấy chủ nhà');
+    const say = (h: { fullName: string; email: string; phone: string | null }) => [h.fullName, h.email, h.phone].filter(Boolean).join(', ');
+    const now = { fullName, email, phone };
+    if (say(old) === say(now)) return { id };
+    try {
+      await this.db.$transaction(async (tx) => { await tx.user.update({ where: { id }, data: now }); await audit(tx, adminId, 'host.update', fullName, { from: say(old), to: say(now) }); });
+      return { id };
+    } catch (e) {
+      if (isDuplicate(e)) throw new ConflictException('Email này đã có tài khoản');
+      throw e;
+    }
+  }
+  /** Chỉ xóa được tài khoản chưa dùng tới: chưa có căn, đơn, quảng cáo hay lần đối soát nào. */
+  async removeHost(adminId: string, id: string) {
+    await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${id} FOR UPDATE`;
+      const h = await tx.user.findFirst({ where: { id, role: 'HOST' }, include: { _count: true } });
+      if (!h) throw new NotFoundException('Không tìm thấy chủ nhà');
+      if (h._count.properties) throw new BadRequestException(`${h.fullName} đang có ${h._count.properties} căn. Hãy xóa hẳn các căn đó trước.`);
+      if (Object.values(h._count).some(Boolean)) throw new BadRequestException(`${h.fullName} đã có giao dịch trên web nên không xóa được`);
+      await tx.user.delete({ where: { id } });
+      await audit(tx, adminId, 'host.delete', h.fullName, { note: h.email });
+    });
+  }
   async addHost(adminId: string, { password, ...data }: { email: string; fullName: string; phone?: string; password: string }) {
     const passwordHash = await hashPassword(password);
     try {
