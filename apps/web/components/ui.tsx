@@ -21,4 +21,3 @@ export function Pages({ page, total, size, go }: { page: number; total: number; 
   if (last === 1) return null;
   return <nav aria-label="Phân trang" className="mt-4 flex items-center justify-between gap-3"><button type="button" className="btn-quiet" disabled={page <= 1} onClick={() => go(page - 1)}>Trang trước</button><span>Trang {page} trên {last}</span><button type="button" className="btn-quiet" disabled={page >= last} onClick={() => go(page + 1)}>Trang sau</button></nav>;
 }
-export const Rating = ({ avg, count }: { avg: number; count: number }) => <span className="text-sm text-mute">{count ? `★ ${avg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} (${count} đánh giá)` : 'Chưa có đánh giá'}</span>;

@@ -1,5 +1,4 @@
 'use client';
-import { motion } from 'motion/react';
 import { type FocusEvent, Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { citiesOf, type City, EMPTY, guestText, MAX_GUESTS, quickStays, stayText, type Trip } from '@/lib/trip';
 import type { Catalogue } from '@/lib/types';
@@ -8,26 +7,26 @@ import { Photo } from './photo';
 import { Drawer, Popup, usePhone, useWide } from './popup';
 
 type Key = 'place' | 'stay' | 'people';
-const icon = (d: ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
-const STEPS: { key: Key; label: string; empty: string; ask: string; align: 'start' | 'center' | 'end'; icon: ReactNode }[] = [
-  { key: 'place', label: 'Nơi đến', empty: 'Đi đâu cũng được', ask: 'Bạn muốn đi đâu?', align: 'start', icon: icon(<><path d="M12 21.2c4.6-4.7 6.9-8.3 6.9-11.4a6.9 6.9 0 1 0-13.8 0c0 3.1 2.3 6.7 6.9 11.4Z" /><circle cx="12" cy="9.7" r="2.5" /></>) },
-  { key: 'stay', label: 'Ngày ở', empty: 'Thêm ngày', ask: 'Bạn ở từ ngày nào?', align: 'center', icon: icon(<><rect x="3.5" y="5" width="17" height="15.5" rx="4" /><path d="M8 2.8v4M16 2.8v4M4 10h16" /></>) },
-  { key: 'people', label: 'Khách', empty: 'Thêm khách', ask: 'Đoàn có mấy người?', align: 'end', icon: icon(<><circle cx="9" cy="8.2" r="3.7" /><path d="M2.6 20c.4-3.8 2.8-5.9 6.4-5.9s6 2.1 6.4 5.9M15.6 4.8a3.6 3.6 0 0 1 0 6.8M18 14.7c2 .8 3.2 2.6 3.5 5.3" /></>) },
+const Pin = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21.2c4.6-4.7 6.9-8.3 6.9-11.4a6.9 6.9 0 1 0-13.8 0c0 3.1 2.3 6.7 6.9 11.4Z" /><circle cx="12" cy="9.7" r="2.5" /></svg>;
+const STEPS: { key: Key; label: string; empty: string; ask: string; align: 'start' | 'center' | 'end' }[] = [
+  { key: 'place', label: 'Điểm đến', empty: 'Đi đâu cũng được', ask: 'Bạn muốn đi đâu?', align: 'start' },
+  { key: 'stay', label: 'Nhận phòng, trả phòng', empty: 'Chọn ngày', ask: 'Bạn ở từ ngày nào?', align: 'center' },
+  { key: 'people', label: 'Đoàn của bạn', empty: 'Thêm khách', ask: 'Đoàn có mấy người?', align: 'end' },
 ];
 export const SearchIcon = () => <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>;
 
 /**
- * Thanh chuyến đi: đi đâu, ngày nào, mấy người. Dùng ở trang chủ (big), trang tìm kiếm (bar) và thanh đầu trang (mini).
- * Các mục nối liền nhau; bấm một mục thì bảng chọn mở ngay dưới nó, trên điện thoại thì trượt lên từ đáy.
+ * Thanh chuyến đi: đi đâu, ngày nào, mấy người. Dùng ở trang chủ (big) và trang tìm kiếm (bar).
+ * Bấm một ô thì bảng chọn mở ngay dưới nó, trên điện thoại thì trượt lên từ đáy.
  */
 export function TripFields({ trip, set, catalogue, look, flow, onSubmit, children }: {
-  trip: Trip; set: (t: Trip) => void; catalogue: Catalogue | null; look: 'big' | 'bar' | 'mini';
+  trip: Trip; set: (t: Trip) => void; catalogue: Catalogue | null; look: 'big' | 'bar';
   /** Chọn xong một mục thì mở tiếp mục còn trống */
   flow?: boolean;
   /** Có thì thanh là một form tìm kiếm */
   onSubmit?: () => void;
   /** Nút ở cuối thanh */
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const id = useId();
   const phone = usePhone();
@@ -37,7 +36,7 @@ export function TripFields({ trip, set, catalogue, look, flow, onSubmit, childre
   const value = { place: trip.city, stay: stayText(trip), people: guestText(trip) };
   // Chữ ngắn dùng khi ô hẹp
   const brief = { place: trip.city, stay: stayText(trip, true), people: guestText(trip, true) };
-  const fits = { big: ['sm:max-lg:hidden', 'hidden sm:max-lg:inline'], bar: ['max-lg:hidden', 'lg:hidden'], mini: ['hidden', ''] }[look];
+  const fits = { big: ['sm:max-lg:hidden', 'hidden sm:max-lg:inline'], bar: ['max-lg:hidden', 'lg:hidden'] }[look];
 
   const close = () => { if (open) cells[open].current?.focus(); setOpen(''); };
   function pick(t: Trip) {
@@ -50,7 +49,7 @@ export function TripFields({ trip, set, catalogue, look, flow, onSubmit, childre
     : <People trip={trip} onChange={set} onDone={close} />;
 
   const shell = {
-    ref: root, className: `trip trip-${look}`, 'data-open': open && !phone ? '' : undefined,
+    ref: root, className: `trip trip-${look}`,
     onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Escape' && open && !phone) { e.preventDefault(); e.stopPropagation(); close(); } },
     // Đi bằng phím Tab ra khỏi thanh thì khung đang mở tự đóng
     onBlur: (e: FocusEvent) => { if (!phone && e.relatedTarget && !root.current?.contains(e.relatedTarget)) setOpen(''); },
@@ -61,12 +60,10 @@ export function TripFields({ trip, set, catalogue, look, flow, onSubmit, childre
         <Fragment key={s.key}>
           <button ref={cells[s.key]} type="button" className="trip-cell" aria-haspopup="dialog" aria-expanded={open === s.key} aria-label={`${s.label}: ${value[s.key] || s.empty}`} data-filled={value[s.key] ? '' : undefined}
             onClick={() => setOpen(open === s.key ? '' : s.key)} onFocus={(e) => { if (open && open !== s.key && !phone && e.currentTarget.matches(':focus-visible')) setOpen(''); }}>
-            {open === s.key && !phone && <motion.span layoutId={`${id}on`} className="trip-on" transition={{ type: 'spring', duration: 0.4, bounce: 0.12 }} />}
-            <span className="trip-icon">{s.icon}</span>
-            <span className="trip-text"><span className="trip-label">{s.label}</span><span className="trip-value">{value[s.key] ? <><span className={fits[0]}>{value[s.key]}</span><span className={fits[1]}>{brief[s.key]}</span></> : look === 'mini' ? s.label : s.empty}</span></span>
-            <svg viewBox="0 0 20 20" aria-hidden="true" className="trip-more" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
+            <span className="trip-text"><span className="trip-label">{look === 'bar' && s.key === 'stay' ? 'Ngày ở' : s.label}</span><span className="trip-value">{value[s.key] ? <><span className={fits[0]}>{value[s.key]}</span><span className={fits[1]}>{brief[s.key]}</span></> : s.empty}</span></span>
+            <svg viewBox="0 0 12 8" aria-hidden="true" className="trip-more" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m1.5 1.5 4.5 5 4.5-5" /></svg>
           </button>
-          {open === s.key && !phone && <Popup anchor={cells[s.key]} within={root} align={s.align} room={look === 'big'} label={s.ask} onClose={() => setOpen('')} className="rounded-[28px]!">{panel(s.key)}</Popup>}
+          {open === s.key && !phone && <Popup anchor={cells[s.key]} within={root} align={s.align} room={look === 'big'} label={s.ask} onClose={() => setOpen('')} className="rounded-[18px]!">{panel(s.key)}</Popup>}
         </Fragment>
       ))}
       {children}
@@ -105,7 +102,7 @@ function Places({ catalogue, value, typing, onPick }: { catalogue: Catalogue | n
   }
   const row = (c: City | null) => (
     <button key={c?.value ?? ''} type="button" aria-pressed={value === (c?.value ?? '')} onClick={() => onPick(c?.value ?? '')} className="group flex min-h-18 w-full items-center gap-3.5 rounded-[20px] p-2 pr-4 text-left hover:bg-foam aria-pressed:bg-foam">
-      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-foam text-sea group-hover:bg-card group-aria-pressed:bg-card">{c ? c.cover ? <Photo src={c.cover} sizes="56px" /> : <span className="w-6">{STEPS[0]!.icon}</span> : <svg viewBox="0 0 24 24" className="w-7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z" /></svg>}</span>
+      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-foam text-sea group-hover:bg-card group-aria-pressed:bg-card">{c ? c.cover ? <Photo src={c.cover} sizes="56px" /> : <span className="w-6"><Pin /></span> : <svg viewBox="0 0 24 24" className="w-7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z" /></svg>}</span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2"><b className="truncate font-semibold">{c?.label ?? 'Đi đâu cũng được'}</b><svg viewBox="0 0 16 12" aria-hidden="true" className="w-3.5 shrink-0 text-sea not-group-aria-pressed:hidden" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m2 6 4 4 8-8" /></svg>{(c ? c.count : total) ? <span className="ml-auto shrink-0 text-sm font-medium text-mute">{c ? c.count : total} căn</span> : null}</span>
         <span className="block truncate text-sm text-mute">{c ? c.text : 'Xem nhà ở mọi nơi'}</span>

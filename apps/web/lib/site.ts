@@ -13,7 +13,7 @@ export const SITE = {
   since: 2026,
 };
 
-/** Xếp từ núi ra biển, cùng thứ tự với cảnh nền */
+/** Xếp từ núi ra biển */
 export const PLACES = [
   { city: 'Sa Pa', text: 'Bản mây và ruộng bậc thang' },
   { city: 'Đà Lạt', text: 'Đồi thông, hồ sớm sương' },

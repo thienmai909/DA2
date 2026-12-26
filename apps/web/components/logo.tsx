@@ -12,7 +12,7 @@ export function Mark({ dark, className = '' }: { dark?: boolean; className?: str
       <g clipPath={`url(#${id})`}>
         <path d="M0 0H48V48H0Z" fill="var(--logo-wall)" />
         <circle cx="24" cy="17.5" r="4" fill="var(--logo-lamp)" />
-        <path className="logo-wave" d="M-24 30c6-6.5 12-6.5 18 0s12 6.5 18 0 12-6.5 18 0 12 6.5 18 0 12-6.5 18 0 12 6.5 18 0V48H-24Z" fill="#40e0d0" />
+        <path className="logo-wave" d="M-24 30c6-6.5 12-6.5 18 0s12 6.5 18 0 12-6.5 18 0 12 6.5 18 0 12-6.5 18 0 12 6.5 18 0V48H-24Z" fill="var(--logo-wave, #40e0d0)" />
         <path className="logo-wave back" d="M-24 39c6-5 12-5 18 0s12 5 18 0 12-5 18 0 12 5 18 0 12-5 18 0 12 5 18 0V48H-24Z" fill="var(--logo-foam)" />
       </g>
     </svg>

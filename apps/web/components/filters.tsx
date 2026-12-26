@@ -1,86 +1,112 @@
 'use client';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type FormEvent, type ReactNode, type RefObject, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { money } from '@/lib/format';
 import { useSearch } from '@/lib/search';
-import { digits, group } from '@/lib/text';
 import { TRIP_KEYS } from '@/lib/trip';
-import type { Catalogue, Criterion } from '@/lib/types';
-import { Count } from './count';
+import type { Criterion, Option } from '@/lib/types';
+import { Budget } from './range';
 import { Select } from './select';
 
-/** Bộ lọc nằm trên địa chỉ trang, nên quay lại hay gửi liên kết vẫn giữ nguyên. */
+/** Bộ lọc nằm trên địa chỉ trang, nên quay lại hay gửi liên kết vẫn giữ nguyên.
+    now là lựa chọn mới nhất: ô vừa bấm đổi ngay, không chờ địa chỉ trang cập nhật, và bấm liên tiếp nhiều ô không mất ô nào. */
 export function useFilters() {
-  const params = useSearchParams();
+  const raw = useSearchParams().toString();
   const router = useRouter();
   const path = usePathname();
-  const raw = params.toString();
-  const go = (p: URLSearchParams) => router.replace(`${path}?${p}`, { scroll: false });
+  const [now, setNow] = useState(raw);
+  const latest = useRef(raw);
+  const sent = useRef<string | null>(null);
+  useEffect(() => {
+    // Địa chỉ của lần bấm trước tới sau lần bấm mới thì bỏ qua
+    if (sent.current !== null && sent.current !== raw) return;
+    sent.current = null;
+    latest.current = raw;
+    setNow(raw);
+  }, [raw]);
+  const go = (p: URLSearchParams) => { const q = p.toString(); if (q === latest.current) return; latest.current = q; sent.current = q; setNow(q); router.replace(q ? `${path}?${q}` : path, { scroll: false }); };
+  // Bấm quay lại giữa lúc đang chờ thì lấy theo địa chỉ thật
+  useEffect(() => { const back = () => { sent.current = null; }; addEventListener('popstate', back); return () => removeEventListener('popstate', back); }, []);
   /** Đổi bộ lọc thì về trang kết quả đầu tiên */
-  const edit = (change: (p: URLSearchParams) => void) => { const p = new URLSearchParams(raw); change(p); p.delete('page'); go(p); };
+  const edit = (change: (p: URLSearchParams) => void) => { const p = new URLSearchParams(latest.current); change(p); p.delete('page'); go(p); };
+  const params = new URLSearchParams(now);
   return {
-    ...useSearch(raw), raw,
+    ...useSearch(raw), raw, now,
     get: (k: string) => params.get(k) ?? '',
     all: (k: string) => params.getAll(k),
     set: (k: string, v: string) => edit((p) => (v ? p.set(k, v) : p.delete(k))),
     patch: (values: Record<string, string>) => edit((p) => { for (const [k, v] of Object.entries(values)) if (v) p.set(k, v); else p.delete(k); }),
     toggle: (k: string, v: string) => edit((p) => {
-      const now = p.getAll(k);
+      const old = p.getAll(k);
       p.delete(k);
-      for (const x of now.includes(v) ? now.filter((y) => y !== v) : [...now, v]) p.append(k, x);
+      for (const x of old.includes(v) ? old.filter((y) => y !== v) : [...old, v]) p.append(k, x);
     }),
-    replace: go,
+    /** Bỏ hết tiêu chí, giữ chuyến đi và cách sắp xếp */
+    clear: () => edit((p) => { for (const k of new Set(p.keys())) if (!KEEP.includes(k)) p.delete(k); }),
     page: (n: number) => { const p = new URLSearchParams(raw); p.set('page', String(n)); router.push(`${path}?${p}`); },
   };
 }
-type Filters = ReturnType<typeof useFilters>;
-const PRICES = ['minPrice', 'maxPrice'];
+export type Filters = ReturnType<typeof useFilters>;
+
+/** Đã có chỗ riêng trên thanh chuyến đi, hoặc không phải tiêu chí lọc */
+const KEEP: string[] = [...TRIP_KEYS, 'page', 'sort', 'ads'];
+const FROM = ['1000000', '2000000', '3000000', '5000000', '8000000'];
 const KM = ['1', '3', '5', '10', '20', '50'];
+const SHOWN = 7;
+const picked = (f: Filters) => [...new Map([...new URLSearchParams(f.now)].filter(([k, v]) => v && !KEEP.includes(k)).map((x) => [x.join('='), x])).values()];
+export const countPicked = (f: Filters) => picked(f).length;
 
-/** Chọn bằng chip. single: bấm chip khác thì chip cũ tự bỏ, bấm lại chip đang chọn thì bỏ chọn. */
-function Picks({ name, options, chosen, single }: { name: string; options: { value: string; label: string }[]; chosen: string[]; single?: boolean }) {
-  const alone = (box: HTMLInputElement) => { if (single && box.checked) for (const x of box.form!.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) if (x !== box) x.checked = false; };
-  return <div className="flex flex-wrap gap-2">{options.map((o) => <label key={o.value} className="pick"><input type="checkbox" className="sr-only" name={name} value={o.value} defaultChecked={chosen.includes(o.value)} onChange={(e) => alone(e.target)} />{o.label}</label>)}</div>;
-}
-/** Ô tiền có dấu chấm ngăn hàng nghìn; giá trị gửi đi là số thuần. */
-function Price({ c, start }: { c: Criterion; start: string }) {
-  const [value, setValue] = useState(digits(start));
-  return <label className="min-w-0"><span className="label">{c.key === 'minPrice' ? 'Từ' : 'Đến'}</span><span className="relative block"><input className="field pr-8!" inputMode="numeric" autoComplete="off" placeholder={c.key === 'minPrice' ? '0' : 'Tùy ý'} value={group(value)} onChange={(e) => setValue(digits(e.target.value).slice(0, 8))} /><span aria-hidden="true" className="absolute inset-y-0 right-3 grid place-items-center text-mute">₫</span></span><input type="hidden" name={c.key} value={value && String(Math.min(Number(value), c.max ?? Infinity))} /></label>;
-}
-function Field({ c, f }: { c: Criterion; f: Filters }) {
-  if (c.kind !== 'number') return <Group title={c.label}><Picks name={c.key} options={c.options ?? []} chosen={f.all(c.key)} single={c.kind === 'select'} /></Group>;
-  return <Count label={c.label} name={c.key} min={c.min} max={c.max ?? 99} start={f.get(c.key)} placeholder="Tùy ý" />;
-}
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="min-w-0"><legend className="mb-2.5 font-display text-lg font-bold">{title}</legend>{children}</fieldset>;
+const Group = ({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) => <details open={open} className="fold border-b border-line py-1 last:border-0"><summary>{title}</summary><div role="group" aria-label={title} className="pb-3">{children}</div></details>;
+const Opt = ({ label, on, one, act }: { label: string; on: boolean; one?: boolean; act: () => void }) => <label className="opt"><input type="checkbox" data-one={one ? '' : undefined} checked={on} onChange={act} />{label}</label>;
 
-function Form({ f, catalogue, close }: { f: Filters; catalogue: Catalogue; close: () => void }) {
-  // Nơi đến, ngày ở và số khách nằm trên thanh chuyến đi, hộp này giữ nguyên chúng
-  const criteria = catalogue.criteria.filter((c) => !(TRIP_KEYS as string[]).includes(c.key));
-  const prices = criteria.filter((c) => PRICES.includes(c.key));
-  const far = criteria.find((c) => c.needsCenter);
-  const counts = criteria.filter((c) => c.kind === 'number' && c !== far && !prices.includes(c));
-  const trip = () => new URLSearchParams([...new URLSearchParams(f.raw)].filter(([k]) => (TRIP_KEYS as string[]).includes(k) || k === 'sort'));
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const p = trip();
-    for (const [k, v] of new FormData(e.currentTarget)) if (v) p.append(k, String(v));
-    f.replace(p);
-    close();
-  }
+function Many({ options, chosen, act }: { options: Option[]; chosen: string[]; act: (v: string) => void }) {
+  const [all, setAll] = useState(false);
+  // Mục đang chọn luôn hiện, dù nằm ngoài nhóm đầu
+  const shown = all ? options : options.filter((o, i) => i < SHOWN || chosen.includes(o.value));
+  return <>{shown.map((o) => <Opt key={o.value} label={o.label} on={chosen.includes(o.value)} act={() => act(o.value)} />)}{options.length > SHOWN && <button type="button" aria-expanded={all} className="min-h-11 font-bold text-sea underline-offset-4 hover:underline" onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem đủ ${options.length} tiện ích`}</button>}</>;
+}
+
+/** Toàn bộ tiêu chí, tự dựng theo danh mục của API. Bấm là lọc ngay. Dùng ở cột trái trên máy tính và khung trượt trên điện thoại. */
+export function FilterPanel({ f }: { f: Filters }) {
+  const list = (f.catalogue?.criteria ?? []).filter((c) => !(TRIP_KEYS as string[]).includes(c.key));
+  const max = list.find((c) => c.key === 'maxPrice'), min = list.find((c) => c.key === 'minPrice'), far = list.find((c) => c.needsCenter);
+  const one = (c: Criterion) => <Group key={c.key} title={c.label} open>{c.options?.map((o) => { const on = f.get(c.key) === o.value; return <Opt key={o.value} one label={o.label} on={on} act={() => f.set(c.key, on ? '' : o.value)} />; })}</Group>;
+  const rest = list.filter((c) => c.kind === 'number' && c !== max && c !== min && c !== far);
+  const from = f.get('minPrice');
   return (
-    <form onSubmit={submit} className="grid grid-cols-1 gap-7 p-5 sm:p-7">
-      <div className="flex items-center justify-between"><h2>Bộ lọc</h2><button type="button" aria-label="Đóng bộ lọc" title="Đóng" className="-mr-2 grid size-11 place-items-center rounded-full text-sea hover:bg-foam" onClick={close}><svg viewBox="0 0 20 20" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m5 5 10 10M15 5 5 15" /></svg></button></div>
-      {criteria.filter((c) => c.kind === 'select').map((c) => <Field key={c.key} c={c} f={f} />)}
-      {prices.length > 0 && <Group title="Giá một đêm"><div className="grid grid-cols-2 gap-3">{prices.map((c) => <Price key={c.key} c={c} start={f.get(c.key)} />)}</div></Group>}
-      {counts.length > 0 && <Group title="Phòng"><div className="grid gap-3 sm:grid-cols-2">{counts.map((c) => <Field key={c.key} c={c} f={f} />)}</div></Group>}
-      {criteria.filter((c) => c.kind === 'multi').map((c) => <Field key={c.key} c={c} f={f} />)}
-      <Group title="Khoảng cách"><div className="grid gap-3 sm:grid-cols-2"><Select label="Gần nơi nào" name="place" defaultValue={f.get('place')} options={[{ value: '', label: 'Không chọn' }, ...catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />{far && <Select label="Cách tối đa" name={far.key} defaultValue={f.get(far.key)} options={[{ value: '', label: 'Không giới hạn' }, ...[...new Set([...KM, ...(f.get(far.key) ? [f.get(far.key)] : [])])].map((v) => ({ value: v, label: `${Number(v).toLocaleString('vi-VN')} km` }))]} />}</div></Group>
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-3 border-t border-line bg-card p-4 sm:-mx-7 sm:-mb-7"><button className="btn-go flex-1">Xem kết quả</button><button type="button" className="btn-quiet" onClick={() => { f.replace(trip()); close(); }}>Xóa hết</button></div>
-    </form>
+    <>
+      {(max || min) && <div className="grid gap-3 border-b border-line pb-4">
+        {max && <Budget value={f.get('maxPrice')} onChange={(v) => f.patch({ maxPrice: v, ...(v && Number(from) > Number(v) && { minPrice: '' }) })} />}
+        {min && <Select label="Giá từ" value={from} onChange={(v) => f.patch({ minPrice: v, ...(f.get('maxPrice') && Number(v) > Number(f.get('maxPrice')) && { maxPrice: '' }) })} options={[{ value: '', label: 'Mức nào cũng được' }, ...[...new Set([...FROM, ...(from ? [from] : [])])].map((v) => ({ value: v, label: money(Number(v)) }))]} />}
+      </div>}
+      {list.filter((c) => c.kind === 'multi').map((c) => <Group key={c.key} title={c.label} open><Many options={c.options ?? []} chosen={f.all(c.key)} act={(v) => f.toggle(c.key, v)} /></Group>)}
+      {rest.map((c) => <Group key={c.key} title={c.label} open><div className="flex flex-wrap gap-2">{['', ...Array.from({ length: Math.min(6, c.max ?? 6) }, (_, i) => String(i + 1))].map((v) => <button key={v} type="button" className="chip min-w-11 justify-center px-3!" aria-pressed={f.get(c.key) === v} onClick={() => f.set(c.key, v)}>{v || 'Tùy ý'}</button>)}</div></Group>)}
+      {list.filter((c) => c.kind === 'select').map(one)}
+      {!!f.catalogue?.places.length && <Group title="Khoảng cách" open={!!f.get('place')}><div className="grid gap-3">
+        <Select label="Gần nơi nào" value={f.get('place')} onChange={(v) => f.patch({ place: v, ...(!v && far && { [far.key]: '' }) })} options={[{ value: '', label: 'Không chọn' }, ...f.catalogue.places.map((p) => ({ value: p.key, label: p.label }))]} />
+        {far && f.get('place') && <Select label="Cách tối đa" value={f.get(far.key)} onChange={(v) => f.set(far.key, v)} options={[{ value: '', label: 'Không giới hạn' }, ...[...new Set([...KM, ...(f.get(far.key) ? [f.get(far.key)] : [])])].map((v) => ({ value: v, label: `${Number(v).toLocaleString('vi-VN')} km` }))]} />}
+      </div></Group>}
+    </>
   );
 }
 
-/** Hộp thoại chứa toàn bộ tiêu chí, tự dựng theo danh mục của API. */
-export function FilterDialog({ f, box }: { f: Filters; box: RefObject<HTMLDialogElement | null> }) {
-  const close = () => box.current?.close();
-  return <dialog ref={box} className="sheet" aria-label="Bộ lọc" onClick={(e) => { if (e.target === box.current) close(); }}>{f.catalogue && <Form key={f.raw} f={f} catalogue={f.catalogue} close={close} />}</dialog>;
+/** Các tiêu chí đang chọn, bấm để bỏ từng cái */
+export function Chosen({ f }: { f: Filters }) {
+  const all = f.catalogue?.criteria;
+  const chosen = picked(f);
+  if (!all || !chosen.length) return null;
+  const name = (k: string, v: string) => {
+    if (k === 'place') return `Gần ${f.catalogue?.places.find((p) => p.key === v)?.label ?? v}`;
+    const c = all.find((x) => x.key === k);
+    if (!c) return v;
+    if (c.kind !== 'number') return c.options?.find((o) => o.value === v)?.label ?? v;
+    return /Price/.test(k) ? `${k === 'minPrice' ? 'Từ' : 'Đến'} ${money(Number(v))}` : c.needsCenter ? `Trong ${Number(v).toLocaleString('vi-VN')} km` : `${c.label} ${v}`;
+  };
+  const drop = (k: string, v: string) => (f.all(k).length > 1 ? f.toggle(k, v) : k === 'place' ? f.patch({ place: '', radiusKm: '' }) : f.set(k, ''));
+  return (
+    <div role="group" aria-label="Tiêu chí đang chọn" className="flex flex-wrap items-center gap-2">
+      {chosen.map(([k, v]) => <button key={k + v} type="button" aria-label={`Bỏ ${name(k, v)}`} onClick={() => drop(k, v)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-pale px-4 text-base hover:bg-line md:min-h-10">{name(k, v)}<span aria-hidden="true" className="text-xl leading-none">×</span></button>)}
+      <button type="button" className="min-h-11 px-2 font-bold text-sea underline underline-offset-4 md:min-h-10" onClick={f.clear}>Xóa hết</button>
+    </div>
+  );
 }

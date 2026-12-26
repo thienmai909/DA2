@@ -8,12 +8,14 @@ export function toRequest(p: URLSearchParams, { criteria, places }: Catalogue) {
   const place = places.find((x) => x.key === p.get('place'));
   const chosen: Record<string, unknown> = {};
   for (const c of criteria) {
+    // Chưa chọn nơi để đo thì khoảng cách không có nghĩa, gửi lên API sẽ báo lỗi
+    if (c.needsCenter && !place) continue;
     const values = p.getAll(c.key).filter(Boolean);
     if (!values.length) continue;
     chosen[c.key] = c.kind === 'multi' ? values : c.kind === 'number' ? Number(values[0]) : values[0];
   }
   return {
-    criteria: chosen, checkIn: p.get('checkIn') || undefined, checkOut: p.get('checkOut') || undefined, sort: p.get('sort') || undefined, page: Number(p.get('page')) || undefined,
+    criteria: chosen, checkIn: p.get('checkIn') || undefined, checkOut: p.get('checkOut') || undefined, sort: (p.get('sort') !== 'distance' || place) && p.get('sort') || undefined, page: Number(p.get('page')) || undefined,
     ...(p.get('ads') === '0' && { ads: false }),
     ...(place && { latitude: place.latitude, longitude: place.longitude }),
   };

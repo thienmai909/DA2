@@ -43,17 +43,22 @@ Mọi tiêu chí nằm trong mảng `CRITERIA` ở `apps/api/src/search/criteria
 
 ## Thay giao diện
 
-Phong cách trẻ trung, tông xanh ngọc, có theme sáng và theme tối. Mọi màu, phông chữ và kiểu nút nằm ở đầu `apps/web/app/globals.css`, đổi ở đó là cả web đổi theo. Màu của theme tối nằm trong khối `[data-theme='dark']`; lựa chọn của người dùng lưu ở `localStorage` với khóa `giao-dien`.
+Trang khách và trang quản trị dùng hai bộ màu, cùng nằm ở đầu `apps/web/app/globals.css`:
+
+- Trang khách theo mẫu VivaStay: `components/frame.tsx` đặt thuộc tính `data-viva`, màu nằm ở các khối `:root:has([data-viva])`. Trang tìm nhà và so sánh có tông tím nhạt riêng (`data-viva='tim'`). Tiêu đề Baloo 2, chữ đọc Times New Roman (máy không có thì dùng Tinos, cùng kích thước chữ), câu mời ở trang chủ Dancing Script. Đầu trang ở `components/viva-header.tsx`.
+- Trang quản trị và trang chủ nhà giữ tông xanh ngọc (`data-calm`), đầu trang ở `components/header.tsx`.
+- Bộ lọc ở `components/filters.tsx` tự dựng theo danh mục của API, bấm là lọc ngay. Căn đang so sánh lưu ở máy khách, khóa `so-sanh`, xem `lib/compare.ts`.
+- Bốn dịp đi, các nhóm căn nổi bật, bộ sưu tập và câu hỏi thường gặp khai báo ở đầu `app/(web)/page.tsx`. Đổi chính sách cọc hay hủy thì sửa cả câu trả lời ở đó.
+
+Cả hai bộ đều có theme sáng và theme tối (`[data-theme='dark']`); lựa chọn của người dùng lưu ở `localStorage` với khóa `giao-dien`.
 
 - Mảng lớn dùng `turquoise`, `pale`, `aqua`, `cadet`, chữ bên trên luôn là `ink`. Nút và liên kết dùng `sea`, đậm hơn bảng màu gốc để chữ trắng đạt tương phản 4,5:1.
 - Màu san hô `go` chỉ dành cho bước chính của khách: tìm nhà, chọn ngày, đặt phòng, đặt cọc.
-- Chiều sâu có ba bậc bóng đổ `shadow-low`, `shadow-mid`, `shadow-high`. Nền `water` dùng cho đầu trang, `depths` cho phần sẫm, `lift` cho thẻ bấm được.
+- Chiều sâu có ba bậc bóng đổ `shadow-low`, `shadow-mid`, `shadow-high`; `lift` cho thẻ bấm được.
 - Tên thương hiệu, thông tin liên hệ, liên kết mạng xã hội và các dòng ưu đãi nằm ở `apps/web/lib/site.ts`. Thông tin liên hệ hiện là mẫu; điền thật xong thì đổi `sample` thành `false`. Logo ở `components/logo.tsx`, biểu tượng thẻ trình duyệt ở `app/icon.svg`.
-- Nền ở `components/motion-bg.tsx` là một khung cảnh đi từ núi, qua rừng thông, dọc con suối rồi ra biển. Trang chủ đi hết hành trình khi cuộn, trang khác đứng ở một chặng cố định. Trang quản trị và trang chủ nhà dùng nền phẳng đứng yên (`data-calm`) để thao tác lâu không nặng máy. Cảnh dời theo cuộn bằng CSS `animation-timeline`; Firefox chưa có tính năng này nên `Backdrop` dời bằng JavaScript với cùng công thức.
-- Mọi chuyển động tắt khi người dùng bấm "Tắt chuyển động" ở chân trang hoặc máy bật giảm chuyển động.
+- Mọi chuyển động tắt khi người dùng bấm "Tạm dừng" trên ảnh lớn ở trang chủ hoặc máy bật giảm chuyển động.
 - Không dùng ô chọn và ô ngày mặc định của trình duyệt. Dùng `Select`, `DateRange`, `Count` trong `components`, và `ask` trong `lib/ask.ts` thay cho `confirm()`.
 - Lỗi nhập liệu của mọi biểu mẫu do `components/valid.tsx` hiển thị bằng câu tiếng Việt, thay bong bóng mặc định của trình duyệt.
-- Các thẻ tâm trạng ở trang chủ khai báo trong `components/moods.tsx`. Số căn và căn hợp nhất lấy từ API.
 - Khách chỉ nhận lý do bằng lời. API chỉ gửi mã luật, điểm và vết suy diễn khi người tìm là quản trị viên.
 - Ảnh các căn mẫu lấy từ Unsplash để minh họa, khai báo ở `apps/api/src/seed/data.ts`.
 

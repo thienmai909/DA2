@@ -3,47 +3,43 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CITIES, SITE } from '@/lib/site';
 import { Logo } from './logo';
-import { FooterWaves, MotionToggle } from './motion-bg';
 import { useSession } from './session';
 
-const item = 'inline-flex min-h-11 items-center transition-[color,translate] duration-200 hover:translate-x-1 hover:text-turquoise sm:min-h-9';
-
+const item = 'inline-flex min-h-11 items-center text-mist transition-colors hover:text-go hover:underline md:min-h-9';
 function Column({ title, wide, children }: { title: string; wide?: boolean; children: ReactNode }) {
-  return <div className={wide ? 'max-lg:col-span-2' : ''}><h2 className="mb-1 text-xl!">{title}</h2>{children}</div>;
+  return <div className={wide ? 'max-md:col-span-2' : ''}><h2 className="mb-1.5 text-xl! text-white">{title}</h2>{children}</div>;
 }
 const Links = ({ items }: { items: [string, string][] }) => <ul>{items.map(([text, href]) => <li key={href}><Link href={href} className={item}>{text}</Link></li>)}</ul>;
 
 export function Footer({ calm }: { calm: boolean }) {
   const { user } = useSession();
   const year = new Date().getFullYear();
+  const own = <p suppressHydrationWarning>© {year > SITE.since ? `${SITE.since}-${year}` : SITE.since} {SITE.name}</p>;
+  if (calm) return <footer className="shell bg-abyss py-1 text-white"><div className="flex min-h-14 items-center text-sm">{own}</div></footer>;
   return (
-    <footer className="shell relative bg-abyss pb-5 pt-8 in-data-calm:py-1 text-white max-lg:in-[:has(#dat-phong)]:pb-24">
-      {!calm && <FooterWaves />}
-      <div className="relative">
-        {!calm && <div className="grid gap-x-8 gap-y-7 pb-8 grid-cols-2 lg:grid-cols-[1.5fr_.8fr_1fr_1.4fr]">
-          <div className="max-lg:col-span-2">
-            <Link href="/" className="mb-3 inline-block"><Logo dark className="text-4xl!" /></Link>
-            <p className="max-w-[32ch] text-mist">{SITE.tagline}</p>
-            <p className="mt-3 max-w-[38ch] text-sm text-mist">Hủy trước ngày nhận phòng từ 7 ngày được hoàn đủ tiền cọc, từ 3 tới 6 ngày hoàn một nửa.</p>
-          </div>
+    <footer className="shell bg-abyss pt-10 pb-6 text-base text-white max-lg:in-[:has(#dat-phong)]:pb-28 max-lg:in-[:has([data-compare-bar])]:pb-32">
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-b border-white/20 pb-7">
+          <div><Link href="/" className="inline-block rounded-lg text-[#8db9f0]"><Logo dark className="text-3xl!" /></Link><p className="mt-2 text-mist">{SITE.tagline}</p></div>
+          <Link href="/tim" className="btn-go px-7!">Tìm nhà</Link>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 py-8 md:grid-cols-3 lg:grid-cols-5">
+          <Column title="Hỗ trợ"><Links items={[['Cách đặt nhà', '/#cach-dat'], ['Câu hỏi thường gặp', '/#cau-hoi'], ['Đơn của tôi', '/bookings']]} /></Column>
+          <Column title="Khám phá"><Links items={[['Tìm nhà', '/tim'], ['So sánh các căn', '/so-sanh'], ['Căn có bể bơi', '/tim?amenities=pool'], ['Được khen nhiều', '/tim?sort=rating']]} /></Column>
           <Column title="Điểm đến"><Links items={CITIES.map((c) => [c, `/tim?city=${encodeURIComponent(c)}`])} /></Column>
-          <Column title="Dành cho bạn"><Links items={[
-            ['Tìm nhà', '/tim'],
-            ...(user ? [['Đơn của tôi', '/bookings']] : [['Đăng nhập', '/login']]) as [string, string][],
-            user?.role === 'HOST' ? ['Nhà cho thuê', '/host'] : ['Cho thuê nhà', '/register'],
-          ]} /></Column>
+          <Column title="Dành cho chủ nhà"><Links items={user?.role === 'HOST' ? [['Nhà cho thuê', '/host'], ['Đăng căn mới', '/host/properties/new']] : [['Cho thuê nhà', '/register'], ['Đăng nhập', '/login']]} /></Column>
           <Column title="Liên hệ" wide>
-            <address className="not-italic">
-              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className={`${item} font-semibold`}>{SITE.phone}</a><br />
+            <address className="text-mist not-italic">
+              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className={`${item} font-bold`}>{SITE.phone}</a><br />
               <a href={`mailto:${SITE.email}`} className={item}>{SITE.email}</a>
               <p className="py-1">{SITE.address}</p>
-              <p className="py-1 text-mist">{SITE.hours}</p>
+              <p className="py-1">{SITE.hours}</p>
             </address>
-            {SITE.sample && <p className="mt-1 w-fit rounded-full bg-white/12 px-3 py-1 text-sm">Thông tin mẫu, chờ cập nhật</p>}
+            {SITE.sample && <p className="mt-1 w-fit rounded-lg border border-white/30 px-3 py-1">Thông tin mẫu, chờ cập nhật</p>}
             {SITE.socials.length > 0 && <ul className="flex flex-wrap gap-x-5">{SITE.socials.map((s) => <li key={s.href}><a href={s.href} rel="noopener noreferrer" target="_blank" className={item}>{s.text}</a></li>)}</ul>}
           </Column>
-        </div>}
-        <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-white/20 pt-3 text-sm"><p suppressHydrationWarning>© {year > SITE.since ? `${SITE.since}-${year}` : SITE.since} {SITE.name}</p>{!calm && <MotionToggle />}</div>
+        </div>
+        <div className="grid gap-1 border-t border-white/20 pt-5 text-center text-mist">{own}<p>Hủy trước ngày nhận phòng từ 7 ngày được hoàn đủ tiền cọc, từ 3 tới 6 ngày hoàn một nửa.</p></div>
       </div>
     </footer>
   );

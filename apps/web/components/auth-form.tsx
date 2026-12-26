@@ -32,7 +32,8 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
   }
   return (
     <div className="grid content-center py-12"><form onSubmit={submit} className="panel relative mx-auto grid w-full max-w-md gap-4 shadow-high">
-      <h1>{register ? 'Đăng ký' : 'Đăng nhập'}</h1>
+      <h1>Tài khoản</h1>
+      <nav aria-label="Đăng nhập hoặc đăng ký" className="grid grid-cols-2 gap-1 rounded-xl bg-foam p-1">{([['login', 'Đăng nhập'], ['register', 'Đăng ký']] as const).map(([to, text]) => <Link key={to} href={`/${to}${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`} replace aria-current={mode === to ? 'page' : undefined} className="grid min-h-11 place-items-center rounded-lg font-medium text-mute hover:text-ink aria-[current=page]:bg-card aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-low">{text}</Link>)}</nav>
       {register && <label><span className="label">Họ tên</span><input className="field" name="fullName" required minLength={2} autoComplete="name" /></label>}
       <label><span className="label">Email</span><input className="field" name="email" type="email" required autoComplete="email" /></label>
       <label><span className="label">Mật khẩu</span><input className="field" name="password" type="password" required minLength={register ? 8 : 1} autoComplete={register ? 'new-password' : 'current-password'} /></label>
@@ -41,8 +42,8 @@ function Form({ mode }: { mode: 'login' | 'register' }) {
         <Select label="Bạn muốn" name="role" defaultValue="GUEST" options={[{ value: 'GUEST', label: 'Thuê nhà' }, { value: 'HOST', label: 'Cho thuê nhà' }]} />
       </>}
       <ErrorNote text={error} />
-      <button className="btn" disabled={busy}>{register ? 'Đăng ký' : 'Đăng nhập'}</button>
-      <p className="text-sm text-mute">{register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}<Link className="text-sea underline" href={`/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}`}>{register ? 'Đăng nhập' : 'Đăng ký'}</Link></p>
+      <button className="btn-go" disabled={busy}>{register ? 'Đăng ký' : 'Đăng nhập'}</button>
+      {next.startsWith('/properties/') && <p className="text-base text-mute">Xong bước này, bạn trở lại đúng căn và ngày đang chọn.</p>}
     </form></div>
   );
 }

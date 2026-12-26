@@ -1,6 +1,6 @@
 # Việc còn lại
 
-Ghi lúc 03:40 ngày 26/12/2026. Mã nằm ở nhánh `mau-giao-dien`, chưa gộp vào `main`, chưa đưa lên GitHub.
+Ghi lúc 17:20 ngày 26/12/2026. Bản trước nằm ở `main` và đã có trên GitHub. Giao diện trang khách theo mẫu VivaStay nằm ở nhánh `giao-dien-vivastay`, chưa gộp vào `main`, chưa đưa lên GitHub.
 
 Đã chạy được: tìm kiếm bằng hệ chuyên gia, chi tiết căn, đặt phòng, đặt cọc qua cổng giả lập, hủy và hoàn tiền, đánh giá, hoa hồng, quảng cáo, đối soát, nhật ký, nhập từ Excel, sao lưu và phục hồi, theme sáng và tối. Kiểm thử phần máy chủ đạt 93 trên 93 (`npm test`).
 
@@ -11,7 +11,7 @@ Ghi lúc 03:40 ngày 26/12/2026. Mã nằm ở nhánh `mau-giao-dien`, chưa g�
 | Tỷ lệ hoa hồng | 10% tiền phòng, không tính phí dọn dẹp, có mức riêng cho từng chủ nhà | Quản trị, trang Hoa hồng |
 | Giá quảng cáo | 7 ngày 199.000 ₫, 14 ngày 349.000 ₫, 30 ngày 599.000 ₫ | Quản trị, trang Quảng cáo |
 | Hoàn cọc khi khách hủy | Trước 7 ngày hoàn đủ, từ 3 đến 6 ngày hoàn một nửa, muộn hơn không hoàn | `refundFor` trong `apps/api/src/bookings/state-machine.ts`, và các câu nói về chính sách trên web |
-| Tên thương hiệu | Hiên Sóng | `apps/web/lib/site.ts` |
+| Tên và logo | Hiên Sóng, giữ khi đổi sang mẫu VivaStay. Có đổi theo chủ sở hữu không? | `apps/web/lib/site.ts`, `apps/web/components/logo.tsx` |
 | Thông tin liên hệ ở chân trang | Số điện thoại, email, địa chỉ mẫu | `apps/web/lib/site.ts`, điền xong đổi `sample` thành `false` |
 | Số điện thoại chủ nhà | Khách thấy ngay khi có đơn, kể cả lúc chưa đặt cọc | Nên chỉ hiện sau khi đặt cọc, để hai bên không giao dịch ngoài web và làm mất hoa hồng |
 
@@ -50,4 +50,4 @@ Ghi lúc 03:40 ngày 26/12/2026. Mã nằm ở nhánh `mau-giao-dien`, chưa g�
 3. Mở Quản trị, trang Hệ chuyên gia, xem 9 tình huống chuẩn còn đạt và các căn thật có được xếp hợp lý không.
 4. Nhập phần còn lại bằng Excel, rồi ẩn các căn mẫu.
 5. Chốt các mục ở bảng đầu trang, sau đó thử VNPay sandbox.
-6. Gộp vào `main` và đưa lên GitHub.
+6. Duyệt giao diện mới, rồi gộp `giao-dien-vivastay` vào `main` và đưa lên GitHub.

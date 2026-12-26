@@ -9,7 +9,7 @@ export const usePhone = () => useSyncExternalStore(phone.watch, phone.now, () =>
 export const useWide = () => useSyncExternalStore(wide.watch, wide.now, () => false);
 
 /** Chiều cao thanh đầu trang luôn dính ở trên, cộng khoảng hở */
-const HEAD = 84;
+const HEAD = 88;
 
 /** Khung mở ra cạnh một ô. Nằm ở lớp trên cùng của trình duyệt (popover) nên không bị hộp thoại hay khung cắt góc che mất.
     Mở xuống dưới, thiếu chỗ thì mở lên trên, thiếu cả hai thì cuộn bên trong khung. */

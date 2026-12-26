@@ -4,15 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { useCatalogue } from '@/lib/search';
 import { PROMOS, PROMO_KEY } from '@/lib/site';
-import { setTrip, tripUrl, useTrip } from '@/lib/trip';
 import { Logo } from './logo';
 import { ThemeToggle } from './theme';
 import { useSession } from './session';
-import { SearchIcon, TripFields } from './trip-fields';
 
-const ROLE = { GUEST: 'Khách', HOST: 'Chủ nhà', ADMIN: 'Quản trị viên' };
+export const ROLE = { GUEST: 'Khách', HOST: 'Chủ nhà', ADMIN: 'Quản trị viên' };
 
 /** Dải ưu đãi. Đóng rồi thì ẩn cho tới khi đổi PROMO_KEY; đoạn mã ở app/layout.tsx ẩn trước khi trang vẽ để không giật. */
 function Promo() {
@@ -45,38 +42,13 @@ function Promo() {
   );
 }
 
-/** Ô tìm nhanh, hiện ở màn hình rộng. Nhớ chuyến đi đang tìm khi khách đi qua các trang. */
-function QuickSearch() {
-  const router = useRouter();
-  const trip = useTrip();
-  const { catalogue } = useCatalogue();
-  return (
-    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="hidden shrink-0 xl:block">
-      <TripFields trip={trip} set={setTrip} catalogue={catalogue} look="mini" flow onSubmit={() => router.push(tripUrl(trip))}>
-        <button aria-label="Tìm nhà" className="ml-1 grid size-9 place-items-center rounded-full bg-go text-night hover:bg-go-dark"><SearchIcon /></button>
-      </TripFields>
-    </motion.div>
-  );
-}
-
-export function Header({ path }: { path: string }) {
+/** Trạng thái đăng nhập và menu tài khoản, dùng chung cho hai đầu trang */
+export function useAccountMenu(path: string) {
   const { user, setUser } = useSession();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [away, setAway] = useState(false); // đã cuộn khỏi đầu trang
-  const [past, setPast] = useState(false); // đã cuộn qua ô tìm nhà ở trang chủ
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const home = path === '/';
-  // Trang quản trị và trang chủ nhà không phải nơi tìm nhà để ở
-  const quick = path !== '/tim' && !/^\/(admin|host)(\/|$)/.test(path) && (!home || past);
-
-  useEffect(() => {
-    const check = () => { setAway(scrollY > 24); setPast(scrollY > 460); };
-    check();
-    addEventListener('scroll', check, { passive: true });
-    return () => removeEventListener('scroll', check);
-  }, []);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
@@ -94,25 +66,39 @@ export function Header({ path }: { path: string }) {
     setUser(null);
     router.push('/');
   }
+  return { user, open, setOpen, menu, trigger, logout };
+}
+/** Đang ở trang này hoặc một trang con của nó */
+export const isOn = (path: string, href: string) => path === href || (href.length > 4 && !href.includes('?') && path.startsWith(`${href}/`));
+
+/** Đầu trang của khu quản trị và khu chủ nhà. Trang khách dùng viva-header.tsx. */
+export function Header({ path }: { path: string }) {
+  const { user, open, setOpen, menu, trigger, logout } = useAccountMenu(path);
+  const [away, setAway] = useState(false); // đã cuộn khỏi đầu trang
+  useEffect(() => {
+    const check = () => setAway(scrollY > 24);
+    check();
+    addEventListener('scroll', check, { passive: true });
+    return () => removeEventListener('scroll', check);
+  }, []);
 
   const main: [string, string][] = [
     ['Tìm nhà', '/tim'],
     ...(user ? [['Đơn của tôi', '/bookings']] : [['Có bể bơi', '/tim?amenities=pool'], ['Hướng biển', '/tim?amenities=sea_view']]) as [string, string][],
     ...(user?.role === 'HOST' ? [['Nhà cho thuê', '/host']] : user?.role === 'ADMIN' ? [['Quản trị', '/admin']] : user === null ? [['Cho thuê nhà', '/register']] : []) as [string, string][],
   ];
-  const on = (href: string) => path === href || (href.length > 4 && !href.includes('?') && path.startsWith(href + '/'));
+  const on = (href: string) => isOn(path, href);
   const entry = 'flex min-h-11 w-full items-center rounded-xl px-3 text-left font-medium hover:bg-foam aria-[current=page]:bg-pale aria-[current=page]:font-bold';
 
   return (
     <MotionConfig reducedMotion="user" transition={{ type: 'spring', duration: 0.45, bounce: 0.15 }}>
       <Promo />
-      <header className={`shell sticky top-0 z-30 h-17 transition-colors duration-200 ${home ? '-mb-17' : ''} ${path === '/tim' ? 'lg:strip' : ''}`}>
+      <header className="shell sticky top-0 z-30 h-17">
         <nav aria-label="Chính" className={`mt-2 flex h-14 items-center justify-between gap-3 rounded-full bg-card whitespace-nowrap pr-1.5 pl-4 transition-shadow duration-200 sm:pl-5 ${away ? 'shadow-high' : 'shadow-low'}`}>
           <Link href="/" className="shrink-0 rounded-full"><Logo className="max-sm:text-[1.35rem]" /></Link>
           <ul className="mr-auto hidden items-center md:flex lg:ml-3">
-            {main.map(([text, href]) => <li key={href} className={href.includes('?') ? (quick ? 'max-lg:hidden xl:hidden' : 'max-lg:hidden') : ''}><Link href={href} aria-current={on(href) ? 'page' : undefined} className="relative flex min-h-11 items-center px-3 font-medium hover:text-sea xl:px-3.5 aria-[current=page]:font-bold">{on(href) && <motion.span layoutId="muc-dang-mo" className="absolute inset-x-0 inset-y-1 rounded-full bg-pale" />}<span className="relative">{text}</span></Link></li>)}
+            {main.map(([text, href]) => <li key={href} className={href.includes('?') ? 'max-lg:hidden' : ''}><Link href={href} aria-current={on(href) ? 'page' : undefined} className="relative flex min-h-11 items-center px-3 font-medium hover:text-sea xl:px-3.5 aria-[current=page]:font-bold">{on(href) && <motion.span layoutId="muc-dang-mo" className="absolute inset-x-0 inset-y-1 rounded-full bg-pale" />}<span className="relative">{text}</span></Link></li>)}
           </ul>
-          <AnimatePresence initial={false}>{quick && <QuickSearch key="tim-nhanh" />}</AnimatePresence>
           <ThemeToggle />
           <div ref={menu} className="-ml-2 relative flex shrink-0 items-center gap-1.5">
             {user === null && <><Link href="/login" aria-current={path === '/login' ? 'page' : undefined} className="flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-foam max-sm:hidden aria-[current=page]:font-bold">Đăng nhập</Link><Link href="/register" className="btn max-md:hidden">Đăng ký</Link></>}

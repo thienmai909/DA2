@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Media } from '@/lib/types';
 import { Photo } from './photo';
 
@@ -8,13 +8,41 @@ const Panorama = dynamic(() => import('./panorama'), { ssr: false });
 const LABEL = { IMAGE: 'Ảnh', PANORAMA: 'Ảnh 360 độ', VIDEO: 'Video' };
 const tube = (url: string) => url.match(/^https:\/\/(?:www\.youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/)?.[1];
 
-/** Ảnh, ảnh 360 độ và video của một căn: khung lớn và dải ảnh nhỏ bên dưới. Vuốt ngang, bấm mũi tên hoặc dùng phím trái phải. */
+/** Ảnh của một căn. Máy tính: lưới một ảnh lớn và bốn ảnh nhỏ, bấm để xem lớn. Điện thoại: khung vuốt ngang. */
 export function Gallery({ media, title }: { media: Media[]; title: string }) {
-  const [index, setIndex] = useState(0);
+  const [at, setAt] = useState<number | null>(null);
+  // Số ô lấp kín lưới: 5, 3, 2 hoặc 1
+  const count = media.length >= 5 ? 5 : Math.min(media.length, 3);
+  if (!media.length) return <div className="relative aspect-video overflow-hidden rounded-[22px] md:aspect-3/1"><Photo src={null} sizes="100vw" /></div>;
+  return (
+    <>
+      <div className="md:hidden"><Viewer media={media} title={title} /></div>
+      <div className="mosaic relative max-md:hidden" data-n={count}>
+        {media.slice(0, count).map((m, i) => <button key={m.id ?? i} type="button" aria-label={`Xem lớn ảnh ${i + 1} trên ${media.length}`} onClick={() => setAt(i)}><Photo src={m.url} alt={m.caption || title} sizes={i ? '25vw' : '50vw'} /></button>)}
+        {media.length > count && <button type="button" onClick={() => setAt(0)} className="absolute! right-4 bottom-4 min-h-11 rounded-xl bg-card px-4 text-base font-bold text-ink shadow-mid hover:bg-pale">Xem cả {media.length} ảnh</button>}
+      </div>
+      {at !== null && <Big media={media} title={title} start={at} close={() => setAt(null)} />}
+    </>
+  );
+}
+function Big({ media, title, start, close }: { media: Media[]; title: string; start: number; close: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => { box.current?.showModal(); }, []);
+  return (
+    <dialog ref={box} className="sheet w-[min(1080px,calc(100vw-2rem))]! p-4" aria-label={`Ảnh của ${title}`} onClose={close} onClick={(e) => { if (e.target === e.currentTarget) box.current?.close(); }}>
+      <div className="mb-3 flex items-center justify-between gap-4 pl-1"><b className="truncate text-xl">{title}</b><button type="button" className="btn-quiet shrink-0" onClick={() => box.current?.close()}>Đóng</button></div>
+      <Viewer media={media} title={title} start={start} />
+    </dialog>
+  );
+}
+
+/** Khung lớn và dải ảnh nhỏ bên dưới, xem được cả ảnh 360 độ và video. Vuốt ngang, bấm mũi tên hoặc dùng phím trái phải. */
+export function Viewer({ media, title, start = 0 }: { media: Media[]; title: string; start?: number }) {
+  const [index, setIndex] = useState(start);
   const strip = useRef<HTMLDivElement>(null);
   const from = useRef<[number, number] | null>(null);
   const m = media[index];
-  if (!m) return <div className="relative aspect-4/3 overflow-hidden rounded-[28px] shadow-mid sm:aspect-video"><Photo src={null} sizes="65vw" /></div>;
+  if (!m) return null;
   const many = media.length > 1;
   function show(i: number, focus?: boolean) {
     const n = (i + media.length) % media.length;
@@ -31,7 +59,7 @@ export function Gallery({ media, title }: { media: Media[]; title: string }) {
   const video = tube(m.url);
   return (
     <section aria-label={`Ảnh và video của ${title}`}>
-      <div className="relative aspect-4/3 overflow-hidden rounded-[28px] bg-foam shadow-mid sm:aspect-video"
+      <div className="relative aspect-4/3 overflow-hidden rounded-[18px] bg-foam sm:aspect-video"
         onTouchStart={(e) => { from.current = m.kind === 'IMAGE' ? [e.touches[0]!.clientX, e.touches[0]!.clientY] : null; }}
         onTouchEnd={(e) => { if (!from.current) return; const dx = e.changedTouches[0]!.clientX - from.current[0]; const dy = e.changedTouches[0]!.clientY - from.current[1]; if (many && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) show(index + (dx < 0 ? 1 : -1)); }}>
         {m.kind === 'PANORAMA' ? <Panorama url={m.url} caption={m.caption} />

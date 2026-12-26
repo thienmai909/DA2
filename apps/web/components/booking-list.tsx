@@ -16,7 +16,7 @@ export function BookingList({ path, area = '', empty, showGuest, children }: { p
   if (!data.length) return <Empty text={empty}>{children}</Empty>;
   return (
     <ul className="grid gap-3">{data.map((b) => (
-      <li key={b.id} className="rise"><Link href={`${area}/bookings/${b.id}`} className="lift flex items-center gap-4 rounded-3xl bg-card p-3 pr-4 sm:pr-6">
+      <li key={b.id} className="rise"><Link href={`${area}/bookings/${b.id}`} className="lift flex items-center gap-4 rounded-3xl border-line bg-card in-data-viva:rounded-[18px] in-data-viva:border p-3 pr-4 sm:pr-6">
         <span className="relative size-18 shrink-0 overflow-hidden rounded-2xl bg-foam sm:size-20"><Photo src={b.property.cover} sizes="80px" /></span>
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <span className="min-w-0"><b className="block font-display text-xl leading-tight">{b.property.title}</b><span className="block">{span(b.checkIn, b.checkOut)}</span><span className="block text-sm text-mute">{showGuest && `${b.guest.fullName}, `}{b.guests}&nbsp;khách, mã {b.code}</span></span>
