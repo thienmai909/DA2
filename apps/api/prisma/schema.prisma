@@ -185,7 +185,8 @@ model Property {
   beds           Int
   bathrooms      Int
   maxGuests      Int
-  areaM2         Int
+  /// Bỏ trống khi chủ nhà không công bố
+  areaM2         Int?
   /// Giá VND mỗi đêm cho cả căn
   basePrice      Int
   /// Giá đêm thứ Sáu và thứ Bảy, bỏ trống thì dùng basePrice

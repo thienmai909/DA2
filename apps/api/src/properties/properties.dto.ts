@@ -55,7 +55,7 @@ export class PropertyDto {
   @Whole('beds') beds: number;
   @Whole('bathrooms') bathrooms: number;
   @Whole('maxGuests') maxGuests: number;
-  @Whole('areaM2') areaM2: number;
+  @IsOptional() @Whole('areaM2') areaM2?: number | null;
   @Whole('basePrice') basePrice: number;
   @IsOptional() @Whole('weekendPrice') weekendPrice?: number | null;
   @Whole('cleaningFee') cleaningFee: number;

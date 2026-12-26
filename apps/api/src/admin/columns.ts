@@ -27,7 +27,7 @@ export const COLUMNS = [
   { key: 'beds', label: 'Số giường', alias: ['giuong'], need: 'Bắt buộc', width: 11, help: range('beds'), example: '7' },
   { key: 'bathrooms', label: 'Phòng tắm', alias: ['so phong tam', 'phong ve sinh'], need: 'Bắt buộc', width: 11, help: range('bathrooms'), example: '4' },
   { key: 'maxGuests', label: 'Số khách tối đa', alias: ['so khach', 'khach toi da', 'suc chua'], need: 'Bắt buộc', width: 13, help: range('maxGuests'), example: '14' },
-  { key: 'areaM2', label: 'Diện tích (m²)', alias: ['dien tich'], need: 'Bắt buộc', width: 13, help: range('areaM2'), example: '320' },
+  { key: 'areaM2', label: 'Diện tích (m²)', alias: ['dien tich'], need: 'Không bắt buộc', width: 13, help: `${range('areaM2')}. Chưa biết thì để trống, web ghi "Chưa rõ diện tích". Khi sửa căn, ghi "không" để bỏ diện tích cũ.`, example: '320' },
   { key: 'basePrice', label: 'Giá ngày thường', alias: ['gia', 'gia moi dem', 'gia 1 dem'], need: 'Bắt buộc', width: 16, help: `Giá cả căn cho một đêm, tính bằng đồng. ${range('basePrice')}.`, example: '3.200.000' },
   { key: 'weekendPrice', label: 'Giá cuối tuần', alias: ['gia thu sau thu bay'], need: 'Không bắt buộc', width: 16, help: 'Giá đêm thứ Sáu và thứ Bảy. Để trống thì dùng giá ngày thường. Khi sửa căn, ghi "không" để bỏ giá cuối tuần.', example: '3.900.000' },
   { key: 'cleaningFee', label: 'Phí dọn dẹp', alias: ['phi don'], need: 'Không bắt buộc', width: 14, help: 'Thu một lần mỗi đơn. Để trống là 0.', example: '300.000' },

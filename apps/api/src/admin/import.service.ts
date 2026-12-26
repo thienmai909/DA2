@@ -168,7 +168,7 @@ export class ImportService {
     for (const key of NUMBERS) {
       const text = get[key];
       if (!text) continue;
-      if (key === 'weekendPrice' && isNone(text)) { data.weekendPrice = null; continue; }
+      if ((key === 'weekendPrice' || key === 'areaM2') && isNone(text)) { data[key] = null; continue; }
       // Ô định dạng phần trăm trong Excel lưu 30% thành 0.3
       const n = key === 'depositPercent' && /^(0?\.\d+|1)$/.test(text) ? Math.round(Number(text) * 100) : whole(text);
       if (n === null) problems.push(`${LABEL[key]}: "${text.slice(0, 30)}" không phải số nguyên`); else data[key] = n;

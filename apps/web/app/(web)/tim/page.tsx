@@ -90,7 +90,7 @@ function Card({ item, f, first }: { item: SearchItem; f: Filters; first: boolean
       <div className="min-w-0 p-4 md:p-5">
         <h2 className="name"><Link href={href} className="transition-colors hover:text-sea">{item.title}</Link></h2>
         <p className="mt-0.5 text-mute">{TYPE[item.type]}, {item.city}{item.distanceKm !== null && `, cách ${number(item.distanceKm)} km`}{item.ratingCount > 0 && <span className="whitespace-nowrap">, <Star /> {item.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} ({item.ratingCount})</span>}</p>
-        <p className="mt-1">{item.maxGuests}&nbsp;khách, {item.bedrooms}&nbsp;phòng&nbsp;ngủ, {item.beds}&nbsp;giường, {number(item.areaM2)}&nbsp;m²</p>
+        <p className="mt-1">{item.maxGuests}&nbsp;khách, {item.bedrooms}&nbsp;phòng&nbsp;ngủ, {item.beds}&nbsp;giường, {item.areaM2 === null ? 'chưa rõ diện tích' : <>{number(item.areaM2)}&nbsp;m²</>}</p>
         <ul className="mt-3 flex flex-wrap gap-2">{tags.map((t) => <li key={t} className="rounded-lg bg-pale px-3 py-1 text-sm">{t}</li>)}</ul>
         {item.failed.length > 0 && <p className="mt-2 text-coral-ink">Chưa đạt: {item.failed.join(', ')}</p>}
         {item.score !== null && (item.reasons.length > 0 || lacks.length > 0) && <details className="fold mt-1"><summary className="w-fit text-sea">Vì sao {item.score}%?</summary><ul className="grid gap-1 pb-1 pl-7">{item.reasons.map((r) => <li key={r.text}>{r.text}{r.points !== undefined && <span className="text-mute"> +{r.points}</span>}</li>)}{lacks.map((t) => <li key={t} className="text-mute">Chưa có {t}</li>)}</ul></details>}

@@ -11,6 +11,7 @@ it('thêm một tiêu chí mới chỉ cần một mục khai báo', () => {
   assert.deepEqual(r.facts, { minArea: 100 });
   assert.deepEqual(prefilter(r.chosen), [{ areaM2: { gte: 100 } }]);
   assert.equal(failedCriteria({ areaM2: 90 }, r.chosen).length, 1);
+  assert.equal(failedCriteria({}, r.chosen).length, 1, 'chưa rõ diện tích thì không qua được bộ lọc diện tích');
 });
 it('bỏ một tiêu chí thì phần còn lại vẫn chạy', () => {
   const defs = CRITERIA.filter((c) => c.key !== 'guests');

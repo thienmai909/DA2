@@ -13,12 +13,13 @@ import { ErrorNote } from './ui';
 
 const TEXT = ['title', 'description', 'address', 'city'];
 const COUNTS = ['bedrooms', 'beds', 'bathrooms', 'maxGuests', 'areaM2'];
+const OPTIONAL = ['areaM2', 'weekendPrice'];
 const MONEY = ['basePrice', 'weekendPrice', 'cleaningFee'];
 const KEYS = ['title', 'city', 'address', 'point', ...COUNTS, ...MONEY, 'depositPercent', 'description'];
 type Values = Record<string, string>;
 
 function check(key: string, value: string, limit?: Limit): string {
-  if (!limit || (key === 'weekendPrice' && !value)) return '';
+  if (!limit || (OPTIONAL.includes(key) && !value)) return '';
   if (!value.trim()) return 'Chưa nhập';
   if (TEXT.includes(key)) { const n = value.trim().length; return n < limit.min || n > limit.max ? `Cần từ ${limit.min} đến ${group(limit.max)} ký tự, đang có ${n}` : ''; }
   return Number(value) < limit.min || Number(value) > limit.max ? `Cần từ ${group(limit.min)} đến ${group(limit.max)}` : '';
@@ -133,7 +134,7 @@ export function HomeForm({ initial, hosts, saved, back }: { initial?: Property; 
             {note('point', place && place.text === (values.point ?? '').trim() ? <>Vĩ độ {place.latitude}, kinh độ {place.longitude}. <a className="text-sea underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${place.latitude},${place.longitude}`}>Xem trên Google Maps</a></> : 'Trong Google Maps, bấm chuột phải vào căn nhà rồi bấm dòng số đầu tiên để chép, sau đó dán vào đây. Dán liên kết Google Maps cũng được.')}</div>
         </div>
       </Section>
-      <Section title="Sức chứa"><div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{COUNTS.map((k) => number(k))}</div></Section>
+      <Section title="Sức chứa"><div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{COUNTS.map((k) => number(k, '', k === 'areaM2' ? 'Chưa biết thì để trống' : undefined))}</div></Section>
       <Section title="Giá" text="Giá cả căn cho một đêm, tính bằng đồng."><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{number('basePrice', '₫')}{number('weekendPrice', '₫', 'Đêm thứ Sáu và thứ Bảy. Để trống nếu bằng giá ngày thường.')}{number('cleaningFee', '₫', 'Thu một lần mỗi đơn')}{number('depositPercent')}</div></Section>
       <Section title="Tiện ích" text="Hệ chuyên gia dựa vào phần này để gợi ý căn cho khách, nên hãy chọn đủ.">
         {groups.map((g) => <fieldset key={g}><legend className="label">{g}</legend><div className="grid grid-cols-2 gap-x-3 sm:grid-cols-3 xl:grid-cols-4">{setup.data!.amenities.filter((a) => a.group === g).map((a) => <label key={a.code} className="flex min-h-11 cursor-pointer items-center gap-2.5"><input type="checkbox" checked={has.has(a.code)} onChange={(e) => { touch(); const next = new Set(has); if (e.target.checked) next.add(a.code); else next.delete(a.code); setHas(next); }} />{a.name}</label>)}</div></fieldset>)}

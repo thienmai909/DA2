@@ -41,7 +41,7 @@ function Compare() {
     ['Phòng ngủ', (p) => p.bedrooms, best((p) => p.bedrooms)],
     ['Giường', (p) => p.beds, best((p) => p.beds)],
     ['Phòng tắm', (p) => p.bathrooms, best((p) => p.bathrooms)],
-    ['Diện tích', (p) => `${p.areaM2.toLocaleString('vi-VN')} m²`, best((p) => p.areaM2)],
+    ['Diện tích', (p) => (p.areaM2 === null ? 'Chưa rõ' : `${p.areaM2.toLocaleString('vi-VN')} m²`), homes.some((p) => p.areaM2 === null) ? () => false : best((p) => p.areaM2 ?? 0)],
     ['Đánh giá', (p) => (p.ratingCount ? <><Star /> {p.ratingAvg.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} ({p.ratingCount})</> : 'Chưa có'), best((p) => (p.ratingCount ? p.ratingAvg : 0))],
     ...amenities.map(([code, name]): [string, (p: Property) => ReactNode] => [name, (p) => (has(p, code) ? 'Có' : <span className="text-mute">Không</span>)]),
   ];

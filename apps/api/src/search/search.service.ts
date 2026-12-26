@@ -25,7 +25,9 @@ type RankRow = Prisma.PropertyGetPayload<{ select: typeof rankFields }>;
 /** Căn nhà dưới góc nhìn của hệ luật. Không có ngày ở thì dùng giá ngày thường. */
 export function candidateOf(row: Omit<RankRow, 'id'>, { nightlyPrice = row.basePrice, guests, distance }: { nightlyPrice?: number; guests?: number; distance?: number } = {}): Candidate {
   return {
-    type: row.type, city: row.city, bedrooms: row.bedrooms, beds: row.beds, bathrooms: row.bathrooms, maxGuests: row.maxGuests, areaM2: row.areaM2,
+    type: row.type, city: row.city, bedrooms: row.bedrooms, beds: row.beds, bathrooms: row.bathrooms, maxGuests: row.maxGuests,
+    // Chưa rõ diện tích thì để trống: luật ưu tiên tính nửa điểm, bộ lọc diện tích thì không nhận
+    ...(row.areaM2 !== null && { areaM2: row.areaM2 }),
     amenities: row.amenities.map((a) => a.amenityCode),
     nightlyPrice,
     ...(guests !== undefined && { pricePerGuest: Math.round(nightlyPrice / guests) }),

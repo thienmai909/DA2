@@ -14,7 +14,7 @@ export function canonicalCity(city: string, existing: string[] = []) {
 }
 
 export interface Quality {
-  latitude: number; longitude: number; bedrooms: number; beds: number; maxGuests: number; areaM2: number; basePrice: number; weekendPrice?: number | null;
+  latitude: number; longitude: number; bedrooms: number; beds: number; maxGuests: number; areaM2?: number | null; basePrice: number; weekendPrice?: number | null;
   /** Số ký tự mô tả, số tiện ích, số ảnh thường */
   description: number; amenities: number; images: number;
 }
@@ -29,7 +29,7 @@ export function issuesOf(p: Quality): string[] {
   if (!(p.latitude >= 8 && p.latitude <= 23.5 && p.longitude >= 102 && p.longitude <= 114.5)) out.push(p.longitude >= 8 && p.longitude <= 23.5 && p.latitude >= 102 ? 'Vĩ độ và kinh độ đang bị đảo' : 'Tọa độ nằm ngoài Việt Nam');
   if (p.maxGuests > p.bedrooms * 6) out.push(`Nhận ${p.maxGuests} khách nhưng chỉ có ${p.bedrooms} phòng ngủ`);
   if (p.beds * 3 < p.maxGuests) out.push(`Nhận ${p.maxGuests} khách nhưng chỉ có ${p.beds} giường`);
-  if (p.areaM2 < p.maxGuests * 4) out.push(`Diện tích ${p.areaM2} m² quá nhỏ cho ${p.maxGuests} khách`);
+  if (p.areaM2 && p.areaM2 < p.maxGuests * 4) out.push(`Diện tích ${p.areaM2} m² quá nhỏ cho ${p.maxGuests} khách`);
   if (p.weekendPrice && p.weekendPrice < p.basePrice) out.push('Giá cuối tuần thấp hơn giá ngày thường');
   if (p.weekendPrice && p.weekendPrice > p.basePrice * 4) out.push('Giá cuối tuần gấp hơn 4 lần giá ngày thường');
   if (p.description < 60) out.push('Mô tả còn ngắn');

@@ -69,7 +69,7 @@ Mỗi lần nhập tối đa 2.000 dòng và 5 MB, nhận tệp `.xlsx` và `.cs
 | Số giường | Bắt buộc | Từ 1 đến 60 | 7 |
 | Phòng tắm | Bắt buộc | Từ 1 đến 30 | 4 |
 | Số khách tối đa | Bắt buộc | Từ 1 đến 60 | 14 |
-| Diện tích (m²) | Bắt buộc | Từ 10 đến 10.000 | 320 |
+| Diện tích (m²) | Không bắt buộc | Từ 10 đến 10.000. Chưa biết thì để trống, web ghi "Chưa rõ diện tích". Khi sửa căn, ghi "không" để bỏ diện tích cũ. | 320 |
 | Giá ngày thường | Bắt buộc | Giá cả căn cho một đêm, tính bằng đồng. Từ 50.000 đến 30.000.000. | 3.200.000 |
 | Giá cuối tuần | Không bắt buộc | Giá đêm thứ Sáu và thứ Bảy. Để trống thì dùng giá ngày thường. Khi sửa căn, ghi "không" để bỏ giá cuối tuần. | 3.900.000 |
 | Phí dọn dẹp | Không bắt buộc | Thu một lần mỗi đơn. Để trống là 0. | 300.000 |

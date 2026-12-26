@@ -16,7 +16,7 @@ import { candidateOf, rankFields } from '../search/search.service.js';
 
 export const PAGE_SIZE = 20;
 interface Light {
-  id: string; title: string; city: string; address: string; type: PropertyType; status: PropertyStatus; isSample: boolean; latitude: number; longitude: number; bedrooms: number; beds: number; maxGuests: number; areaM2: number;
+  id: string; title: string; city: string; address: string; type: PropertyType; status: PropertyStatus; isSample: boolean; latitude: number; longitude: number; bedrooms: number; beds: number; maxGuests: number; areaM2: number | null;
   basePrice: number; weekendPrice: number | null; ratingAvg: number; ratingCount: number; createdAt: Date; updatedAt: Date; description: number; images: number; amenities: number; hostId: string; hostName: string; hostEmail: string;
 }
 export interface HomeQuery { q?: string; status?: PropertyStatus; city?: string; type?: PropertyType; issue?: string; sample?: string; sort?: string; page?: number }

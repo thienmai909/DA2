@@ -561,6 +561,32 @@ describe('quản trị dữ liệu căn', () => {
     assert.deepEqual((await send('/admin/import/preview', 'can.xlsx', file)).body.totals, { create: 0, update: 0, same: 0, skip: 2, error: 2 });
     assert.ok((await call('POST', '/search', { criteria: { city: 'Vũng Tàu', amenities: ['pool'] } })).body.items.some((i: { id: string }) => i.id === made.id), 'căn vừa nhập phải tìm thấy ngay');
   });
+  it('để trống diện tích: thêm tay, nhập Excel, tìm kiếm và bỏ diện tích cũ', async () => {
+    const { areaM2: _a, ...noArea } = home;
+    const hostId = (await db.user.findUniqueOrThrow({ where: { email: 'host2@test.vn' } })).id;
+    const byHand = await call('POST', '/admin/properties', { ...noArea, title: 'Nhà Không Rõ Diện Tích', hostId, publish: true }, admin);
+    assert.deepEqual([byHand.status, byHand.body.areaM2, byHand.body.issues], [201, null, ['Chưa có ảnh']], JSON.stringify(byHand.body));
+    assert.equal((await call('PATCH', `/properties/${byHand.body.id}`, { areaM2: 5 }, host2)).status, 400);
+    assert.equal((await call('PATCH', `/properties/${byHand.body.id}`, { areaM2: 90 }, host2)).body.areaM2, 90);
+    assert.equal((await call('PATCH', `/properties/${byHand.body.id}`, { areaM2: null }, host2)).body.areaM2, null);
+    const load = async (cells: Partial<Record<Key, string | number>>) => {
+      const file = sheet([row(cells)]);
+      const p = (await send('/admin/import/preview', 'x.xlsx', file)).body;
+      assert.equal(p.totals.error, 0, JSON.stringify(p.rows));
+      await send('/admin/import/commit', 'x.xlsx', file, { digest: p.digest, skipErrors: 'false', publish: 'true' });
+      return p.rows[0];
+    };
+    const { areaM2: _b, ...blank } = good;
+    assert.deepEqual((await load({ ...blank, title: 'Villa Thiếu Diện Tích' })).warnings, []);
+    const made = await db.property.findFirstOrThrow({ where: { title: 'Villa Thiếu Diện Tích' } });
+    assert.equal(made.areaM2, null);
+    const found = (await call('POST', '/search', { criteria: { city: 'Vũng Tàu', guests: 12 } })).body.items.find((i: { id: string }) => i.id === made.id);
+    assert.equal(found.areaM2, null);
+    assert.deepEqual((await load({ id: made.id, areaM2: 250 })).changes, [{ label: 'Diện tích (m²)', from: 'không có', to: '250' }]);
+    assert.deepEqual((await load({ id: made.id, areaM2: 'không' })).changes, [{ label: 'Diện tích (m²)', from: '250', to: 'không có' }]);
+    assert.equal((await db.property.findUniqueOrThrow({ where: { id: made.id } })).areaM2, null);
+    await db.property.deleteMany({ where: { id: { in: [made.id, byHand.body.id] } } });
+  });
   it('xuất ra, sửa rồi nhập lại chỉ đổi đúng chỗ đã sửa', async () => {
     const rows = readXlsx((await get('/admin/import/export')).bytes);
     const col = (k: Key) => COLUMNS.findIndex((c) => c.key === k);
