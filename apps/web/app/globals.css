@@ -127,6 +127,7 @@
   .btn { border-radius: var(--btn-round, 999px); @apply inline-flex min-h-11 items-center justify-center bg-act px-5 py-2 font-semibold text-on-act shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_16px_-8px_rgb(0_74_82/0.7)] hover:bg-act-dark disabled:opacity-50; }
   .btn-go { border-radius: var(--btn-round, 999px); @apply inline-flex min-h-11 items-center justify-center bg-go px-6 py-2 font-bold text-night shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_12px_20px_-10px_rgb(200_70_35/0.75)] hover:bg-go-dark disabled:opacity-50; }
   .btn-quiet { border-radius: var(--btn-round, 999px); @apply inline-flex min-h-11 items-center justify-center border border-cadet bg-card px-4 py-2 font-bold shadow-low hover:border-sea hover:bg-foam disabled:opacity-50 aria-pressed:border-sea aria-pressed:bg-pale; }
+  .btn-danger { border-radius: var(--btn-round, 999px); @apply inline-flex min-h-11 items-center justify-center bg-[#b3261e] px-5 py-2 font-semibold text-white shadow-low hover:bg-[#8f1d17] disabled:opacity-50; }
   .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-card px-4 font-medium shadow-low hover:bg-pale aria-pressed:bg-act aria-pressed:text-on-act aria-pressed:shadow-[inset_0_2px_5px_rgb(0_49_58/0.55)]; }
   /* Khối đang chờ người xem làm gì đó. Theme tối dùng nền thẻ và viền cam, tránh mảng nâu lớn. */
   .warm { background: var(--color-coral-soft); }
@@ -150,7 +151,8 @@
   .data td { padding: 0.75rem 0.875rem; vertical-align: middle; }
   .data tbody tr + tr td { border-top: 1px solid var(--color-line); }
   .data .num { text-align: right; white-space: nowrap; }
-  @media (hover: hover) { .data tbody tr:hover td { background: color-mix(in srgb, var(--color-foam) 55%, transparent); } }
+  .data tr[data-picked] { background: color-mix(in srgb, var(--color-pale) 45%, var(--color-card)); }
+  @media (hover: hover) { .data tbody tr:not([data-picked]):hover td { background: color-mix(in srgb, var(--color-foam) 55%, transparent); } }
   @media (max-width: 47.99rem) {
     .data, .data tbody { display: block; }
     .data thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

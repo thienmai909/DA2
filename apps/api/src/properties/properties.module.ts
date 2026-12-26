@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, P
 import { IdPipe } from '../common/id.pipe.js';
 import { readPoint } from '../admin/columns.js';
 import { type CurrentUser, Public, Roles, User } from '../auth/auth.guard.js';
-import { BlockDto, PointDto, PropertyDto, StatusDto, UpdatePropertyDto } from './properties.dto.js';
+import { BlockDto, BulkDto, PointDto, PropertyDto, StatusDto, UpdatePropertyDto } from './properties.dto.js';
 import { PropertiesService } from './properties.service.js';
 
 const Id = () => Param('id', IdPipe);
@@ -53,6 +53,10 @@ export class PropertiesController {
 
   @Roles('ADMIN') @Patch('admin/properties/:id/status')
   setStatus(@Id() id: string, @User() user: CurrentUser, @Body() dto: StatusDto) { return this.properties.setStatus(user.id, id, dto.status); }
+
+  /** Duyệt, ẩn, hiện hoặc xóa hẳn nhiều căn trong một lần */
+  @Roles('ADMIN') @Post('admin/properties/bulk') @HttpCode(200)
+  bulk(@User() user: CurrentUser, @Body() dto: BulkDto) { return this.properties.bulk(user.id, dto.ids, dto.action); }
 }
 
 @Module({ controllers: [PropertiesController], providers: [PropertiesService], exports: [PropertiesService] })

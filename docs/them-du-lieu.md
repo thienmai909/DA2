@@ -145,7 +145,9 @@ Khi đã có căn thật, vào **Quản trị, Căn nhà** và bấm **Ẩn căn
 
 ## 10. Lỡ nhập nhầm
 
-- Nhầm vài căn: vào trang sửa căn, hoặc bấm **Ẩn**.
+- Nhầm một căn: ở **Quản trị, Căn nhà**, bấm **Xóa** ở dòng của căn đó.
+- Nhầm vài căn: đánh dấu các căn sai, rồi bấm **Xóa hẳn** ở thanh phía dưới. Chọn được nhiều trang cùng lúc.
+- Căn từng có đơn đặt hoặc đơn quảng cáo thì không xóa được, vì sổ giao dịch vẫn cần căn đó. Web sẽ hỏi bạn có muốn **Ẩn** thay không.
 - Nhầm nhiều căn: đưa dữ liệu về bản sao lưu ở bước 1.
 
       npm run db:backups

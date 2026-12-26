@@ -1,8 +1,11 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { unlink } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import type { CurrentUser } from '../auth/auth.guard.js';
 import { audit } from '../common/audit.js';
 import { addDays, daysBetween, formatDate, parseDate, parseStay, today } from '../common/dates.js';
 import { isOverlap } from '../common/db-errors.js';
+import { env } from '../common/env.js';
 import { quote } from '../common/pricing.js';
 import { PrismaService } from '../common/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -15,6 +18,7 @@ export const propertyInclude = {
   media: { orderBy: { sort: 'asc' } },
   host: { select: { id: true, fullName: true } },
 } satisfies Prisma.PropertyInclude;
+type HomeStatus = 'APPROVED' | 'REJECTED' | 'HIDDEN';
 type PropertyRow = Prisma.PropertyGetPayload<{ include: typeof propertyInclude }>;
 
 export const toView = ({ amenities, media, ...p }: PropertyRow) => ({
@@ -91,14 +95,42 @@ export class PropertiesService {
     });
   }
 
-  setStatus(adminId: string, id: string, status: 'APPROVED' | 'REJECTED' | 'HIDDEN') {
-    return this.db.$transaction(async (tx) => {
-      const p = await tx.property.findUnique({ where: { id }, select: { title: true, status: true } });
-      if (!p) throw new NotFoundException('Không tìm thấy căn này');
-      await tx.property.update({ where: { id }, data: { status } });
-      await audit(tx, adminId, 'property.status', p.title, { from: p.status, to: status });
-      return { id, status };
-    });
+  async setStatus(adminId: string, id: string, status: HomeStatus) {
+    if (!(await this.bulk(adminId, [id], status)).found) throw new NotFoundException('Không tìm thấy căn này');
+    return { id, status };
+  }
+
+  /**
+   * Đổi trạng thái hoặc xóa hẳn. Mọi cách ẩn, hiện, duyệt, xóa trong trang quản trị đều đi qua đây.
+   * Căn từng có đơn đặt hoặc đơn quảng cáo thì không xóa, vì sổ giao dịch và đánh giá còn gắn với căn đó. Những căn này được trả về trong kept.
+   */
+  async bulk(adminId: string, ids: string[], action: HomeStatus | 'DELETE') {
+    const { urls, ...result } = await this.db.$transaction(async (tx) => {
+      // Khóa các căn trước khi đếm đơn, để đơn đặt đúng lúc đó phải đợi. Khóa theo thứ tự mã nên hai người cùng bấm không khóa chéo nhau.
+      await tx.$queryRaw`SELECT "id" FROM "Property" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
+      const rows = await tx.property.findMany({ where: { id: { in: ids } }, orderBy: { title: 'asc' }, include: { host: { select: { fullName: true, email: true } }, media: { select: { url: true } }, _count: { select: { bookings: true, adOrders: true } } } });
+      if (action !== 'DELETE') {
+        const change = rows.filter((r) => r.status !== action);
+        await tx.property.updateMany({ where: { id: { in: change.map((r) => r.id) } }, data: { status: action } });
+        for (const r of change) await audit(tx, adminId, 'property.status', r.title, { from: r.status, to: action });
+        return { found: rows.length, done: change.length, kept: [], urls: [] };
+      }
+      const free = rows.filter((r) => !r._count.bookings && !r._count.adOrders);
+      await tx.property.deleteMany({ where: { id: { in: free.map((r) => r.id) } } });
+      for (const r of free) await audit(tx, adminId, 'property.delete', r.title, { note: `${r.address}, ${r.city}. Chủ nhà ${r.host.fullName} (${r.host.email}). ${r.bedrooms} phòng ngủ, ${r.maxGuests} khách, ${r.basePrice.toLocaleString('vi-VN')} ₫ một đêm` });
+      const kept = rows.filter((r) => !free.includes(r)).map((r) => ({ id: r.id, title: r.title, status: r.status, bookings: r._count.bookings, ads: r._count.adOrders }));
+      return { found: rows.length, done: free.length, kept, urls: free.flatMap((r) => r.media.map((m) => m.url)) };
+    }, { timeout: 30_000 });
+    await this.dropFiles(urls).catch(() => undefined);
+    return result;
+  }
+
+  /** Dọn ảnh đã tải lên của căn vừa xóa, trừ ảnh căn khác còn dùng. Dữ liệu đã xóa xong nên lỗi ở đây chỉ để thừa tệp. */
+  private async dropFiles(urls: string[]) {
+    const mine = [...new Set(urls)].filter((u) => /^\/api\/uploads\/[\da-f-]{36}\.webp$/.test(u));
+    if (!mine.length) return;
+    const used = new Set((await this.db.media.findMany({ where: { url: { in: mine } }, select: { url: true } })).map((m) => m.url));
+    await Promise.allSettled(mine.filter((u) => !used.has(u)).map((u) => unlink(join(env.uploadDir, basename(u)))));
   }
 
   /** Các khoảng ngày đã kín, không kèm lý do hay thông tin khách. */

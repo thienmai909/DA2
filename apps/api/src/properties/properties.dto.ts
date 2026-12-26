@@ -1,7 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { PartialType } from '@nestjs/mapped-types';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
 /** Giới hạn của từng thông tin, dùng chung cho kiểm tra đầu vào, tệp mẫu và tài liệu. */
 export const LIMITS = {
@@ -67,6 +67,10 @@ export class UpdatePropertyDto extends PartialType(PropertyDto, { skipNullProper
 
 export class StatusDto {
   @IsIn(['APPROVED', 'REJECTED', 'HIDDEN']) status: 'APPROVED' | 'REJECTED' | 'HIDDEN';
+}
+export class BulkDto {
+  @IsArray() @ArrayMinSize(1, { message: 'Chưa chọn căn nào' }) @ArrayMaxSize(200, { message: 'Mỗi lần tối đa 200 căn' }) @ArrayUnique() @IsUUID(undefined, { each: true }) ids: string[];
+  @IsIn(['APPROVED', 'REJECTED', 'HIDDEN', 'DELETE']) action: 'APPROVED' | 'REJECTED' | 'HIDDEN' | 'DELETE';
 }
 export class BlockDto {
   @IsString() startDate: string;

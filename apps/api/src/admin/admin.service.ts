@@ -17,7 +17,7 @@ import { candidateOf, rankFields } from '../search/search.service.js';
 export const PAGE_SIZE = 20;
 interface Light {
   id: string; title: string; city: string; address: string; type: PropertyType; status: PropertyStatus; isSample: boolean; latitude: number; longitude: number; bedrooms: number; beds: number; maxGuests: number; areaM2: number | null;
-  basePrice: number; weekendPrice: number | null; ratingAvg: number; ratingCount: number; createdAt: Date; updatedAt: Date; description: number; images: number; amenities: number; hostId: string; hostName: string; hostEmail: string;
+  basePrice: number; weekendPrice: number | null; ratingAvg: number; ratingCount: number; createdAt: Date; updatedAt: Date; description: number; images: number; amenities: number; bookings: number; ads: number; hostId: string; hostName: string; hostEmail: string;
 }
 export interface HomeQuery { q?: string; status?: PropertyStatus; city?: string; type?: PropertyType; issue?: string; sample?: string; sort?: string; page?: number }
 
@@ -37,7 +37,8 @@ export class AdminService {
     const rows = await this.db.$queryRaw<Light[]>`
       SELECT p."id", p."title", p."city", p."address", p."type"::text AS "type", p."status"::text AS "status", p."isSample", p."latitude", p."longitude", p."bedrooms", p."beds", p."maxGuests", p."areaM2", p."basePrice", p."weekendPrice",
         p."ratingAvg", p."ratingCount", p."createdAt", p."updatedAt", length(p."description") AS "description", h."id" AS "hostId", h."fullName" AS "hostName", h."email" AS "hostEmail",
-        (SELECT count(*)::int FROM "Media" m WHERE m."propertyId" = p."id" AND m."kind" = 'IMAGE') AS "images", (SELECT count(*)::int FROM "PropertyAmenity" a WHERE a."propertyId" = p."id") AS "amenities"
+        (SELECT count(*)::int FROM "Media" m WHERE m."propertyId" = p."id" AND m."kind" = 'IMAGE') AS "images", (SELECT count(*)::int FROM "PropertyAmenity" a WHERE a."propertyId" = p."id") AS "amenities",
+        (SELECT count(*)::int FROM "Booking" b WHERE b."propertyId" = p."id") AS "bookings", (SELECT count(*)::int FROM "AdOrder" o WHERE o."propertyId" = p."id") AS "ads"
       FROM "Property" p JOIN "User" h ON h."id" = p."hostId"`;
     const words = plain(q ?? '').split(' ').filter(Boolean);
     const all = rows.map((r) => ({ ...r, issues: issuesOf(r) }));

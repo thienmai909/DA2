@@ -640,6 +640,37 @@ describe('quản trị dữ liệu căn', () => {
     assert.equal(o.unsettled, await db.booking.count({ where: { earnedAt: { not: null }, settlementId: null } }));
     assert.equal((await call('GET', '/admin/overview', undefined, host)).status, 403);
   });
+  it('ẩn, hiện, xóa hẳn nhiều căn; căn đã có đơn thì giữ lại', async () => {
+    const hostId = (await db.user.findUniqueOrThrow({ where: { email: 'host2@test.vn' } })).id;
+    const add = async (title: string, extra = {}) => (await call('POST', '/admin/properties', { ...home, title, hostId, publish: true, ...extra }, admin)).body.id as string;
+    const photo = (await send('/uploads', 'a.png', await sharp({ create: { width: 1200, height: 900, channels: 3, background: 'red' } }).png().toBuffer())).body.url as string;
+    const shared = (await send('/uploads', 'b.png', await sharp({ create: { width: 1200, height: 900, channels: 3, background: 'blue' } }).png().toBuffer())).body.url as string;
+    const a = await add('Căn Xóa Một', { media: [{ kind: 'IMAGE', url: photo }, { kind: 'IMAGE', url: shared }] }), b = await add('Căn Xóa Hai'), keep = await add('Căn Giữ Ảnh', { media: [{ kind: 'IMAGE', url: shared }] });
+    const bulk = (ids: string[], action: string, cookie = admin) => call('POST', '/admin/properties/bulk', { ids, action }, cookie);
+    assert.equal((await bulk([a], 'DELETE', host2)).status, 403);
+    assert.equal((await bulk([], 'DELETE')).status, 400);
+    assert.equal((await bulk([a], 'DROP')).status, 400);
+    assert.deepEqual((await bulk([a, b], 'HIDDEN')).body, { found: 2, done: 2, kept: [] });
+    assert.deepEqual((await bulk([a, b, keep], 'HIDDEN')).body, { found: 3, done: 1, kept: [] }, 'căn đã ẩn không ghi nhật ký lần nữa');
+    const bookings = await db.booking.count({ where: { propertyId: villa } }), payments = await db.payment.count();
+    assert.ok(bookings > 0);
+    assert.equal((await call('POST', `/properties/${a}/blocks`, { startDate: day(5), endDate: day(7) }, host2)).status, 201);
+    const r = (await bulk([a, b, villa], 'DELETE')).body;
+    assert.deepEqual([r.found, r.done, r.kept.map((k: { id: string; bookings: number }) => [k.id, k.bookings])], [3, 2, [[villa, bookings]]]);
+    assert.equal(await db.property.count({ where: { id: { in: [a, b] } } }), 0);
+    assert.deepEqual([await db.property.count({ where: { id: villa } }), await db.booking.count({ where: { propertyId: villa } }), await db.payment.count()], [1, bookings, payments]);
+    assert.equal(await db.auditLog.count({ where: { action: 'property.delete', target: { startsWith: 'Căn Xóa' } } }), 2);
+    assert.equal((await get(photo.replace('/api', ''), guest)).status, 404, 'ảnh của căn đã xóa phải được dọn');
+    assert.equal((await get(shared.replace('/api', ''), guest)).status, 200, 'ảnh căn khác còn dùng phải giữ lại');
+    assert.deepEqual((await bulk([a], 'DELETE')).body, { found: 0, done: 0, kept: [] });
+    // Đặt phòng đúng lúc đang xóa: hoặc xóa được, hoặc có đơn, không bao giờ cả hai
+    await bulk([keep], 'APPROVED');
+    const [booked, gone] = await Promise.all([book(guest2, keep, 300, 302), bulk([keep], 'DELETE')]);
+    assert.equal(booked.status === 201, gone.body.done === 0, JSON.stringify([booked, gone.body]));
+    assert.ok(booked.status < 500, JSON.stringify(booked.body));
+    await db.booking.deleteMany({ where: { propertyId: keep } });
+    await db.property.deleteMany({ where: { id: keep } });
+  });
   it('tiện ích: thêm, sửa, chỉ xóa được khi không ai dùng', async () => {
     const a = await call('POST', '/admin/amenities', { name: 'Lò sưởi', group: 'Trong nhà' }, admin);
     assert.deepEqual([a.status, a.body.code], [201, 'lo_suoi']);

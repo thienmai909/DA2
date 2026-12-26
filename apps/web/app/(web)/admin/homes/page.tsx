@@ -9,6 +9,7 @@ import { Empty, ErrorNote, HomeTag, Loading, Pages } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { ask } from '@/lib/ask';
 import { money, PROPERTY_STATUS, TYPE } from '@/lib/format';
+import { type HomeAction, removeHomes, setStatus } from '@/lib/homes';
 import type { AdminHome, HomeList } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 
@@ -22,6 +23,9 @@ function Homes() {
   const { data, error: loadError, reload } = useLoad<HomeList>(`/admin/properties?${raw}`, true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [note, setNote] = useState('');
+  /** Căn đang chọn, giữ nguyên khi sang trang khác */
+  const [picked, setPicked] = useState<Map<string, AdminHome>>(() => new Map());
   const [text, setText] = useState(params.get('q') ?? '');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -29,19 +33,33 @@ function Homes() {
   function set(patch: Record<string, string>) {
     const p = new URLSearchParams(location.search);
     p.delete('page');
+    // Đổi bộ lọc thì bỏ chọn, để không xóa nhầm căn không còn thấy trên màn hình
+    if (!('page' in patch)) setPicked(new Map());
     for (const [k, v] of Object.entries(patch)) if (v) p.set(k, v); else p.delete(k);
     router.replace(`/admin/homes${p.toString() ? `?${p}` : ''}`, { scroll: 'page' in patch });
   }
-  async function run(key: string, work: () => Promise<unknown>) { setBusy(key); try { await work(); setError(''); reload(); } catch (e) { setError(errorText(e)); } setBusy(''); }
-  const status = (h: AdminHome, to: string) => run(h.id, () => api(`/admin/properties/${h.id}/status`, { method: 'PATCH', body: { status: to } }));
-  async function hide(h: AdminHome) { if (await ask(`Ẩn ${h.title}? Khách sẽ không tìm thấy căn này nữa. Đơn đã đặt vẫn giữ nguyên, và bạn hiện lại được bất cứ lúc nào.`, 'Ẩn căn')) await status(h, 'HIDDEN'); }
+  async function run(key: string, work: () => Promise<string | null>) {
+    setBusy(key);
+    setNote('');
+    try { const said = await work(); setError(''); if (said !== null) { setNote(said); setPicked(new Map()); } } catch (e) { setError(errorText(e)); }
+    setBusy('');
+    reload();
+  }
+  const status = (list: AdminHome[], to: HomeAction) => run(list.length === 1 ? list[0]!.id : 'bulk', () => setStatus(list, to));
+  const remove = (list: AdminHome[]) => run(list.length === 1 ? list[0]!.id : 'bulk', async () => (await removeHomes(list))?.note ?? null);
+  const pick = (list: AdminHome[], on: boolean) => { setNote(''); setPicked((old) => { const next = new Map(old); for (const h of list) if (on) next.set(h.id, h); else next.delete(h.id); return next; }); };
+  const chosen = [...picked.values()];
+  const all = !!data?.items.length && data.items.every((h) => picked.has(h.id));
+  // Xóa hết căn ở trang cuối thì lùi về trang còn căn
+  const last = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  useEffect(() => { if (data && data.page > last) set({ page: String(last) }); }, [data, last]); // eslint-disable-line react-hooks/exhaustive-deps
   async function sample(visible: boolean) {
-    if (visible || (await ask(`Ẩn cả ${data!.sample.visible} căn mẫu? Khách chỉ còn thấy căn thật. Không có gì bị xóa, bạn hiện lại được bất cứ lúc nào.`, 'Ẩn căn mẫu'))) await run('sample', () => api('/admin/sample', { body: { visible } }));
+    if (visible || (await ask(`Ẩn cả ${data!.sample.visible} căn mẫu? Khách chỉ còn thấy căn thật. Không có gì bị xóa, bạn hiện lại được bất cứ lúc nào.`, 'Ẩn căn mẫu'))) await run('sample', async () => { await api('/admin/sample', { body: { visible } }); return visible ? 'Đã hiện lại căn mẫu' : 'Đã ẩn căn mẫu'; });
   }
   const filtered = [...params.keys()].some((k) => !['page', 'sort'].includes(k));
   return (
     <>
-      <AdminHead title="Căn nhà" text="Thêm, sửa, duyệt và ẩn căn. Ẩn không làm mất dữ liệu."><Link className="btn-quiet" href="/admin/import">Nhập từ Excel</Link><Link className="btn" href="/admin/homes/new">Thêm căn</Link></AdminHead>
+      <AdminHead title="Căn nhà" text="Ẩn thì khách không thấy và hiện lại được. Xóa hẳn chỉ dùng cho căn nhập sai, chưa có đơn nào."><Link className="btn-quiet" href="/admin/import">Nhập từ Excel</Link><Link className="btn" href="/admin/homes/new">Thêm căn</Link></AdminHead>
       <div role="group" aria-label="Trạng thái" className="mb-4 flex flex-wrap gap-2">{TABS.filter(([value]) => !value || get('status') === value || !data || data.counts[value]).map(([value, label]) => <button key={label} type="button" className="chip gap-2" aria-pressed={get('status') === value} onClick={() => set({ status: value })}>{label}{data && <span className="text-sm opacity-80">{data.counts[value || 'all']}</span>}</button>)}</div>
       <div className="mb-4 grid grid-cols-1 items-end gap-3 min-[380px]:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <label className="min-[380px]:max-xl:col-span-2"><span className="label">Tìm căn</span><input type="search" className="field" value={text} placeholder="Tên căn, địa chỉ, chủ nhà" onChange={(e) => { const q = e.target.value; setText(q); clearTimeout(timer.current); timer.current = setTimeout(() => set({ q: q.trim() }), 300); }} /></label>
@@ -52,23 +70,32 @@ function Homes() {
       </div>
       {data && data.sample.total > 0 && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-pale px-4 py-3"><p>{data.sample.visible ? `${data.sample.visible} căn mẫu đang hiển thị cho khách. Khi đã có căn thật, bạn có thể ẩn hết trong một lần bấm.` : `${data.sample.total} căn mẫu đang được ẩn, khách chỉ thấy căn thật.`}</p><button type="button" className="btn-quiet" disabled={busy === 'sample'} onClick={() => sample(!data.sample.visible)}>{data.sample.visible ? 'Ẩn căn mẫu' : 'Hiện lại căn mẫu'}</button></div>}
       <ErrorNote text={error || loadError} />
+      {note && <p role="status" className="mb-4 rounded-2xl bg-pale px-4 py-3 font-medium">{note}</p>}
       {!data ? !loadError && <Loading /> : !data.items.length ? <Empty text={filtered ? 'Không có căn nào khớp với các lựa chọn này.' : 'Chưa có căn nào. Thêm từng căn, hoặc nhập cả danh sách từ Excel.'}>{filtered ? <button type="button" className="btn-quiet" onClick={() => { setText(''); router.replace('/admin/homes', { scroll: false }); }}>Bỏ hết lựa chọn</button> : <Link className="btn" href="/admin/homes/new">Thêm căn đầu tiên</Link>}</Empty>
-        : <table className="data"><thead><tr><th>Căn nhà</th><th>Chủ nhà</th><th className="num">Giá một đêm</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+        : <><label className="mb-2 inline-flex min-h-11 cursor-pointer items-center gap-2.5 pl-4"><input type="checkbox" checked={all} onChange={(e) => pick(data.items, e.target.checked)} />Chọn {data.items.length} căn ở trang này</label>
+        <table className="data"><thead><tr><th>Căn nhà</th><th>Chủ nhà</th><th className="num">Giá một đêm</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
           <tbody>{data.items.map((h) => (
-            <tr key={h.id} aria-busy={busy === h.id}>
-              <td><span className="flex min-w-0 items-center gap-3"><span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-foam">{h.cover && <Photo src={h.cover} sizes="56px" />}</span>
+            <tr key={h.id} aria-busy={busy === h.id} data-picked={picked.has(h.id) ? '' : undefined}>
+              <td><span className="flex min-w-0 items-center gap-3"><label className="-m-2 grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`Chọn ${h.title}`} checked={picked.has(h.id)} onChange={(e) => pick([h], e.target.checked)} /></label><span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-foam">{h.cover && <Photo src={h.cover} sizes="56px" />}</span>
                 <span className="min-w-0"><Link href={`/admin/homes/${h.id}`} className="font-semibold underline decoration-cadet underline-offset-4 hover:text-sea">{h.title}</Link>{h.isSample && <span className="ml-2 rounded-full bg-foam px-2 py-0.5 text-xs whitespace-nowrap text-mute">Mẫu</span>}
                   <span className="block text-sm text-mute">{TYPE[h.type]} tại {h.city}, {h.bedrooms} phòng ngủ, {h.maxGuests}&nbsp;khách</span>{h.issues.length > 0 && <span className="block text-sm text-coral-ink">{h.issues[0]}{h.issues.length > 1 && `, và ${h.issues.length - 1} điểm khác`}</span>}</span></span></td>
               <td data-label="Chủ nhà"><span>{h.hostName}</span></td>
               <td data-label="Giá một đêm" className="num">{money(h.basePrice)}</td>
               <td data-label="Trạng thái"><HomeTag status={h.status} /></td>
-              <td><span className="flex flex-wrap justify-end gap-1.5 max-md:pt-1">
-                {h.status === 'PENDING' && <><button type="button" className="btn min-h-10! px-4!" disabled={!!busy} onClick={() => status(h, 'APPROVED')}>Duyệt</button><button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status(h, 'REJECTED')}>Từ chối</button></>}
-                {h.status === 'APPROVED' && <button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => hide(h)}>Ẩn</button>}
-                {(h.status === 'HIDDEN' || h.status === 'REJECTED') && <button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status(h, 'APPROVED')}>Hiện lại</button>}
+              <td><span className="flex justify-end gap-1.5 max-md:flex-wrap max-md:pt-1">
+                {h.status === 'PENDING' && <><button type="button" className="btn min-h-10! px-4!" disabled={!!busy} onClick={() => status([h], 'APPROVED')}>Duyệt</button><button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status([h], 'REJECTED')}>Từ chối</button></>}
+                {h.status === 'APPROVED' && <button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status([h], 'HIDDEN')}>Ẩn</button>}
+                {(h.status === 'HIDDEN' || h.status === 'REJECTED') && <button type="button" className="btn-quiet min-h-10!" disabled={!!busy} onClick={() => status([h], 'APPROVED')}>Hiện lại</button>}
+                <button type="button" className="btn-quiet min-h-10! text-coral-ink" disabled={!!busy} aria-label={`Xóa ${h.title}`} onClick={() => remove([h])}>Xóa</button>
               </span></td>
-            </tr>))}</tbody></table>}
+            </tr>))}</tbody></table></>}
       {data && <Pages page={data.page} total={data.total} size={data.pageSize} go={(p) => set({ page: String(p) })} />}
+      {chosen.length > 0 && <div role="region" aria-label="Căn đang chọn" className="form-bar sticky bottom-3 z-10 mt-4 flex flex-wrap items-center gap-2 rounded-3xl bg-card p-3 pl-5 shadow-high">
+        <span className="flex items-center gap-3 max-sm:w-full max-sm:justify-between sm:mr-auto"><b aria-live="polite">Đã chọn {chosen.length} căn</b><button type="button" className="min-h-11 px-1 font-semibold text-sea underline underline-offset-4" onClick={() => setPicked(new Map())}>Bỏ chọn</button></span>
+        <button type="button" className="btn-quiet max-sm:flex-1" disabled={!!busy} onClick={() => status(chosen, 'APPROVED')}>Hiện</button>
+        <button type="button" className="btn-quiet max-sm:flex-1" disabled={!!busy} onClick={() => status(chosen, 'HIDDEN')}>Ẩn</button>
+        <button type="button" className="btn-danger max-sm:flex-1" disabled={!!busy} onClick={() => remove(chosen)}>Xóa hẳn</button>
+      </div>}
     </>
   );
 }
