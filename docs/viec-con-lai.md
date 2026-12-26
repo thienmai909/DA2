@@ -1,6 +1,6 @@
 # Việc còn lại
 
-Ghi lúc 17:20 ngày 26/12/2026. Bản trước nằm ở `main` và đã có trên GitHub. Giao diện trang khách theo mẫu VivaStay nằm ở nhánh `giao-dien-vivastay`, chưa gộp vào `main`, chưa đưa lên GitHub.
+Ghi lúc 22:00 ngày 26/12/2026. Giao diện VivaStay đã gộp vào `main` và đã có trên GitHub.
 
 Đã chạy được: tìm kiếm bằng hệ chuyên gia, chi tiết căn, đặt phòng, đặt cọc qua cổng giả lập, hủy và hoàn tiền, đánh giá, hoa hồng, quảng cáo, đối soát, nhật ký, nhập từ Excel, sao lưu và phục hồi, theme sáng và tối. Kiểm thử phần máy chủ đạt 93 trên 93 (`npm test`).
 
@@ -49,4 +49,3 @@ Ghi lúc 17:20 ngày 26/12/2026. Bản trước nằm ở `main` và đã có tr
 3. Mở Quản trị, trang Hệ chuyên gia, xem 9 tình huống chuẩn còn đạt và các căn thật có được xếp hợp lý không.
 4. Nhập phần còn lại bằng Excel, rồi ẩn các căn mẫu.
 5. Chốt các mục ở bảng đầu trang, sau đó thử VNPay sandbox.
-6. Duyệt giao diện mới, rồi gộp `giao-dien-vivastay` vào `main` và đưa lên GitHub.
