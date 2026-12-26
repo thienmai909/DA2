@@ -2,7 +2,11 @@
 export const plain = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Cách viết chuẩn của những nơi hay có homestay. Bộ lọc thành phố so đúng từng chữ, nên mỗi nơi chỉ được có một cách viết. */
-export const CITIES = ['Đà Lạt', 'Vũng Tàu', 'Đà Nẵng', 'Sa Pa', 'Nha Trang', 'Hội An', 'Phú Quốc', 'Huế', 'Hạ Long', 'Phan Thiết', 'Mũi Né', 'Quy Nhơn', 'Hà Nội', 'TP. Hồ Chí Minh', 'Cần Thơ', 'Ninh Bình', 'Tam Đảo', 'Mộc Châu', 'Hà Giang', 'Hồ Tràm', 'Phú Yên', 'Buôn Ma Thuột', 'Bảo Lộc', 'Sa Đéc'];
+export const CITIES = [
+  'Hà Nội', 'Ba Vì', 'Sóc Sơn', 'Hải Phòng', 'Cát Bà', 'Đồ Sơn', 'Hạ Long', 'Vân Đồn', 'Cô Tô', 'Móng Cái', 'Bắc Ninh', 'Bắc Giang', 'Hải Dương', 'Hưng Yên', 'Thái Bình', 'Nam Định', 'Phủ Lý', 'Ninh Bình', 'Vĩnh Yên', 'Tam Đảo', 'Việt Trì', 'Hòa Bình', 'Mai Châu', 'Lương Sơn', 'Thái Nguyên', 'Bắc Kạn', 'Ba Bể', 'Cao Bằng', 'Lạng Sơn', 'Mẫu Sơn', 'Tuyên Quang', 'Hà Giang', 'Đồng Văn', 'Hoàng Su Phì', 'Lào Cai', 'Sa Pa', 'Bắc Hà', 'Y Tý', 'Yên Bái', 'Mù Cang Chải', 'Sơn La', 'Mộc Châu', 'Tà Xùa', 'Điện Biên Phủ', 'Lai Châu',
+  'Thanh Hóa', 'Sầm Sơn', 'Pù Luông', 'Vinh', 'Cửa Lò', 'Hà Tĩnh', 'Đồng Hới', 'Phong Nha', 'Đông Hà', 'Huế', 'Lăng Cô', 'Đà Nẵng', 'Hội An', 'Tam Kỳ', 'Quảng Ngãi', 'Lý Sơn', 'Kon Tum', 'Măng Đen', 'Pleiku', 'Quy Nhơn', 'Phú Yên', 'Buôn Ma Thuột', 'Nha Trang', 'Cam Ranh', 'Phan Rang', 'Ninh Chữ', 'Gia Nghĩa', 'Tà Đùng', 'Đà Lạt', 'Bảo Lộc', 'Phan Thiết', 'Mũi Né', 'La Gi', 'Phú Quý',
+  'TP. Hồ Chí Minh', 'Cần Giờ', 'Thủ Dầu Một', 'Biên Hòa', 'Đồng Xoài', 'Tây Ninh', 'Bà Rịa', 'Vũng Tàu', 'Long Hải', 'Hồ Tràm', 'Côn Đảo', 'Tân An', 'Mỹ Tho', 'Bến Tre', 'Trà Vinh', 'Vĩnh Long', 'Cao Lãnh', 'Sa Đéc', 'Long Xuyên', 'Châu Đốc', 'Rạch Giá', 'Hà Tiên', 'Phú Quốc', 'Nam Du', 'Cần Thơ', 'Vị Thanh', 'Sóc Trăng', 'Bạc Liêu', 'Cà Mau',
+];
 const ALIAS: Record<string, string> = { sapa: 'Sa Pa', dalat: 'Đà Lạt', danang: 'Đà Nẵng', hanoi: 'Hà Nội', 'ho chi minh': 'TP. Hồ Chí Minh', 'tp ho chi minh': 'TP. Hồ Chí Minh', 'tp hcm': 'TP. Hồ Chí Minh', 'sai gon': 'TP. Hồ Chí Minh', hcm: 'TP. Hồ Chí Minh' };
 
 /** Đưa tên thành phố về cách viết chuẩn, hoặc về cách viết đã có trong CSDL. */
