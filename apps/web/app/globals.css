@@ -187,7 +187,7 @@
   /* Thanh lưu dính cuối màn hình: phần dưới thanh được che để chữ không lộ ra */
   .form-bar::after { content: ''; position: absolute; top: calc(100% - 1.5rem); right: -0.75rem; left: -0.75rem; z-index: -1; height: 2.5rem; background: linear-gradient(to bottom, transparent, var(--page) 55%); }
   /* Menu quản trị */
-  .admin-link { @apply flex min-h-11 items-center rounded-xl px-3 font-medium hover:bg-foam aria-[current=page]:bg-act aria-[current=page]:font-semibold aria-[current=page]:text-on-act; }
+  .admin-link { @apply flex min-h-11 items-center rounded-xl px-3 font-medium hover:bg-foam lg:min-h-10 aria-[current=page]:bg-act aria-[current=page]:font-semibold aria-[current=page]:text-on-act; }
   /* Thẻ bấm được: nổi lên khi rê chuột, chìm xuống khi bấm */
   .lift { @apply shadow-low; transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 220ms ease; }
   @media (hover: hover) { .lift:hover { @apply shadow-mid; transform: translateY(-5px); } }
